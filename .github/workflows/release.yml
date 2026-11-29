@@ -27,7 +27,11 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Pinned, not "latest stable": a new Flutter release raised its
+          # minimum Gradle version and failed the v1.11.0 build on a project
+          # that had not changed. Bump this deliberately, after building locally.
           channel: 'stable'
+          flutter-version: '3.44.6'
 
       - name: Install dependencies
         working-directory: ./tayari_mobile
