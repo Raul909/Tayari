@@ -14,7 +14,7 @@
  * Written in plain ES2017 so the same old browsers the app supports can run it.
  */
 
-var VERSION = 'v1';
+var VERSION = 'v2';
 var SHELL = 'tayari-shell-' + VERSION;
 var DATA = 'tayari-data-' + VERSION;
 var TILES = 'tayari-tiles-' + VERSION;
@@ -236,4 +236,41 @@ self.addEventListener('fetch', function (event) {
   if (TILE_HOSTS.indexOf(url.hostname) !== -1) {
     event.respondWith(tile(event, request));
   }
+});
+
+// ── Risk-rise notifications (backend app/services/push.py) ──────────────────
+
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: 'Tayari', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Tayari', {
+      body: data.body || 'The risk has risen at one of your places.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag || 'tayari',
+      renotify: true,
+      data: { url: data.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (wins) {
+      for (var i = 0; i < wins.length; i++) {
+        if ('focus' in wins[i]) {
+          wins[i].navigate(url);
+          return wins[i].focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
 });

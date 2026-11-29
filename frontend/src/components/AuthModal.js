@@ -27,8 +27,15 @@ export default function AuthModal({ onClose }) {
   const mounted = useRef(true);
   const firstField = useRef(null);
 
-  useEffect(() => () => {
-    mounted.current = false;
+  // Set on mount as well as cleared on unmount: React runs effects twice in
+  // development, and a ref that is only ever cleared stays false after the
+  // first pass — every error then went unshown and the button stayed on
+  // "Please wait…".
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -99,6 +106,12 @@ export default function AuthModal({ onClose }) {
           <p className="modal-lead">
             Everything in Tayari works without an account. With one, your places, alert
             settings and conversations with the assistant follow you to any device.
+          </p>
+        )}
+        {view === 'login' && (
+          <p className="modal-note">
+            Made an account before 30 November 2026? Those accounts could not be moved to
+            Tayari&apos;s new sign-in, so please create a new one. It takes a few seconds.
           </p>
         )}
 
