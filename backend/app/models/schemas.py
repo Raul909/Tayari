@@ -293,6 +293,9 @@ class ChatRequest(BaseModel):
     session_messages: list[dict] = Field(
         default_factory=list, max_length=20, description="Prior [{role, content}] turns"
     )
+    # Ignored: the user is taken from the session token, never from the body —
+    # accepting an id here let anyone read anyone's chat memory. Kept so older
+    # app versions that still send it are not rejected.
     user_id: Optional[str] = None
 
 class ChatResponse(BaseModel):
@@ -304,6 +307,7 @@ class ChatResponse(BaseModel):
 
 class UserProfile(BaseModel):
     id: str
+    email: Optional[str] = None
     display_name: Optional[str] = None
     preferred_role: str
     preferred_language: str
@@ -311,6 +315,26 @@ class UserProfile(BaseModel):
 
 class SavedBasinResponse(BaseModel):
     basin_id: str
+    created_at: datetime
+
+
+class SavedPlaceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    country: Optional[str] = Field(default=None, max_length=80)
+    country_code: Optional[str] = Field(default=None, max_length=2)
+
+
+class SavedPlaceResponse(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: int
+    name: str
+    latitude: float
+    longitude: float
+    country: Optional[str] = None
+    country_code: Optional[str] = None
     created_at: datetime
 
 class UserPrefsResponse(BaseModel):

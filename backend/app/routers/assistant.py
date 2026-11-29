@@ -1,0 +1,255 @@
+"""
+The assistant: questions about the hazards at a place, answered from that
+place's live assessment.
+
+Signed-in users get continuity. Their earlier questions and answers, the
+places they follow and the role they gave (farmer, health worker, …) are
+handed to the model, so a follow-up a week later starts from what they already
+said instead of from nothing. Guests get the same answers without the memory;
+their apps keep the conversation locally and hand it over on sign-up
+(`POST /api/assistant/memory/import`).
+
+Without a Groq key, or when the model is unreachable, the assistant still
+answers — with a plain summary of the assessment rather than an error.
+"""
+
+import asyncio
+import logging
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.db import get_session
+from app.hazards.engine import assess_location
+from app.limiter import limiter
+from app.models.db_models import ChatMemoryORM, SavedPlaceORM, UserProfileORM
+from app.models.hazards import HazardType, LocationRef
+from app.models.schemas import Language, UserRole
+from app.services.advisory import LANGUAGE_NAMES, ROLE_DESCRIPTIONS
+from app.services.auth import get_current_user, get_optional_user
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/assistant", tags=["Assistant"])
+
+MEMORY_TURNS = 12        # earlier messages handed to the model
+MEMORY_KEEP = 200        # messages kept per user before the oldest are dropped
+
+
+class Turn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(max_length=2000)
+
+
+class AssistantRequest(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    place_name: Optional[str] = Field(default=None, max_length=160)
+    country: Optional[str] = Field(default=None, max_length=80)
+    country_code: Optional[str] = Field(default=None, max_length=2)
+    hazard: Optional[HazardType] = None
+    message: str = Field(min_length=1, max_length=600)
+    language: Optional[Language] = None
+    role: Optional[UserRole] = None
+    session_messages: list[Turn] = Field(default_factory=list, max_length=20)
+
+
+class MemoryImport(BaseModel):
+    messages: list[Turn] = Field(max_length=20)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+def _enum(cls, value, default):
+    try:
+        return cls(value)
+    except ValueError:
+        return default
+
+
+def _context_key(lat: float, lon: float) -> str:
+    return f"loc:{lat:.2f},{lon:.2f}"
+
+
+def _summary_reply(profile, place: str) -> str:
+    """What the assistant says when the model is not available."""
+    if profile is None:
+        return (
+            f"I can't reach the hazard data for {place} right now, so I can't answer "
+            "that properly. Please try again in a few minutes."
+        )
+    lines = [f"The assistant is offline, so here is the current picture for {place}."]
+    if profile.headline:
+        lines.append(profile.headline)
+    for r in profile.hazards[:3]:
+        lead = f" Expected: {r.lead_time}." if r.lead_time else ""
+        lines.append(f"{r.label}: {r.risk_level.value.lower()} risk. {r.headline}{lead}")
+    return "\n".join(lines)
+
+
+@router.post("")
+@limiter.limit("12/minute;120/hour")
+async def ask(
+    request: Request,
+    body: AssistantRequest,
+    session: AsyncSession = Depends(get_session),
+    user: Optional[UserProfileORM] = Depends(get_optional_user),
+):
+    language = body.language or (_enum(Language, user.preferred_language, Language.ENGLISH) if user else Language.ENGLISH)
+    role = body.role or (_enum(UserRole, user.preferred_role, UserRole.GENERAL) if user else UserRole.GENERAL)
+    place_ref = LocationRef(
+        latitude=body.latitude, longitude=body.longitude, name=body.place_name,
+        country=body.country, country_code=body.country_code,
+    )
+    place = body.place_name or f"{body.latitude:.3f}, {body.longitude:.3f}"
+
+    try:
+        profile = await assess_location(body.latitude, body.longitude, place=place_ref)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"Assistant could not assess {place}: {type(e).__name__}: {e}")
+        profile = None
+
+    memory: list[ChatMemoryORM] = []
+    followed: list[str] = []
+    if user is not None:
+        try:
+            memory = list(reversed((await session.scalars(
+                select(ChatMemoryORM)
+                .where(ChatMemoryORM.user_id == user.id)
+                .order_by(ChatMemoryORM.id.desc())
+                .limit(MEMORY_TURNS)
+            )).all()))
+            followed = [p.name for p in (await session.scalars(
+                select(SavedPlaceORM).where(SavedPlaceORM.user_id == user.id).limit(10)
+            )).all()]
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Assistant memory lookup failed ({e}); answering without it")
+            await session.rollback()
+
+    reply: str
+    generated_by = "summary"
+    if settings.groq_api_key and profile is not None:
+        focus = None
+        if body.hazard:
+            focus = next((r for r in profile.hazards if r.hazard == body.hazard), None)
+        hazard_lines = "\n".join(
+            f"- {r.label}: {r.risk_level.value} (score {r.score:.2f}). {r.headline}"
+            + (f" Lead time: {r.lead_time}." if r.lead_time else "")
+            for r in profile.hazards[:6]
+        ) or "- No hazard is currently significant here."
+        personal = ""
+        if user is not None:
+            personal = (
+                f"\nThe person is signed in as {user.display_name or 'a Tayari user'}."
+                + (f" Places they follow: {', '.join(followed)}." if followed else "")
+                + "\nEarlier messages from them are included below as memory. Use what they"
+                " told you before (household, livelihood, health needs, plans) to make the"
+                " advice specific to them, without repeating it back."
+            )
+        system = (
+            f"You are Tayari's hazard assistant. You answer questions about natural hazards at {place}"
+            f"{', ' + body.country if body.country else ''}.\n"
+            "Use only the assessment below for facts about current conditions; say plainly when it"
+            " does not cover something. Give concrete, practical steps. Keep answers under 160 words."
+            " Plain sentences, no emoji, no markdown headings.\n"
+            f"Write entirely in {LANGUAGE_NAMES.get(language.value, language.value)}.\n"
+            f"Audience: {ROLE_DESCRIPTIONS.get(role.value, 'a member of the public')}.{personal}\n\n"
+            f"ASSESSMENT at {profile.generated_at:%Y-%m-%d %H:%M} UTC — overall {profile.overall_risk.value}."
+            f" {profile.headline}\n{hazard_lines}"
+            + (f"\nThe question is about {focus.label}: {focus.summary}" if focus else "")
+        )
+        messages = [{"role": "system", "content": system}]
+        messages += [{"role": m.role, "content": m.content} for m in memory]
+        messages += [{"role": t.role, "content": t.content} for t in body.session_messages]
+        messages.append({"role": "user", "content": body.message})
+        try:
+            from groq import Groq
+
+            client = Groq(api_key=settings.groq_api_key)
+            response = await asyncio.wait_for(asyncio.to_thread(
+                client.chat.completions.create,
+                model=settings.groq_model, messages=messages, temperature=0.4, max_tokens=420,
+            ), timeout=25)
+            reply = response.choices[0].message.content.strip()
+            generated_by = "ai"
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Assistant model call failed: {type(e).__name__}: {e}")
+            reply = _summary_reply(profile, place)
+    else:
+        reply = _summary_reply(profile, place)
+
+    remembered = False
+    if user is not None:
+        try:
+            ctx = _context_key(body.latitude, body.longitude)
+            session.add(ChatMemoryORM(user_id=user.id, basin_id=ctx, role="user", content=body.message))
+            session.add(ChatMemoryORM(user_id=user.id, basin_id=ctx, role="assistant", content=reply))
+            await session.flush()
+            # Keep the newest MEMORY_KEEP messages; the rest stop being useful
+            # context long before they stop costing space.
+            old_ids = (await session.scalars(
+                select(ChatMemoryORM.id).where(ChatMemoryORM.user_id == user.id)
+                .order_by(ChatMemoryORM.id.desc()).offset(MEMORY_KEEP)
+            )).all()
+            if old_ids:
+                await session.execute(delete(ChatMemoryORM).where(ChatMemoryORM.id.in_(old_ids)))
+            await session.commit()
+            remembered = True
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Assistant memory write failed ({e})")
+            await session.rollback()
+
+    return {
+        "reply": reply,
+        "generated_by": generated_by,
+        "remembered": remembered,
+        "assessed_at": profile.generated_at.isoformat() if profile else None,
+    }
+
+
+@router.get("/memory")
+async def get_memory(
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """The signed-in user's recent conversation, oldest first."""
+    rows = list(reversed((await session.scalars(
+        select(ChatMemoryORM).where(ChatMemoryORM.user_id == user.id)
+        .order_by(ChatMemoryORM.id.desc()).limit(60)
+    )).all()))
+    return [
+        {"role": r.role, "content": r.content, "context": r.basin_id, "created_at": r.created_at.isoformat() if r.created_at else None}
+        for r in rows
+    ]
+
+
+@router.delete("/memory", status_code=status.HTTP_204_NO_CONTENT)
+async def clear_memory(
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Forget everything the assistant remembers about this user."""
+    await session.execute(delete(ChatMemoryORM).where(ChatMemoryORM.user_id == user.id))
+    await session.commit()
+
+
+@router.post("/memory/import", status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
+async def import_memory(
+    request: Request,
+    body: MemoryImport,
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Move a guest conversation into the account it just signed up for."""
+    ctx = (
+        _context_key(body.latitude, body.longitude)
+        if body.latitude is not None and body.longitude is not None else "guest"
+    )
+    for turn in body.messages:
+        session.add(ChatMemoryORM(user_id=user.id, basin_id=ctx, role=turn.role, content=turn.content))
+    await session.commit()
+    return {"imported": len(body.messages)}

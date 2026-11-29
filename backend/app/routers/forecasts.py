@@ -212,8 +212,17 @@ async def get_forecast(
             ),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Data fetch error: {str(e)} ({type(e).__name__})")
+        # Hydrology feeds down: the last good forecast for this basin, dated by
+        # its own last_updated, rather than an error.
+        from app.services import snapshots
+        from fastapi.responses import Response
 
+        stored = await snapshots.load(cache_key)
+        if stored:
+            body, stored_at = stored
+            return Response(content=body, media_type="application/json",
+                            headers={"X-Tayari-Snapshot": stored_at.isoformat()})
+        raise HTTPException(status_code=502, detail=f"River data feeds are unavailable ({type(e).__name__})")
 
     # Compute flood risk
     risk = compute_flood_risk(basin, discharge_data, rainfall_data)
@@ -272,6 +281,8 @@ async def get_forecast(
         advisory=advisory,
     )
     _set_cache(cache_key, forecast_res)
+    from app.services import snapshots
+    snapshots.save(cache_key, "forecast", forecast_res.model_dump_json(), min_interval=600)
     return forecast_res
 
 

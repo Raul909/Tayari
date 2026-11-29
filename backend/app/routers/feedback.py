@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import Request, APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -101,7 +101,7 @@ async def _send_feedback_email(
         return False
 
 
-async def _save_to_db(rating: int, subject: str | None, comment: str | None) -> bool:
+async def _save_to_db(rating: int, subject: str | None, comment: str | None, user_id: str | None = None) -> bool:
     """Best-effort persist to the database. Returns True on success."""
     try:
         from app.db import SessionLocal
@@ -109,7 +109,7 @@ async def _save_to_db(rating: int, subject: str | None, comment: str | None) -> 
 
         async with SessionLocal() as session:
             session.add(FeedbackORM(
-                rating=rating, subject=subject, comment=comment,
+                rating=rating, subject=subject, comment=comment, user_id=user_id,
             ))
             await session.commit()
         logger.info("Feedback saved to database.")
@@ -119,8 +119,23 @@ async def _save_to_db(rating: int, subject: str | None, comment: str | None) -> 
         return False
 
 
+async def _feedback_user(request: Request) -> str | None:
+    """The signed-in user's id, if any. Feedback never fails over a session problem."""
+    from app.db import SessionLocal
+    from app.services.auth import _resolve, get_token_from_request
+
+    if get_token_from_request(request) is None:
+        return None
+    try:
+        async with SessionLocal() as session:
+            user = await _resolve(request, session)
+            return user.id if user else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 @router.post("/feedback")
-async def submit_feedback(feedback: FeedbackCreate):
+async def submit_feedback(feedback: FeedbackCreate, request: Request):
     """Submit user feedback — always sends the email, tries DB save.
 
     The email to contact@launchpixel.in is the primary delivery channel.
@@ -139,7 +154,7 @@ async def submit_feedback(feedback: FeedbackCreate):
 
     # 2. Try to save to database (secondary — failure is logged, not fatal).
     db_ok = await _save_to_db(
-        feedback.rating, feedback.subject, feedback.comment,
+        feedback.rating, feedback.subject, feedback.comment, await _feedback_user(request),
     )
 
     if not email_ok:

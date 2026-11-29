@@ -1,6 +1,6 @@
 """
-User routes for Tayari, including profile preferences and saved basins.
-Protected by Supabase JWT auth.
+Signed-in user routes: profile, saved places, saved basins and SMS preferences.
+Every route here needs a Tayari session (app/services/auth.py).
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
@@ -9,11 +9,15 @@ from sqlalchemy import select, delete
 from app.limiter import limiter
 
 from app.db import get_session
-from app.models.db_models import UserProfileORM, SavedBasinORM, UserPrefsORM
-from app.models.schemas import (
-    UserProfile, UserPrefsResponse, UserPrefsUpdate, SavedBasinResponse,
-    UserProfileUpdate,
+from app.models.db_models import (
+    SavedBasinORM, SavedPlaceORM, UserCredentialORM, UserPrefsORM, UserProfileORM,
 )
+from app.models.schemas import (
+    SavedPlaceCreate, SavedPlaceResponse, UserProfile, UserPrefsResponse,
+    UserPrefsUpdate, SavedBasinResponse, UserProfileUpdate,
+)
+
+MAX_SAVED_PLACES = 25
 from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/api/user", tags=["User"])
@@ -24,9 +28,15 @@ router = APIRouter(prefix="/api/user", tags=["User"])
 async def get_my_profile(
     request: Request,
     user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
-    """Get the current authenticated user's profile."""
-    return user
+    """The signed-in user's profile."""
+    cred = await session.get(UserCredentialORM, user.id)
+    return UserProfile(
+        id=user.id, email=cred.email if cred else None, display_name=user.display_name,
+        preferred_role=user.preferred_role, preferred_language=user.preferred_language,
+        created_at=user.created_at,
+    )
 
 
 @router.put("/me", response_model=UserProfile)
@@ -47,7 +57,81 @@ async def update_my_profile(
 
     await session.commit()
     await session.refresh(user)
-    return user
+    cred = await session.get(UserCredentialORM, user.id)
+    return UserProfile(
+        id=user.id, email=cred.email if cred else None, display_name=user.display_name,
+        preferred_role=user.preferred_role, preferred_language=user.preferred_language,
+        created_at=user.created_at,
+    )
+
+
+# ─── Saved places (any coordinate) ───────────────────────────────────────────
+
+
+@router.get("/places", response_model=list[SavedPlaceResponse])
+@limiter.limit("30/minute")
+async def list_places(
+    request: Request,
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Places the user keeps an eye on, oldest first."""
+    rows = await session.scalars(
+        select(SavedPlaceORM).where(SavedPlaceORM.user_id == user.id).order_by(SavedPlaceORM.id)
+    )
+    return rows.all()
+
+
+@router.post("/places", response_model=SavedPlaceResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/minute")
+async def save_place(
+    request: Request,
+    place: SavedPlaceCreate,
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Save a place. Saving one that is already saved returns the existing entry."""
+    lat, lon = round(place.latitude, 4), round(place.longitude, 4)
+    existing = await session.scalar(
+        select(SavedPlaceORM)
+        .where(SavedPlaceORM.user_id == user.id)
+        .where(SavedPlaceORM.latitude == lat)
+        .where(SavedPlaceORM.longitude == lon)
+    )
+    if existing:
+        return existing
+    count = len((await session.scalars(
+        select(SavedPlaceORM.id).where(SavedPlaceORM.user_id == user.id)
+    )).all())
+    if count >= MAX_SAVED_PLACES:
+        raise HTTPException(
+            status_code=409,
+            detail=f"You can keep up to {MAX_SAVED_PLACES} places. Remove one to add another.",
+        )
+    row = SavedPlaceORM(
+        user_id=user.id, name=place.name.strip()[:160], latitude=lat, longitude=lon,
+        country=place.country, country_code=(place.country_code or None) and place.country_code.upper(),
+    )
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return row
+
+
+@router.delete("/places/{place_id}", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("20/minute")
+async def remove_place(
+    request: Request,
+    place_id: int,
+    user: UserProfileORM = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    await session.execute(
+        delete(SavedPlaceORM)
+        .where(SavedPlaceORM.user_id == user.id)
+        .where(SavedPlaceORM.id == place_id)
+    )
+    await session.commit()
 
 
 @router.get("/basins", response_model=list[SavedBasinResponse])
