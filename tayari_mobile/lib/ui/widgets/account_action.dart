@@ -6,15 +6,13 @@ import '../../services/auth_service.dart';
 import '../theme.dart';
 import 'auth_sheet.dart';
 
-/// App-bar account button. Sign-in is optional, so this only appears when
-/// Supabase started. Signed out it opens the sign-in dialog; signed in it
-/// shows the account and a sign-out action.
+/// App-bar account button. Sign-in is optional: signed out it opens the
+/// sign-in dialog; signed in it shows the account and a sign-out action.
 class AccountAction extends ConsumerWidget {
   const AccountAction({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Auth unavailable (Supabase didn't start) → no account UI at all.
     if (!AuthService.initialized) return const SizedBox.shrink();
 
     final user = ref.watch(authUserProvider).value;

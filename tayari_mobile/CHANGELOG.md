@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.11.0] - 2026-11-29
+### Changed
+- **Sign-in works again.** Accounts now live on Tayari's own server instead of
+  an outside service that was paused, which had stopped sign-in for everyone.
+  Accounts made before this release are gone with that service, so sign up
+  again; it takes a few seconds and there is no confirmation email to wait for.
+- **Faster and always on.** The app talks to Tayari's new server, which no
+  longer sleeps when idle. If the edge network is unavailable, the app goes to
+  that server directly.
+- You stay signed in when you are offline; the app only signs you out if the
+  server says your session has ended.
+
+### Removed
+- The outside sign-in library, which also makes the app a little smaller.
+
 ## [1.10.0] - 2026-10-13
 ### Changed
 - **Faster, and up when the server is asleep.** The app now reaches Tayari

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../services/auth_service.dart';
 
 import '../../providers/auth_provider.dart';
 import '../theme.dart';
@@ -60,8 +61,12 @@ class _AuthDialogState extends ConsumerState<_AuthDialog> {
       setState(() => _error = 'Enter a valid email address.');
       return;
     }
-    if (_view != _View.forgot && password.length < 6) {
-      setState(() => _error = 'Password must be at least 6 characters.');
+    if (_view == _View.register && password.length < 8) {
+      setState(() => _error = 'Password must be at least 8 characters.');
+      return;
+    }
+    if (_view == _View.login && password.isEmpty) {
+      setState(() => _error = 'Enter your password.');
       return;
     }
 

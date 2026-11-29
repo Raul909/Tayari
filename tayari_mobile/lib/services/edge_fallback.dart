@@ -3,19 +3,19 @@ import 'package:dio/dio.dart';
 /// The deployed API, served through Tayari's edge gateway on Cloudflare.
 ///
 /// The gateway answers from cache for places people have recently checked,
-/// and keeps answering while the free Render instance behind it is asleep —
-/// the half-minute cold start used to land on whoever opened the app first.
+/// and keeps answering with the last saved copy if the server is down.
 const kEdgeBase = 'https://tayari.pages.dev';
 
-/// The API's own address, used only when the gateway itself fails.
-const kDirectBase = 'https://tayari-api.onrender.com';
+/// The API's own address (Tayari's Coolify server), used only when the
+/// gateway itself fails.
+const kDirectBase = 'https://tayari-api.187.127.117.167.sslip.io';
 
-/// Retries a request against Render directly when the edge gateway fails.
+/// Retries a request against the API directly when the edge gateway fails.
 ///
 /// The gateway runs on Cloudflare's free plan, which has a daily request
 /// allowance; it must never be the reason the app cannot reach the API. A
-/// failure *of Render* reported by the gateway carries an `x-tayari-edge`
-/// header and is not retried — Render is down either way, and the gateway has
+/// failure *of the API* reported by the gateway carries an `x-tayari-edge`
+/// header and is not retried — it is down either way, and the gateway has
 /// already served a saved answer if it had one.
 class EdgeFallback extends Interceptor {
   EdgeFallback(this._dio);
