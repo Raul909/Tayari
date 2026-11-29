@@ -1,4 +1,5 @@
 import './globals.css';
+import ConnectionStatus from '@/components/ConnectionStatus';
 import Navbar from '@/components/Navbar';
 import { ToastProvider } from '@/components/Toast';
 import { AuthProvider } from '@/lib/auth';
@@ -12,7 +13,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#faf9f6',
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
   // Cover notches/rounded corners; we pad with env(safe-area-inset-*) in CSS.
@@ -109,6 +110,7 @@ export default function RootLayout({ children }) {
             </noscript>
             <div className="app-layout">
               <Navbar />
+              <ConnectionStatus />
               <main id="main" className="app-main">
                 {children}
               </main>

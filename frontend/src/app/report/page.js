@@ -356,7 +356,7 @@ function ReportCard({ report, onUpdated, notify }) {
           style={{
             fontSize: '11px',
             color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono)',
+            fontFamily: 'var(--font-sans)',
           }}
         >
           {new Date(report.submitted_at).toLocaleString()}

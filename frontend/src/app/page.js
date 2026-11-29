@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import AssistantPanel from '@/components/AssistantPanel';
 import HazardCard from '@/components/HazardCard';
 import Icon, { iconSvg } from '@/components/Icon';
 import HazardDetail from '@/components/HazardDetail';
@@ -19,6 +20,10 @@ import {
   saveLocation,
 } from '@/lib/hazards';
 import { getDeviceTier, loadMapLibrary, mapOptionsForTier, onIdle, TIERS } from '@/lib/perf';
+import { useAuth } from '@/lib/auth';
+import { samePlace, useSavedPlaces } from '@/lib/places';
+
+const LEVEL_NAMES = { LOW: 'Low', MODERATE: 'Moderate', HIGH: 'High', EXTREME: 'Extreme' };
 
 /**
  * The multi-hazard dashboard.
@@ -55,6 +60,8 @@ export default function HazardDashboard() {
   const [deferMap, setDeferMap] = useState(false);
 
   const { notify } = useToast();
+  const { openSignIn } = useAuth();
+  const { places, save: savePlace, remove: removePlace, isSaved } = useSavedPlaces();
 
   // ── Location → profile ──────────────────────────────────────────────────
 
@@ -179,6 +186,11 @@ export default function HazardDashboard() {
         ...mapOptionsForTier(mapTier.current),
       });
 
+      // On desktop the hazard panel is docked over the map's left 400 px;
+      // padding keeps the place being looked at centred in the visible part.
+      if (window.matchMedia('(min-width: 769px)').matches) {
+        map.setPadding({ left: 400, top: 0, right: 0, bottom: 0 });
+      }
       map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
       map.once('load', () => setMapReady(true));
       mapInstance.current = map;
@@ -326,29 +338,47 @@ export default function HazardDashboard() {
       <section className="hazard-panel animate-fade-in" aria-label="Hazards at your location">
         <LocationBar location={location} onSelect={handleSelectLocation} busy={loading} />
 
+        {places.length > 0 && (
+          <nav className="saved-places" aria-label="Your places">
+            <span className="saved-places-label">Your places</span>
+            <ul>
+              {places.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className={`saved-place ${samePlace(p, location) ? 'is-current' : ''}`}
+                    aria-current={samePlace(p, location) ? 'true' : undefined}
+                    onClick={() => handleSelectLocation({ ...p, id: undefined })}
+                  >
+                    {p.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         {!location && !loading && (
           <div className="hazard-empty">
-            <h1 className="hazard-empty-title">What threatens where you are?</h1>
+            <h1 className="hazard-empty-title">What could affect where you are?</h1>
             <p className="hazard-empty-text">
-              Tayari checks nine hazards — floods, earthquakes, tsunami, volcanoes, storms,
-              heat, wildfire, drought and landslides — against live data, then tells you what
-              to do about the ones that matter. Free, no account needed.
+              Tayari checks floods, earthquakes, tsunami, volcanoes, storms, heat, wildfire,
+              drought and landslides against live data for any place on Earth, and tells you
+              what to do about the ones that matter. No account needed.
             </p>
-            <p className="hazard-empty-hint">Or try one of these:</p>
-            <div className="example-places">
+            <p className="hazard-empty-hint">Search above, use your location, or start with one of these:</p>
+            <ul className="example-places">
               {EXAMPLE_PLACES.map((place) => (
-                <button
-                  key={place.name}
-                  type="button"
-                  className="chip"
-                  onClick={() => handleSelectLocation(place)}
-                >
-                  {place.name}
-                </button>
+                <li key={place.name}>
+                  <button type="button" className="text-button" onClick={() => handleSelectLocation(place)}>
+                    {place.name}, {place.country}
+                    <Icon name="arrow_forward" size={16} />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
             <p className="hazard-empty-lite">
-              On a slow connection or an older phone? <a href="/lite">Use the simple version</a>.
+              Slow connection or an older phone? <a href="/lite">Use the text-only version</a>.
             </p>
           </div>
         )}
@@ -358,7 +388,7 @@ export default function HazardDashboard() {
             <span className="visually-hidden">Checking nine hazards…</span>
             <div className="skeleton skeleton--banner" />
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="skeleton skeleton--card" />
+              <div key={i} className="skeleton skeleton--row" />
             ))}
           </div>
         )}
@@ -367,12 +397,7 @@ export default function HazardDashboard() {
           <div className="notice notice--error" role="alert">
             <p>{error}</p>
             {location && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                style={{ marginTop: 8 }}
-                onClick={() => loadProfile(location)}
-              >
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadProfile(location)}>
                 Try again
               </button>
             )}
@@ -381,61 +406,87 @@ export default function HazardDashboard() {
 
         {profile && (
           <>
-            <div
-              className={`hazard-summary hazard-summary--${overall}`}
-              role="status"
-              aria-live="polite"
-            >
-              <div className="hazard-summary-top">
-                <span className="hazard-summary-level">
-                  {RISK_WORDS[profile.overall_risk] || profile.overall_risk}
+            <div className={`status status--${overall}`} role="status" aria-live="polite">
+              <div className="status-row">
+                <span className={`level level--${overall}`}>
+                  <span className="level-mark" aria-hidden="true" />
+                  {LEVEL_NAMES[profile.overall_risk] || profile.overall_risk} risk
                 </span>
-                {loading && <span className="hazard-summary-busy">Updating…</span>}
+                <span className="status-time">
+                  {loading ? 'Updating…' : sourceLine(profile)}
+                </span>
               </div>
-              <p className="hazard-summary-headline">{profile.headline}</p>
-              {top && top.risk_level !== 'LOW' && (
-                <button
-                  type="button"
-                  className="btn btn-sm hazard-summary-cta"
-                  onClick={() => setSelected(top)}
-                >
-                  What to do about {hazardMeta(top.hazard).short.toLowerCase()}
-                  <Icon name="arrow_forward" size={16} />
-                </button>
-              )}
-              {staleMinutes >= 10 && (
-                <p className="hazard-summary-note">
-                  Live data is not responding, so this is Tayari&apos;s last check, from{' '}
-                  {formatAge(staleMinutes)} ago.
+              <p className="status-action">{RISK_WORDS[profile.overall_risk]}</p>
+              <p className="status-headline">{profile.headline}</p>
+              {(profile.__source || staleMinutes >= 10) && (
+                <p className="status-note">
+                  {profile.__source?.kind === 'device'
+                    ? `This is the last check saved on this device, from ${formatAge(staleMinutes)} ago. It will update when you are back online.`
+                    : `Live data is not responding, so this is Tayari's last good check, from ${formatAge(staleMinutes)} ago.`}
                 </p>
               )}
-              {profile.partial && (
-                <p className="hazard-summary-note">
-                  Some data feeds did not respond, so a hazard may be missing.
+              {profile.partial && !profile.__source && (
+                <p className="status-note">
+                  Some data sources did not respond. Hazards marked &ldquo;last known&rdquo; show
+                  the most recent check instead.
                 </p>
               )}
+              <div className="status-actions">
+                {top && top.risk_level !== 'LOW' && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setSelected(top)}>
+                    What to do about {hazardMeta(top.hazard).short.toLowerCase()}
+                    <Icon name="arrow_forward" size={16} />
+                  </button>
+                )}
+                {location && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-pressed={isSaved(location)}
+                    onClick={async () => {
+                      try {
+                        if (isSaved(location)) await removePlace(location);
+                        else await savePlace(location);
+                      } catch (e) {
+                        notify({ type: 'error', title: 'Could not update your places', message: e.message });
+                      }
+                    }}
+                  >
+                    <Icon name={isSaved(location) ? 'bookmark_added' : 'bookmark'} size={16} />
+                    {isSaved(location) ? 'Saved' : 'Save place'}
+                  </button>
+                )}
+              </div>
             </div>
 
-            <h2 className="hazard-list-title">
-              {profile.hazards.length} hazards checked · tap one for what to do
-            </h2>
-            <div className="hazard-list">
-              {profile.hazards.map((risk) => (
-                <HazardCard
-                  key={risk.hazard}
-                  risk={risk}
-                  active={selected?.hazard === risk.hazard}
-                  onSelect={setSelected}
-                />
-              ))}
+            <div className="hazard-list-head">
+              <h2 className="section-title">Hazards checked here</h2>
+              <span className="section-meta">{profile.hazards.length} of 9 apply</span>
             </div>
+            <ul className="hazard-list">
+              {profile.hazards.map((risk) => (
+                <li key={risk.hazard}>
+                  <HazardCard
+                    risk={risk}
+                    active={selected?.hazard === risk.hazard}
+                    onSelect={setSelected}
+                  />
+                </li>
+              ))}
+            </ul>
 
             {profile.screened_out.length > 0 && (
               <p className="hazard-screened">
-                Not relevant here:{' '}
-                {profile.screened_out.map((h) => hazardMeta(h).short).join(', ')}. Tayari
-                checked and found no physical basis for these at this location.
+                Not relevant here: {profile.screened_out.map((h) => hazardMeta(h).short).join(', ')}.
+                There is no physical basis for these at this location.
               </p>
+            )}
+
+            {location && (
+              <AssistantPanel
+                location={{ ...location, ...profile.location, name: location.name || profile.location?.name }}
+                onSignIn={openSignIn}
+              />
             )}
           </>
         )}
@@ -492,8 +543,21 @@ function minutesOld(generatedAt) {
   return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 60000)) : 0;
 }
 
+/** "Checked 14:05", with the date when it was not today. */
+function sourceLine(profile) {
+  const at = new Date(profile.generated_at);
+  if (Number.isNaN(at.getTime())) return '';
+  const today = new Date().toDateString() === at.toDateString();
+  const time = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const when = today ? time : `${at.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
+  if (profile.__source?.kind === 'device') return `Saved copy · checked ${when}`;
+  if (profile.__source?.kind === 'server') return `Last good check · ${when}`;
+  return `Checked ${when}`;
+}
+
 function formatAge(minutes) {
-  if (minutes < 60) return `${minutes} minutes`;
+  if (minutes < 1) return 'less than a minute';
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
   const hours = Math.round(minutes / 60);
   return `${hours} hour${hours === 1 ? '' : 's'}`;
 }

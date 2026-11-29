@@ -303,7 +303,7 @@ export default function BasinsDashboard() {
         display: flex;
         align-items: center;
         justify-content: center;
-        font-family: var(--font-mono);
+        font-family: var(--font-sans);
         font-size: 11px;
         font-weight: 600;
         color: #ffffff;
@@ -502,7 +502,7 @@ export default function BasinsDashboard() {
           ) : forecast ? (
             <>
               <div>
-                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', fontWeight: 600 }}>
+                <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: '20px', fontWeight: 600 }}>
                   {forecast.basin.name}
                 </h2>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -546,7 +546,7 @@ export default function BasinsDashboard() {
                     style={{
                       fontSize: '12px',
                       color: 'var(--text-muted)',
-                      fontFamily: 'var(--font-mono)',
+                      fontFamily: 'var(--font-sans)',
                     }}
                   >
                     {forecast.basin.current_discharge?.toFixed(1)} m³/s
