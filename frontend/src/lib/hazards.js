@@ -63,7 +63,49 @@ async function getJson(path, { signal } = {}) {
     error.status = res.status;
     throw error;
   }
-  return res.json();
+  const data = await res.json();
+  // Where the answer came from, when it was not a live one. The service worker
+  // marks copies it served from this device (public/sw.js); the API marks its
+  // own stored fallbacks (backend app/services/snapshots.py). Screens use this
+  // to say so instead of presenting old data as new.
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const device = res.headers.get('x-tayari-offline');
+    const server = res.headers.get('x-tayari-snapshot');
+    if (device !== null) data.__source = { kind: 'device', savedAt: device || null };
+    else if (server) data.__source = { kind: 'server', savedAt: server };
+  }
+  return data;
+}
+
+// The last profile, kept in localStorage as well as by the service worker,
+// because older browsers have no service worker and a reload while offline
+// should still show something.
+const PROFILE_KEY = 'tayari.profile';
+
+function profileKey({ latitude, longitude }) {
+  return `${Number(latitude).toFixed(3)},${Number(longitude).toFixed(3)}`;
+}
+
+function rememberProfile(target, data) {
+  try {
+    window.localStorage.setItem(
+      PROFILE_KEY,
+      JSON.stringify({ key: profileKey(target), savedAt: new Date().toISOString(), data })
+    );
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
+/** The profile saved on this device for a place, or null. */
+export function savedProfile(target) {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || 'null');
+    if (!stored || stored.key !== profileKey(target)) return null;
+    return { ...stored.data, __source: { kind: 'device', savedAt: stored.savedAt } };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -98,13 +140,28 @@ export async function reverseGeocode(latitude, longitude) {
   }
 }
 
-/** The full multi-hazard profile for a coordinate. */
-export function fetchHazardProfile({ latitude, longitude, name, country, country_code }, options = {}) {
+/**
+ * The full multi-hazard profile for a coordinate. Offline, or when the network
+ * fails outright, the copy saved on this device for the same place is returned
+ * instead (marked with `__source`), so the screen still has something true to
+ * show.
+ */
+export async function fetchHazardProfile(target, options = {}) {
+  const { latitude, longitude, name, country, country_code } = target;
   const params = new URLSearchParams({ lat: latitude, lon: longitude });
   if (name) params.set('name', name);
   if (country) params.set('country', country);
   if (country_code) params.set('country_code', country_code);
-  return getJson(`/api/hazards?${params}`, options);
+  try {
+    const data = await getJson(`/api/hazards?${params}`, options);
+    if (!data.__source) rememberProfile(target, data);
+    return data;
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    const saved = savedProfile(target);
+    if (saved) return saved;
+    throw error;
+  }
 }
 
 /** An AI advisory for one hazard, in one language, for one kind of reader. */

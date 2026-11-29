@@ -359,7 +359,7 @@ export default function AlertsPage() {
                     <td>{alert.role}</td>
                     <td>{alert.language}</td>
                     <td>{alert.recipients_count}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+                    <td style={{ fontFamily: 'var(--font-sans)', fontSize: 12 }}>
                       {new Date(alert.sent_at).toLocaleString()}
                     </td>
                   </tr>

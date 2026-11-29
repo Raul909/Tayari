@@ -66,9 +66,23 @@ async function call(path, { method = 'GET', body, token } = {}) {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Whether the sign-in dialog is open. Lives here so any screen can open it
+  // (the assistant, the save-place button) while UserMenu renders it.
+  const [signInOpen, setSignInOpen] = useState(false);
+  const openSignIn = useCallback(() => setSignInOpen(true), []);
+  const closeSignIn = useCallback(() => setSignInOpen(false), []);
 
   const adopt = useCallback((value) => {
     writeStored(value);
+    if (!value) {
+      // Signed out: nothing of the account stays on a shared phone.
+      try {
+        window.localStorage.removeItem('tayari.places.account');
+        window.localStorage.removeItem('tayari.assistant.account');
+      } catch {
+        /* storage blocked */
+      }
+    }
     setSession(value);
   }, []);
 
@@ -180,8 +194,11 @@ export function AuthProvider({ children }) {
       requestPasswordReset,
       resetPassword,
       authed,
+      signInOpen,
+      openSignIn,
+      closeSignIn,
     }),
-    [session, loading, login, register, logout, updateProfile, changePassword, deleteAccount, requestPasswordReset, resetPassword, authed]
+    [session, loading, login, register, logout, updateProfile, changePassword, deleteAccount, requestPasswordReset, resetPassword, authed, signInOpen, openSignIn, closeSignIn]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

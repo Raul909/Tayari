@@ -96,7 +96,7 @@ export default function HazardsPage() {
                   onClick={() => setSelected(active ? null : h)}
                   aria-pressed={active}
                 >
-                  <span className="hazard-tile-icon" style={{ color: meta.color }}>
+                  <span className="hazard-tile-icon">
                     <Icon name={meta.icon} size={24} />
                   </span>
                   <span className="hazard-tile-label">{h.label}</span>
@@ -149,7 +149,7 @@ function HazardDetailPanel({ hazard, events }) {
             <Icon
               name={meta.icon}
               size={20}
-              style={{ marginRight: 8, verticalAlign: '-4px', color: meta.color }}
+              style={{ marginRight: 8, verticalAlign: '-4px' }}
             />
             {hazard.label}
           </div>

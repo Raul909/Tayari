@@ -20,41 +20,28 @@ export default function HazardCard({ risk, active, onSelect }) {
   return (
     <button
       type="button"
-      className={`hazard-card ${active ? 'active' : ''}`}
+      className={`hazard-row ${active ? 'is-active' : ''} ${risk.degraded ? 'is-degraded' : ''}`}
       onClick={() => onSelect(risk)}
       aria-pressed={active}
     >
-      <span className="hazard-card-icon" style={{ color: meta.color }}>
-        <Icon name={meta.icon} size={22} />
+      <Icon name={meta.icon} size={22} className="hazard-row-icon" />
+
+      <span className="hazard-row-body">
+        <span className="hazard-row-name">{meta.label}</span>
+        <span className="hazard-row-headline">{risk.headline}</span>
+        <span className="hazard-row-meta">
+          {ONSET_LABELS[risk.onset] || risk.onset}
+          {/* Susceptibility only earns space when it is the more interesting
+              number — a place badly exposed to something that is not happening
+              right now, which is exactly what reads as "nothing to worry about". */}
+          {risk.risk_level === 'LOW' && risk.susceptibility >= 0.5 && ' · exposed area, quiet right now'}
+          {risk.degraded && ' · last known, live data unavailable'}
+        </span>
       </span>
 
-      <span className="hazard-card-body">
-        <span className="hazard-card-top">
-          <span className="hazard-card-label">{meta.label}</span>
-          <span className={`risk-badge risk-badge--${level}`}>{risk.risk_level}</span>
-        </span>
-
-        <span className="hazard-card-headline">{risk.headline}</span>
-
-        <span className="hazard-card-meta">
-          <span>{ONSET_LABELS[risk.onset] || risk.onset}</span>
-          {/* Susceptibility only earns space when it is the more interesting
-              number — i.e. when a place is badly exposed to something that is
-              not currently happening. That is exactly the case a reader is
-              most likely to misread as "nothing to worry about". */}
-          {risk.risk_level === 'LOW' && risk.susceptibility >= 0.5 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Exposed area, quiet right now</span>
-            </>
-          )}
-          {risk.degraded && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="hazard-card-degraded">Partial data</span>
-            </>
-          )}
-        </span>
+      <span className={`level level--${level}`}>
+        <span className="level-mark" aria-hidden="true" />
+        {risk.risk_level.charAt(0) + risk.risk_level.slice(1).toLowerCase()}
       </span>
     </button>
   );

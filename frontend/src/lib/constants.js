@@ -84,11 +84,13 @@ export const MAP_CENTER = { lat: 2.0, lng: 42.0, zoom: 5 };
 // idle warm-up preloader so we only reference one URL.
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
+// The warning scale. Functional colour only: it follows the yellow-orange-red
+// convention national weather warnings use, so it reads without a legend.
 export const RISK_COLORS = {
-  LOW: '#3F7D53',
-  MODERATE: '#B0812C',
-  HIGH: '#C0432B',
-  EXTREME: '#83291A',
+  LOW: '#4F7A57',
+  MODERATE: '#C99700',
+  HIGH: '#D4570F',
+  EXTREME: '#B0182A',
 };
 
 export const RISK_BG_COLORS = {

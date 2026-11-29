@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { fetchHazardAdvisory, hazardMeta, ONSET_LABELS } from '@/lib/hazards';
 import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
+import { useAuth } from '@/lib/auth';
 
 /**
  * The expanded view of one hazard: measurements, recent events, and the
@@ -15,8 +16,15 @@ import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
  * reader only ever wants prose for the card they actually opened.
  */
 export default function HazardDetail({ risk, location, onClose }) {
-  const [role, setRole] = useState('general');
-  const [language, setLanguage] = useState('en');
+  const { user } = useAuth();
+  // Signed in: start from the person's own role, and their language when it
+  // is one spoken here.
+  const [role, setRole] = useState(user?.preferred_role || 'general');
+  const [language, setLanguage] = useState(
+    user?.preferred_language && (location.languages || []).includes(user.preferred_language)
+      ? user.preferred_language
+      : 'en'
+  );
   const [advisory, setAdvisory] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -62,14 +70,17 @@ export default function HazardDetail({ risk, location, onClose }) {
       </button>
 
       <header className="hazard-detail-head">
-        <span className="hazard-detail-icon" style={{ color: meta.color }}>
+        <span className="hazard-detail-icon">
           <Icon name={meta.icon} size={28} />
         </span>
         <div>
           <h2 className="hazard-detail-title">{meta.label}</h2>
           <div className="hazard-detail-sub">
-            <span className={`risk-badge risk-badge--${level}`}>{risk.risk_level}</span>
-            <span>{ONSET_LABELS[risk.onset] || risk.onset}</span>
+            <span className={`level level--${level}`}>
+              <span className="level-mark" aria-hidden="true" />
+              {risk.risk_level.charAt(0) + risk.risk_level.slice(1).toLowerCase()} risk
+            </span>
+            <span className="hazard-detail-onset">{ONSET_LABELS[risk.onset] || risk.onset}</span>
           </div>
         </div>
       </header>
