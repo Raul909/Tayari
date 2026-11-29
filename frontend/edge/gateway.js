@@ -1,20 +1,20 @@
 /**
- * Tayari's edge gateway: the API, served from Cloudflare in front of Render.
+ * Tayari's edge gateway: the API, served from Cloudflare in front of the origin.
  *
- * Everything Tayari runs on is a free tier, and the weakest link is the API: one
- * Render instance with a tenth of a CPU that falls asleep after fifteen idle
- * minutes and takes most of a minute to wake. Traffic to a warning service is
- * the opposite of even — it arrives all at once, from one place, when something
- * happens there. So the gateway's job is to make sure most requests never reach
- * Render at all, and that the ones that must can survive it being slow or asleep.
+ * The origin is Tayari's API on its own Coolify server, next to its own
+ * Postgres. It is always on, but it is one machine shared with other apps, and
+ * traffic to a warning service is the opposite of even — it arrives all at
+ * once, from one place, when something happens there. So the gateway's job is
+ * to make sure most requests never reach the origin at all, and that the ones
+ * that must can survive it being slow, restarting or briefly unreachable.
  *
- *   fresh   inside s-maxage: answered from the edge, Render never hears of it.
+ *   fresh   inside s-maxage: answered from the edge, the origin never hears of it.
  *   stale   inside stale-while-revalidate: answered from the edge at once, and
  *           refreshed in the background so the next reader gets new data.
- *   error   Render is down, asleep or slower than STALE_WAIT_MS, and we hold a
+ *   error   the origin is down or slower than STALE_WAIT_MS, and we hold a
  *           copy inside stale-if-error: that copy is served, marked as stale.
  *
- * Render decides every route's lifetimes in its Cache-Control header
+ * The origin decides every route's lifetimes in its Cache-Control header
  * (backend/app/main.py `_CACHE_POLICY`); the gateway only obeys them, so the rule
  * for how fresh an answer must be lives next to the code that knows. Anything
  * not marked `public` — accounts, alert history — passes straight through.
@@ -24,15 +24,17 @@
  * too old to speak CORS can still use the API.
  */
 
-// Render, unless the API_ORIGIN binding points elsewhere (local testing).
-export const DEFAULT_ORIGIN = 'https://tayari-api.onrender.com';
+// The Coolify origin, unless the API_ORIGIN binding points elsewhere (local testing).
+export const DEFAULT_ORIGIN = 'https://tayari-api.187.127.117.167.sslip.io';
 
-// How long to wait for Render when a stale copy is on hand. Long enough for a
-// warm instance on a slow upstream, far shorter than a cold start.
+// How long to wait for the origin when a stale copy is on hand. Long enough for
+// a normal answer on a slow upstream, short enough that a reader holding a
+// usable copy is not kept waiting on a struggling server.
 const STALE_WAIT_MS = 6000;
-// How long to wait when there is nothing to fall back on. A cold start takes
-// 30-50 s, and waiting is better than failing.
-const COLD_WAIT_MS = 60000;
+// How long to wait when there is nothing to fall back on. A first assessment of
+// a new place makes seven upstream calls (several seconds); the origin itself
+// gives up at 45 s, so waiting a little longer than that is never wasted.
+const COLD_WAIT_MS = 50000;
 
 // Report writes that change the shared report list.
 const REPORT_WRITE = /^\/api\/reports(\/|$)/;
@@ -115,7 +117,7 @@ async function store(cache, key, response, policy) {
     'x-edge-swr': String(policy.swr),
     'x-edge-sie': String(policy.sie),
     'set-cookie': null,
-    // Render varies on Origin; the key above is already normalised, and a
+    // The origin varies on Origin; the key above is already normalised, and a
     // Vary the cache would honour could split one answer into many entries.
     vary: null,
   });
@@ -141,7 +143,7 @@ async function fetchOrigin(ctx, request, path, timeoutMs) {
 }
 
 /**
- * Fetch from Render and, if Render marked the answer shareable, store it. The
+ * Fetch from the origin and, if it marked the answer shareable, store it. The
  * store runs in the background so the reader is not kept waiting on it.
  */
 async function refresh(ctx, request, path, cache, key, timeoutMs) {
@@ -178,7 +180,7 @@ export async function handle(request, context) {
   const url = new URL(request.url);
   const path = url.pathname + url.search;
 
-  // Writes, signed-in reads and anything but GET go straight to Render.
+  // Writes, signed-in reads and anything but GET go straight to the origin.
   if (request.method !== 'GET' || request.headers.has('authorization')) {
     try {
       const response = await fetchOrigin(ctx, request, path, COLD_WAIT_MS);
@@ -212,7 +214,7 @@ export async function handle(request, context) {
     }
 
     if (age <= fresh + sie) {
-      // Too old to serve without asking — but if Render is asleep or slow, the
+      // Too old to serve without asking — but if the origin is down or slow, the
       // copy we have beats a spinner. Give it STALE_WAIT_MS, then fall back
       // and let the request finish in the background to refill the cache.
       const attempt = refresh(ctx, request, upstreamPath, cache, key, COLD_WAIT_MS);
@@ -235,7 +237,7 @@ export async function handle(request, context) {
     return withHeaders(response, { 'x-tayari-edge': 'MISS' });
   } catch {
     return unavailable(
-      'The Tayari server is waking up or unreachable, and there is no recent copy of this answer. Please try again in a minute.'
+      'The Tayari server is unreachable and there is no recent copy of this answer. Please try again in a minute.'
     );
   }
 }

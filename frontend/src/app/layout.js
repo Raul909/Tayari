@@ -34,7 +34,7 @@ function safeOrigin(url) {
 // Empty in production, where the API is served from this origin (lib/http.js)
 // and needs no preconnect.
 const API_ORIGIN = safeOrigin(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000');
-const SUPABASE_ORIGIN = safeOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL || '');
+
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';
 
 // Runs before anything else on the page, so it is written in the JavaScript
@@ -94,9 +94,6 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href={TILES_ORIGIN} />
 
         {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />}
-        {SUPABASE_ORIGIN && (
-          <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />
-        )}
       </head>
       <body>
         <AuthProvider>

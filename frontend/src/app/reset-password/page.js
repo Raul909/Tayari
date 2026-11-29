@@ -11,7 +11,7 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   
-  const { updatePassword } = useAuth();
+  const { resetPassword } = useAuth();
   const router = useRouter();
 
   async function handleSubmit(e) {
@@ -25,7 +25,10 @@ export default function ResetPassword() {
     setLoading(true);
     
     try {
-      await updatePassword(password);
+      // The emailed link carries a single-use token: /reset-password?token=…
+      const token = new URLSearchParams(window.location.search).get('token');
+      if (!token) throw new Error('This page needs the link from your reset email.');
+      await resetPassword(token, password);
       setSuccess(true);
       setTimeout(() => {
         router.push('/');

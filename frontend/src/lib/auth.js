@@ -1,140 +1,190 @@
 'use client';
-import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { getSupabase, hasPersistedSession } from '@/lib/supabase';
 
+/**
+ * Sign-in, against Tayari's own API (backend/app/routers/auth.py).
+ *
+ * The session token and the account it belongs to are kept in localStorage, so
+ * the app knows who you are the moment it opens — including offline, which is
+ * when a remembered list of places matters most. The token is then confirmed
+ * with the server in the background; only an explicit "not signed in" (401)
+ * clears it. A network failure keeps it, because being offline is not the same
+ * as being signed out.
+ */
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { apiFetch } from '@/lib/http';
+
+const STORAGE_KEY = 'tayari.session';
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [isGuest, setGuest] = useState(false);
-  const unsubRef = useRef(null);
+function readStored() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed?.token && parsed?.user ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
-  // Subscribe to auth-state changes exactly once — whenever Supabase first loads,
-  // be that at boot (restoring a session) or on the first sign-in.
-  const wireAuth = useCallback((supabase) => {
-    if (unsubRef.current) return;
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) setGuest(false);
-      setLoading(false);
-    });
-    unsubRef.current = () => subscription.unsubscribe();
+function writeStored(value) {
+  try {
+    if (value) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* private mode or full storage: the session lasts for this tab only */
+  }
+}
+
+/** The stored token, for code outside React (e.g. lib functions). */
+export function currentToken() {
+  if (typeof window === 'undefined') return null;
+  return readStored()?.token || null;
+}
+
+async function call(path, { method = 'GET', body, token } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await apiFetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    const detail = Array.isArray(data?.detail)
+      ? 'Check the details you entered.'
+      : data?.detail || data?.error || `Request failed (${res.status})`;
+    const error = new Error(detail);
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const adopt = useCallback((value) => {
+    writeStored(value);
+    setSession(value);
   }, []);
 
   useEffect(() => {
-    // No persisted token → the visitor is definitely logged out. Resolve
-    // immediately and never touch the Supabase SDK, keeping it off the initial
-    // load for the guest / first-time path.
-    if (!hasPersistedSession()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoading(false);
-      return;
-    }
-
-    // A token exists: load Supabase to restore / validate the session.
-    let active = true;
-    getSupabase().then((supabase) => {
-      if (!active) return;
-      wireAuth(supabase);
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (!active) return;
-        setUser(session?.user ?? null);
-        setLoading(false);
+    const stored = readStored();
+    // Reading localStorage on mount is the external-system sync this rule allows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSession(stored);
+    setLoading(false);
+    if (!stored) return;
+    call('/api/auth/session', { token: stored.token })
+      .then(({ user }) => adopt({ token: stored.token, user }))
+      .catch((e) => {
+        if (e.status === 401) adopt(null);
       });
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [wireAuth]);
-
-  // Unsubscribe on unmount.
-  useEffect(
-    () => () => {
-      if (unsubRef.current) {
-        unsubRef.current();
-        unsubRef.current = null;
-      }
-    },
-    []
-  );
-
-  // Warm the SDK ahead of an auth action (e.g. when the modal opens) so the
-  // eventual sign-in isn't blocked on a cold import.
-  const prefetch = useCallback(() => {
-    getSupabase();
-  }, []);
+  }, [adopt]);
 
   const login = useCallback(
     async (email, password) => {
-      const supabase = await getSupabase();
-      wireAuth(supabase);
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      setUser(data.user ?? data.session?.user ?? null);
-      setGuest(false);
-      return data;
+      const data = await call('/api/auth/login', { method: 'POST', body: { email, password } });
+      adopt({ token: data.token, user: data.user });
+      return data.user;
     },
-    [wireAuth]
+    [adopt]
   );
 
   const register = useCallback(
-    async (email, password, displayName) => {
-      const supabase = await getSupabase();
-      wireAuth(supabase);
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { display_name: displayName },
-          // Without this, Supabase falls back to the project's dashboard
-          // "Site URL", which can be a stale localhost value from local dev
-          // — sending confirmation links to a dead address in production.
-          emailRedirectTo: window.location.origin,
+    async ({ email, password, displayName, role, language }) => {
+      const data = await call('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email,
+          password,
+          display_name: displayName || undefined,
+          preferred_role: role || undefined,
+          preferred_language: language || undefined,
         },
       });
-      if (error) throw error;
-      setGuest(false);
-      return data;
+      adopt({ token: data.token, user: data.user });
+      return data.user;
     },
-    [wireAuth]
+    [adopt]
   );
 
   const logout = useCallback(async () => {
-    const supabase = await getSupabase();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-    setUser(null);
-    setGuest(false);
-  }, []);
+    const token = session?.token;
+    adopt(null);
+    if (token) await call('/api/auth/logout', { method: 'POST', token }).catch(() => {});
+  }, [adopt, session]);
 
-  const resetPasswordForEmail = useCallback(async (email) => {
-    const supabase = await getSupabase();
-    const redirectTo = `${window.location.origin}/reset-password`;
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo,
-    });
-    if (error) throw error;
-    return data;
-  }, []);
-
-  const updatePassword = useCallback(async (newPassword) => {
-    const supabase = await getSupabase();
-    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
-    return data;
-  }, []);
-
-  return (
-    <AuthContext.Provider
-      value={{ user, loading, isGuest, setGuest, login, register, logout, prefetch, resetPasswordForEmail, updatePassword }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const updateProfile = useCallback(
+    async (changes) => {
+      const user = await call('/api/user/me', { method: 'PUT', body: changes, token: session?.token });
+      adopt({ token: session.token, user: { ...session.user, ...user } });
+      return user;
+    },
+    [adopt, session]
   );
+
+  const changePassword = useCallback(
+    (currentPassword, newPassword) =>
+      call('/api/auth/password', {
+        method: 'POST',
+        body: { current_password: currentPassword, new_password: newPassword },
+        token: session?.token,
+      }),
+    [session]
+  );
+
+  const deleteAccount = useCallback(
+    async (password) => {
+      await call('/api/auth/account', { method: 'DELETE', body: { password }, token: session?.token });
+      adopt(null);
+    },
+    [adopt, session]
+  );
+
+  const requestPasswordReset = useCallback(
+    (email) => call('/api/auth/forgot', { method: 'POST', body: { email } }),
+    []
+  );
+
+  const resetPassword = useCallback(
+    async (token, newPassword) => {
+      const data = await call('/api/auth/reset', { method: 'POST', body: { token, new_password: newPassword } });
+      adopt({ token: data.token, user: data.user });
+      return data.user;
+    },
+    [adopt]
+  );
+
+  /** Call the API as the signed-in user (or as a guest when signed out). */
+  const authed = useCallback(
+    (path, options = {}) => call(path, { ...options, token: session?.token }),
+    [session]
+  );
+
+  const value = useMemo(
+    () => ({
+      user: session?.user || null,
+      token: session?.token || null,
+      loading,
+      login,
+      register,
+      logout,
+      updateProfile,
+      changePassword,
+      deleteAccount,
+      requestPasswordReset,
+      resetPassword,
+      authed,
+    }),
+    [session, loading, login, register, logout, updateProfile, changePassword, deleteAccount, requestPasswordReset, resetPassword, authed]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

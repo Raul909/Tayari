@@ -9,16 +9,10 @@ export default function AuthModal({ onClose }) {
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const { login, register, prefetch, resetPasswordForEmail } = useAuth();
+  const { login, register, requestPasswordReset } = useAuth();
   const isMountedRef = useRef(true);
 
   useEffect(() => () => { isMountedRef.current = false; }, []);
-
-  // Warm the (lazily-loaded) Supabase SDK while the user is still typing, so
-  // submitting doesn't wait on a cold import.
-  useEffect(() => {
-    prefetch?.();
-  }, [prefetch]);
 
   // Switching tabs (Sign In / Create Account / Forgot Password) should clear
   // whatever error the previous attempt left behind — otherwise a failed
@@ -38,10 +32,10 @@ export default function AuthModal({ onClose }) {
         await login(email, password);
         onClose();
       } else if (view === 'register') {
-        await register(email, password, displayName);
+        await register({ email, password, displayName });
         onClose();
       } else if (view === 'forgot_password') {
-        await resetPasswordForEmail(email);
+        await requestPasswordReset(email);
         if (isMountedRef.current) setView('reset_sent');
       }
     } catch (err) {
@@ -122,7 +116,7 @@ export default function AuthModal({ onClose }) {
                     value={password} 
                     onChange={e => setPassword(e.target.value)} 
                     required 
-                    minLength={6}
+                    minLength={view === 'register' ? 8 : 1}
                   />
                   {view === 'login' && (
                     <div style={{ textAlign: 'right', marginTop: '8px' }}>
