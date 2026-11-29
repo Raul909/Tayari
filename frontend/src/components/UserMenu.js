@@ -53,7 +53,7 @@ export default function UserMenu() {
     );
   }
 
-  const initial = (user.user_metadata?.display_name || user.email || '?').charAt(0).toUpperCase();
+  const initial = (user.display_name || user.email || '?').charAt(0).toUpperCase();
 
   return (
     <div className="user-menu" ref={menuRef} onMouseLeave={handleMouseLeave} onMouseEnter={handleMouseEnter}>
@@ -72,7 +72,7 @@ export default function UserMenu() {
         <div className="user-dropdown" role="menu">
           <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-color)', marginBottom: '4px' }}>
             <div style={{ fontSize: '13px', fontWeight: '500', color: 'var(--text-primary)' }}>
-              {user.user_metadata?.display_name || 'User'}
+              {user.display_name || 'Account'}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               {user.email}

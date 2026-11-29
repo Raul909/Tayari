@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import LocationBar from '@/components/LocationBar';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/lib/auth';
-import { getSupabase } from '@/lib/supabase';
+import { currentToken } from '@/lib/auth';
 import { fetchAlertHistory } from '@/lib/api';
 import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
 import {
@@ -160,14 +160,8 @@ export default function AlertsPage() {
 
     setSending(true);
     try {
-      let token = null;
-      try {
-        const supabase = await getSupabase();
-        const { data } = await supabase.auth.getSession();
-        token = data?.session?.access_token;
-      } catch {
-        // Guest — send without a token.
-      }
+      // Signed in: send as that account. Guest: no token.
+      const token = currentToken();
       const res = await sendHazardAlert({
         hazard,
         location,
