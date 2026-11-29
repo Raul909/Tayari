@@ -278,10 +278,11 @@ async def health():
     Use /health/db for a database-touching keep-alive.
     """
     import os
+    commit = os.getenv("SOURCE_COMMIT") or os.getenv("RENDER_GIT_COMMIT") or "unknown"
     return {
         "status": "healthy",
         "version": settings.app_version,
-        "commit": os.getenv("RENDER_GIT_COMMIT", "unknown")[:12],
+        "commit": commit[:12],
     }
 
 
