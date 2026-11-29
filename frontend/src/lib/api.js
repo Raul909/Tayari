@@ -174,15 +174,22 @@ const FORMSUBMIT_ENDPOINT = 'https://formsubmit.co/ajax/bc7b96d4113e366589fd2e52
  * unactivated/rejected form returns 200 with {"success":"false"}), so we check
  * the body rather than trusting the 200.
  */
-async function deliverFeedbackViaFormSubmit(rating, subject, comment) {
-  const ratingText = RATING_LABELS[rating] ? `${rating}/5 – ${RATING_LABELS[rating]}` : String(rating);
-  const subjectText = subject || 'General';
+async function deliverFeedbackViaFormSubmit({ kind, rating, comment, contact, context }) {
+  const ratingText = RATING_LABELS[rating] ? `${rating}/5 – ${RATING_LABELS[rating]}` : 'Not rated';
+  const subjectText = kind === 'bug' ? 'Problem report' : 'Feedback';
+  const details = Object.entries(context || {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n');
   const payload = {
     rating: ratingText,
     subject: subjectText,
-    message: `New Feedback Received!\n\nOpinion Rating: ${ratingText}\nSubject: ${subjectText}\n\nComment:\n${comment || 'No comment provided.'}`,
-    _subject: `Tayari Feedback - ${subjectText} (${ratingText})`,
+    message:
+      `${subjectText} from Tayari\n\nRating: ${ratingText}\nReply to: ${contact || 'not given'}\n\n` +
+      `${comment || 'No comment provided.'}` +
+      (details ? `\n\nDetails\n${details}` : ''),
+    _subject: `Tayari ${subjectText} (${ratingText})`,
   };
+  if (contact) payload._replyto = contact;
 
   const res = await fetch(FORMSUBMIT_ENDPOINT, {
     method: 'POST',
@@ -203,25 +210,36 @@ async function deliverFeedbackViaFormSubmit(rating, subject, comment) {
  * sending the same email a second time. That call is fire-and-forget: a cold
  * start or a database outage must never fail a submission that was delivered.
  */
-export async function sendFeedback(rating, subject, comment) {
-  const delivered = await deliverFeedbackViaFormSubmit(rating, subject, comment).catch(() => false);
+export async function sendFeedback({ kind = 'feedback', rating = null, comment = '', contact = '', context = null, token = null }) {
+  const delivered = await deliverFeedbackViaFormSubmit({ kind, rating, comment, contact, context }).catch(() => false);
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const record = (emailSent) =>
     apiFetch('/api/feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rating, subject, comment, email_sent: emailSent }),
+      headers,
+      body: JSON.stringify({
+        kind,
+        rating,
+        subject: kind === 'bug' ? 'Bug' : 'Feedback',
+        comment,
+        contact: contact || null,
+        context,
+        email_sent: emailSent,
+      }),
     });
 
   if (delivered) {
     record(true).catch(() => {});
-    return { success: true, message: 'Feedback sent' };
+    return { success: true };
   }
 
-  // FormSubmit did not take it: let the backend try to send it, which also
-  // stores it, so a FormSubmit outage loses nothing.
+  // FormSubmit did not take it: the backend sends it instead and stores it,
+  // so a FormSubmit outage loses nothing.
   const res = await record(false).catch(() => null);
   if (!res?.ok) {
-    throw new Error('Could not deliver feedback. Please try again later.');
+    const detail = await res?.json().then((b) => b?.detail).catch(() => null);
+    throw new Error(detail || 'Could not send it. Check your connection and try again.');
   }
-  return { success: true, message: 'Feedback sent' };
+  return { success: true };
 }

@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
+import ListenButton from '@/components/ListenButton';
+import HighGround from '@/components/HighGround';
 import { fetchHazardAdvisory, hazardMeta, ONSET_LABELS } from '@/lib/hazards';
 import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
 import { useAuth } from '@/lib/auth';
+import { isRecent, shortDateTime, timeAgo } from '@/lib/time';
 
 /**
  * The expanded view of one hazard: measurements, recent events, and the
@@ -162,7 +165,13 @@ export default function HazardDetail({ risk, location, onClose }) {
           </div>
         ) : advisory ? (
           <div className={`advisory-card advisory-card--${level}`}>
-            <h3 className="advisory-title">{advisory.title}</h3>
+            <div className="advisory-head">
+              <h3 className="advisory-title">{advisory.title}</h3>
+              <ListenButton
+                language={advisory.language}
+                text={[advisory.title, advisory.body, ...advisory.actions].join('. ')}
+              />
+            </div>
             <p className="advisory-body">{advisory.body}</p>
             {advisory.actions.length > 0 && (
               <ul className="advisory-actions">
@@ -225,32 +234,46 @@ export default function HazardDetail({ risk, location, onClose }) {
         </div>
       )}
 
+      {(risk.hazard === 'flood' || risk.hazard === 'tsunami') && (
+        <HighGround hazard={risk.hazard} location={location} />
+      )}
+
       {risk.events.length > 0 && (
         <div className="card">
           <div className="card-header">
             <div className="card-title">Recent events</div>
+            <span className="card-subtitle">Newest first</span>
           </div>
           <ul className="event-list">
-            {risk.events.map((event) => (
-              <li key={event.id} className="event-item">
-                <div className="event-title">
-                  {event.url ? (
-                    <a href={event.url} target="_blank" rel="noopener noreferrer">
-                      {event.title}
-                    </a>
-                  ) : (
-                    event.title
-                  )}
-                </div>
-                <div className="event-meta">
-                  {event.distance_km != null && <span>{event.distance_km.toFixed(0)} km away</span>}
-                  {event.depth_km != null && <span>{event.depth_km.toFixed(0)} km deep</span>}
-                  {event.occurred_at && (
-                    <span>{new Date(event.occurred_at).toLocaleString()}</span>
-                  )}
-                </div>
-              </li>
-            ))}
+            {[...risk.events]
+              .sort((a, b) => Date.parse(b.occurred_at || 0) - Date.parse(a.occurred_at || 0))
+              .map((event) => (
+                <li key={event.id} className={`event-item ${isRecent(event.occurred_at) ? 'is-recent' : ''}`}>
+                  <span className="event-mag" aria-label={event.magnitude != null ? `Magnitude ${event.magnitude.toFixed(1)}` : undefined}>
+                    {event.magnitude != null ? `M${event.magnitude.toFixed(1)}` : <Icon name={meta.icon} size={16} />}
+                  </span>
+                  <span className="event-body">
+                    <span className="event-title">
+                      {event.url ? (
+                        <a href={event.url} target="_blank" rel="noopener noreferrer">
+                          {event.detail || event.title}
+                        </a>
+                      ) : (
+                        event.detail || event.title
+                      )}
+                    </span>
+                    <span className="event-meta">
+                      {event.occurred_at && (
+                        <time dateTime={event.occurred_at} title={shortDateTime(event.occurred_at)}>
+                          {timeAgo(event.occurred_at)}
+                        </time>
+                      )}
+                      {event.distance_km != null && <span>{event.distance_km.toFixed(0)} km away</span>}
+                      {event.depth_km != null && <span>{event.depth_km.toFixed(0)} km deep</span>}
+                    </span>
+                  </span>
+                </li>
+              ))}
           </ul>
         </div>
       )}

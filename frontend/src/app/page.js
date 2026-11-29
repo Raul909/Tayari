@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import AssistantPanel from '@/components/AssistantPanel';
+import SavedPlacesBar, { markPlaceSeen } from '@/components/SavedPlacesBar';
 import HazardCard from '@/components/HazardCard';
 import Icon, { iconSvg } from '@/components/Icon';
 import HazardDetail from '@/components/HazardDetail';
@@ -22,6 +23,7 @@ import {
 import { getDeviceTier, loadMapLibrary, mapOptionsForTier, onIdle, TIERS } from '@/lib/perf';
 import { useAuth } from '@/lib/auth';
 import { samePlace, useSavedPlaces } from '@/lib/places';
+import { isRecent, shortDateTime, timeAgo } from '@/lib/time';
 
 const LEVEL_NAMES = { LOW: 'Low', MODERATE: 'Moderate', HIGH: 'High', EXTREME: 'Extreme' };
 
@@ -94,6 +96,7 @@ export default function HazardDashboard() {
 
         const data = await fetchHazardProfile(target);
         if (id !== profileId.current) return;
+        markPlaceSeen(target, data.overall_risk);
         setProfile(data);
         setStaleMinutes(minutesOld(data.generated_at));
         setSelected(null);
@@ -136,6 +139,29 @@ export default function HazardDashboard() {
   // permission dialog before the app has shown what it is for gets refused, and
   // a refusal is remembered by the browser far longer than the visit.
   useEffect(() => {
+    // A link to a place (a notification, a shared link): ?lat=&lon=&name=
+    const params = new URLSearchParams(window.location.search);
+    const lat = Number(params.get('lat'));
+    const lon = Number(params.get('lon'));
+    if (params.has('lat') && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+      const linked = {
+        latitude: lat,
+        longitude: lon,
+        name: params.get('name') || undefined,
+        country: params.get('country') || undefined,
+        country_code: params.get('country_code') || undefined,
+      };
+      window.history.replaceState(null, '', window.location.pathname);
+      // Saved first, so the map (which starts from the saved place) opens on it.
+      saveLocation(linked);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocation(linked);
+      if (mapInstance.current) {
+        mapInstance.current.flyTo({ center: [linked.longitude, linked.latitude], zoom: 7, essential: true });
+      }
+      loadProfile(linked);
+      return;
+    }
     const saved = loadLocation();
     if (saved) {
       // Reading localStorage is exactly the "synchronize with an external
@@ -250,19 +276,22 @@ export default function HazardDashboard() {
       // look only slightly worse than an M5, which is the opposite of true.
       const size = Math.max(8, Math.min(34, (magnitude - 3) * 7));
       const el = document.createElement('div');
-      el.className = 'map-quake';
+      el.className = `map-quake${isRecent(quake.occurred_at) ? ' is-recent' : ''}`;
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
       el.title = quake.title;
 
+      const where = quake.detail || quake.title;
+      const when = quake.occurred_at ? `${timeAgo(quake.occurred_at)} (${shortDateTime(quake.occurred_at)})` : '';
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat([quake.longitude, quake.latitude])
         .setPopup(
           new maplibregl.Popup({ offset: 10, closeButton: false }).setHTML(
-            `<strong>${escapeHtml(quake.title)}</strong><br/>` +
-              `<span style="color:#6b6558">${
-                quake.depth_km != null ? `${quake.depth_km.toFixed(0)} km deep · ` : ''
-              }${quake.occurred_at ? new Date(quake.occurred_at).toLocaleString() : ''}</span>`
+            `<strong>M${escapeHtml(magnitude.toFixed(1))} earthquake</strong><br/>` +
+              `${escapeHtml(where)}<br/>` +
+              `<span style="color:#61666e">${escapeHtml(when)}${
+                quake.depth_km != null ? ` · ${quake.depth_km.toFixed(0)} km deep` : ''
+              }</span>`
           )
         )
         .addTo(mapInstance.current);
@@ -338,25 +367,12 @@ export default function HazardDashboard() {
       <section className="hazard-panel animate-fade-in" aria-label="Hazards at your location">
         <LocationBar location={location} onSelect={handleSelectLocation} busy={loading} />
 
-        {places.length > 0 && (
-          <nav className="saved-places" aria-label="Your places">
-            <span className="saved-places-label">Your places</span>
-            <ul>
-              {places.map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className={`saved-place ${samePlace(p, location) ? 'is-current' : ''}`}
-                    aria-current={samePlace(p, location) ? 'true' : undefined}
-                    onClick={() => handleSelectLocation({ ...p, id: undefined })}
-                  >
-                    {p.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        <SavedPlacesBar
+          places={places}
+          current={location}
+          notify={notify}
+          onSelect={(p) => handleSelectLocation({ ...p, id: undefined })}
+        />
 
         {!location && !loading && (
           <div className="hazard-empty">
@@ -494,6 +510,24 @@ export default function HazardDashboard() {
 
       <div className="map-container" aria-label="Map of live earthquakes and volcanoes">
         <div ref={mapRef} style={{ position: 'absolute', inset: 0, width: '100%' }} />
+
+        {mapReady && events && (
+          <div className="map-legend" aria-label="Map key">
+            <p className="map-legend-title">Live events worldwide</p>
+            <ul>
+              <li><span className="legend-quake-recent" aria-hidden="true" />Earthquake in the last 24 hours</li>
+              <li><span className="legend-quake" aria-hidden="true" />Earthquake this week (M4.5+, size = strength)</li>
+              <li><span className="legend-volcano" aria-hidden="true" />Erupting volcano</li>
+              {location && <li><span className="legend-you" aria-hidden="true" />{location.name || 'Your place'}</li>}
+            </ul>
+            {events.generated_at && (
+              <p className="map-legend-time">
+                Updated {timeAgo(events.generated_at)}
+                {events.unavailable?.length ? ' · volcano feed unavailable' : ''}
+              </p>
+            )}
+          </div>
+        )}
 
         {!mapReady && (
           <div className="map-placeholder">
