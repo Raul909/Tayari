@@ -115,6 +115,18 @@ engine = create_async_engine(
     **_pool_args,
 )
 
+if _db_url.startswith("sqlite"):
+    # Enforce foreign keys in local development the way Postgres does in
+    # production. SQLite ignores them by default, which once hid an insert
+    # ordered child-before-parent until it reached production.
+    from sqlalchemy import event
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _sqlite_fk_on(dbapi_conn, _record):  # pragma: no cover - dev only
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 SessionLocal = async_sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False,
 )
