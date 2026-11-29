@@ -1,7 +1,7 @@
 """
 Background upkeep, run inside the API process (it is always on now).
 
-Every 30 minutes:
+Every 20 minutes:
   - refresh the hazard profile of every place a signed-in user follows, so
     those places always have a recent last-known-good copy in the database,
     ready for when a feed is down or the person opens the app on a bad network;
@@ -23,9 +23,21 @@ from app.models.db_models import PasswordResetORM, SavedPlaceORM, UserSessionORM
 
 logger = logging.getLogger(__name__)
 
-ROUND_SECONDS = 30 * 60
+ROUND_SECONDS = 20 * 60
 PLACES_PER_ROUND = 100
 PRUNE_EVERY_ROUNDS = 8  # ~4 hours
+
+
+# The example places on the web app's first screen. Most first-time visitors
+# tap one of these, so they are kept warm: a cold assessment takes ten seconds
+# or more, which is a poor first impression of a warning service.
+EXAMPLE_PLACES = [
+    (4.74, 45.2, "Beledweyne", "Somalia", "so"),
+    (-1.2864, 36.8172, "Nairobi", "Kenya", "ke"),
+    (-6.2088, 106.8456, "Jakarta", "Indonesia", "id"),
+    (14.5995, 120.9842, "Manila", "Philippines", "ph"),
+    (40.8518, 14.2681, "Naples", "Italy", "it"),
+]
 
 
 async def _refresh_followed_places() -> int:
@@ -37,6 +49,7 @@ async def _refresh_followed_places() -> int:
                    SavedPlaceORM.country, SavedPlaceORM.country_code)
             .distinct().limit(PLACES_PER_ROUND)
         )).all()
+    rows = list(EXAMPLE_PLACES) + [tuple(r) for r in rows]
 
     gate = asyncio.Semaphore(2)
 
