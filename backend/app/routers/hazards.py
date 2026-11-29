@@ -11,7 +11,9 @@ trustworthy answer for the places they cover, because those thresholds are
 calibrated against real floods; this is the broader, shallower layer around them.
 """
 
+import json
 import logging
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -21,7 +23,7 @@ from app.hazards import feeds
 from app.hazards.advisory import generate_hazard_advisory, sms_text
 from app.hazards.cache import TTLCache, coalesce
 from app.hazards.context import build_context
-from app.hazards.engine import assess_location, global_events
+from app.hazards.engine import assess_location, fill_from_previous, global_events
 from app.hazards.registry import catalog
 from app.limiter import limiter
 from app.models.hazards import (
@@ -31,6 +33,7 @@ from app.models.hazards import (
     PlaceResult,
 )
 from app.models.schemas import Language, UserRole
+from app.services import snapshots
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -41,6 +44,19 @@ router = APIRouter()
 # running nine assessors and serialising the result costs more than reading a
 # cached bundle. Short-lived, because the earthquake half of a profile is live.
 _profile_cache = TTLCache(ttl_seconds=45, max_entries=1024)
+
+
+def _from_snapshot(body: str, stored_at: datetime) -> Response:
+    """
+    A stored answer, served because the live one could not be produced. The
+    header tells clients (and the cache middleware) it is a fallback; the body
+    keeps its own `generated_at`, which is what every screen shows as its age.
+    """
+    return Response(
+        content=body,
+        media_type="application/json",
+        headers={"X-Tayari-Snapshot": stored_at.isoformat()},
+    )
 
 
 def _validate_coords(latitude: float, longitude: float) -> None:
@@ -98,12 +114,21 @@ async def assess(
     key = f"{lat:.4f},{lon:.4f}|{name or ''}|{country or ''}|{(country_code or '').lower()}"
     body = _profile_cache.get(key)
     if body is None:
-        # Everyone asking about the same place at the same moment shares one
-        # assessment — see `coalesce`.
-        body = await coalesce(
-            f"profile:{key}",
-            lambda: _assess_to_json(lat, lon, name, country, country_code, key),
-        )
+        try:
+            # Everyone asking about the same place at the same moment shares
+            # one assessment — see `coalesce`.
+            body = await coalesce(
+                f"profile:{key}",
+                lambda: _assess_to_json(lat, lon, name, country, country_code, key),
+            )
+        except Exception as e:
+            # The feeds are down or the assessment broke: the last good profile
+            # for this place, clearly dated, beats an error screen.
+            stored = await snapshots.load(f"profile:{key}")
+            if stored:
+                logger.warning(f"Serving stored profile for {key} ({type(e).__name__})")
+                return _from_snapshot(*stored)
+            raise
     return Response(content=body, media_type="application/json")
 
 
@@ -134,6 +159,18 @@ async def _assess_to_json(
     # next request should try the feed again rather than inherit the gap.
     if not profile.partial:
         _profile_cache.set(key, body)
+        snapshots.save(f"profile:{key}", "profile", body)
+        return body
+    # A feed was down, so some hazards are missing. Put each one back from the
+    # last complete profile for this place, marked as last-known — see
+    # `fill_from_previous`.
+    stored = await snapshots.load(f"profile:{key}")
+    if stored:
+        try:
+            previous = LocationHazardProfile.model_validate_json(stored[0])
+            return fill_from_previous(profile, previous).model_dump_json().encode()
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Could not merge stored profile for {key}: {e}")
     return body
 
 
@@ -203,10 +240,23 @@ async def live_events(
     becomes a continuous band tracing every plate boundary, which is a beautiful
     picture of plate tectonics and a useless early-warning display.
     """
-    return await coalesce(
-        f"events:{min_magnitude}:{days}",
-        lambda: global_events(min_magnitude=min_magnitude, days=days),
-    )
+    key = f"events:{min_magnitude}:{days}"
+    try:
+        result = await coalesce(key, lambda: global_events(min_magnitude=min_magnitude, days=days))
+    except Exception:
+        result = None
+    # An empty earthquake list is how a failed USGS fetch looks (a week with no
+    # M4.5+ anywhere on Earth does not happen), so it is treated as a failure.
+    if result and result["earthquakes"]:
+        if not result["unavailable"]:
+            snapshots.save(key, "events", json.dumps(result), min_interval=300)
+        return result
+    stored = await snapshots.load(key)
+    if stored:
+        return _from_snapshot(*stored)
+    if result is None:
+        raise HTTPException(status_code=502, detail="Live event feeds are unavailable")
+    return result
 
 
 # ─── Places ───────────────────────────────────────────────────────────────────
@@ -220,4 +270,14 @@ async def search(
     count: int = Query(8, ge=1, le=20),
 ):
     """Find a place by name, so a location can be chosen without GPS."""
-    return await feeds.search_places(q, count=count)
+    key = f"places:{' '.join(q.lower().split())}:{count}"
+    places = await feeds.search_places(q, count=count)
+    if places:
+        snapshots.save(key, "places", json.dumps([p.model_dump(mode="json") for p in places]), min_interval=86400)
+        return places
+    # No results is also what a failed geocoder looks like; a stored answer for
+    # the same query is the better reply in that case.
+    stored = await snapshots.load(key)
+    if stored:
+        return _from_snapshot(*stored)
+    return places

@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     # App
     app_name: str = "Tayari"
-    app_version: str = "1.1.0"
+    app_version: str = "2.0.0"
     environment: str = "development"
     log_level: str = "info"
 
@@ -32,20 +32,29 @@ class Settings(BaseSettings):
     twilio_auth_token: Optional[str] = None
     twilio_from_number: Optional[str] = None
 
-    # Database & Auth
+    # Database. SQLite locally; in production Tayari's own Postgres on Coolify,
+    # reached over the Docker network (see backend/README or the root README).
     database_url: str = "sqlite+aiosqlite:///./tayari.db"
-    # Supabase auth. Two signing schemes are supported so either a legacy or a
-    # migrated project works:
-    #   • Legacy: HS256 with the shared JWT secret (SUPABASE_JWT_SECRET).
-    #   • Current: asymmetric keys (ES256/RS256) verified against the project's
-    #     public JWKS endpoint (SUPABASE_JWKS_URL).
-    # verify_supabase_token() picks the right one per token. The secret key is
-    # NEVER sent to the browser — backend-only, for any future admin API calls.
-    supabase_jwt_secret: Optional[str] = None
-    supabase_url: Optional[str] = None
-    supabase_jwks_url: Optional[str] = None
-    supabase_publishable_key: Optional[str] = None
-    supabase_secret_key: Optional[str] = None
+
+    # Accounts — Tayari's own sign-in (app/services/auth.py). A session lasts
+    # this many days and every day of use extends it.
+    session_days: int = 60
+
+    # Password reset by email. Off until all of SMTP_HOST, SMTP_USER,
+    # SMTP_PASSWORD and SMTP_FROM are set; the reset endpoint then sends a
+    # single-use link to {app_url}/reset-password.
+    smtp_host: Optional[str] = None
+    smtp_port: int = 587
+    smtp_user: Optional[str] = None
+    smtp_password: Optional[str] = None
+    smtp_from: Optional[str] = None
+    # Implicit TLS (port 465) instead of STARTTLS (587).
+    smtp_ssl: bool = False
+    app_url: str = "https://tayari.pages.dev"
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.smtp_from)
 
     # External APIs.
     #

@@ -4,14 +4,14 @@ Database layer — async SQLAlchemy engine + session for Tayari.
 Works with two backends, chosen entirely by the DATABASE_URL env var:
 
 - **Local dev (default):** SQLite via aiosqlite — zero setup, a file on disk.
-- **Production:** Supabase (managed Postgres) via asyncpg — durable, shared by
-  the web dashboard and the mobile app through the same FastAPI backend.
+- **Production:** Tayari's own Postgres on Coolify via asyncpg, on the same
+  host as the API and reached over the Docker network. It is a dedicated
+  resource: no other app shares it.
 
 Both the web app and the Flutter app talk to this backend over HTTP; neither
 connects to the database directly (embedding DB credentials in a public web
 bundle or a distributed APK would be unsafe). So a report submitted from a
-phone lands in the *same* Supabase database the dashboard reads from, and vice
-versa — that is what "one database for both apps" means here.
+phone lands in the *same* database the dashboard reads from, and vice versa.
 """
 
 import asyncio
@@ -110,7 +110,7 @@ _pool_args = (
 engine = create_async_engine(
     _db_url,
     echo=False,
-    pool_pre_ping=True,  # recycle stale Neon connections transparently
+    pool_pre_ping=True,  # replace connections that died while idle, transparently
     connect_args=_connect_args,
     **_pool_args,
 )
@@ -124,9 +124,9 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """
     Yield a database session, turning connectivity failures into a clear 503.
 
-    The failure surfaces as a raw `socket.gaierror` rather than a SQLAlchemy
-    error, because a paused Supabase project loses its DNS entirely and the
-    connect fails before SQLAlchemy has anything to wrap. It also surfaces when
+    The failure can surface as a raw `OSError` (a refused or unresolvable
+    connection) rather than a SQLAlchemy error, because the connect fails
+    before SQLAlchemy has anything to wrap. It also surfaces when
     the endpoint runs its query, not when the session is opened, since the
     engine connects lazily — so it is caught here at the yield rather than
     around the session construction.
@@ -157,9 +157,9 @@ async def get_optional_session() -> AsyncGenerator[Optional[AsyncSession], None]
     For endpoints whose real job does not need the database. Sending a warning
     to a phone is the clearest case: the database records that it happened and
     stops it being sent twice — both worth having, neither worth withholding a
-    warning over. With Supabase paused, every alert request came back "Server
-    busy" and no SMS went out, which is an early-warning system silenced by its
-    own analytics store.
+    warning over. When the old managed database was paused, every alert request
+    came back "Server busy" and no SMS went out, which is an early-warning
+    system silenced by its own analytics store.
 
     Unlike `get_session` this does NOT convert a failure into a 503 — that is
     the whole point. It hands over a session and lets the caller guard its own
@@ -186,15 +186,15 @@ async def init_db() -> None:
     """Create tables if they don't exist. Called once on startup.
 
     Retries up to 3 times with exponential backoff so a transient network
-    blip (common on Render free tier waking up) doesn't kill the whole
-    process.  If the DB is genuinely unreachable after all retries, the
-    app still starts — the /health endpoint keeps Render happy, and
-    requests that need the DB will fail individually with 503s.
+    blip (the database container restarting alongside the API) doesn't
+    kill the whole process. If the DB is genuinely unreachable after all
+    retries, the app still starts — /health keeps the container alive, and
+    requests that need the DB fail individually with 503s.
     """
     # Import models so they're registered on Base.metadata before create_all.
     from app.models import db_models  # noqa: F401
 
-    backend = "Supabase/Postgres" if "asyncpg" in _db_url else "SQLite"
+    backend = "Postgres" if "asyncpg" in _db_url else "SQLite"
     last_err = None
     for attempt in range(1, 4):
         try:
@@ -211,7 +211,7 @@ async def init_db() -> None:
             )
             await asyncio.sleep(wait)
 
-    # All retries exhausted — log loudly but let the app start so Render's
+    # All retries exhausted — log loudly but let the app start so the container's
     # /health probe doesn't trigger an infinite crash-restart loop.
     logger.error(
         f"   Database: {backend} UNREACHABLE after 3 attempts "

@@ -2,7 +2,7 @@
 SQLAlchemy ORM models — the durable, database-backed side of Tayari.
 
 These mirror the Pydantic API schemas in ``schemas.py`` but represent rows in
-the shared database (Neon Postgres in production, SQLite locally). The routers
+Tayari's own database (Postgres on Coolify in production, SQLite locally). The routers
 convert between the two so the HTTP contract the web and mobile apps depend on
 never changes.
 """
@@ -179,7 +179,110 @@ class FeedbackORM(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     rating: Mapped[int] = mapped_column(Integer)
     subject: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Set when the person was signed in, so a reply can reach them.
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+# ─── Accounts ────────────────────────────────────────────────────────────────
+#
+# Tayari runs its own sign-in against its own database. It used to delegate to
+# Supabase Auth, and the day that free project was paused every account went
+# with it — sign-in, saved places and SMS settings all at once. Owning the three
+# tables below is what makes an account as durable as the rest of the data.
+
+
+class UserCredentialORM(Base):
+    """Email and password hash for one user profile (1:1 with user_profiles)."""
+
+    __tablename__ = "user_credentials"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("user_profiles.id", ondelete="CASCADE"), primary_key=True,
+    )
+    # Stored lowercased and trimmed, so uniqueness is case-insensitive.
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(),
+    )
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+
+
+class UserSessionORM(Base):
+    """
+    One signed-in device. The client holds an opaque random token; only its
+    SHA-256 is stored, so a leaked database row cannot be replayed as a login.
+    Sliding expiry: every day of use pushes the expiry forward.
+    """
+
+    __tablename__ = "user_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("user_profiles.id", ondelete="CASCADE"), index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    user_agent: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class PasswordResetORM(Base):
+    """A single-use, short-lived password reset token (hash only)."""
+
+    __tablename__ = "password_resets"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("user_profiles.id", ondelete="CASCADE"), index=True,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SavedPlaceORM(Base):
+    """A location a signed-in user keeps an eye on (any coordinate, not a basin)."""
+
+    __tablename__ = "saved_places"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("user_profiles.id", ondelete="CASCADE"), index=True,
+    )
+    name: Mapped[str] = mapped_column(String(160))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "latitude", "longitude", name="uq_user_place"),
+    )
+
+
+# ─── Last-known-good data ────────────────────────────────────────────────────
+
+
+class SnapshotORM(Base):
+    """
+    The last good answer for a public read (a hazard profile, the live event
+    list, a place search), kept so the API can still answer when an upstream
+    feed is down or the process has just restarted. Served with its own
+    timestamp, so old data is never presented as new.
+    """
+
+    __tablename__ = "snapshots"
+
+    key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    stored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

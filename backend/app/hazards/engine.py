@@ -107,6 +107,48 @@ async def assess_location(
     )
 
 
+def fill_from_previous(
+    fresh: LocationHazardProfile, previous: LocationHazardProfile
+) -> LocationHazardProfile:
+    """
+    Fill the gaps in a partial profile from the last complete one.
+
+    When a feed is down its hazards drop out of the fresh profile entirely, so
+    a place that normally shows eight hazards suddenly shows two — and reads as
+    calmer than it is. Each missing hazard is put back from the last good
+    assessment, marked `degraded` and labelled with that assessment's time, so
+    the reader sees what was last known and how old it is. Hazards the fresh
+    profile did score are always kept from the fresh profile.
+    """
+    have = {r.hazard for r in fresh.hazards}
+    missing = set(fresh.screened_out)
+    when = previous.generated_at.strftime("%d %b %H:%M UTC")
+    restored = []
+    for old in previous.hazards:
+        if old.hazard in have or old.hazard not in missing:
+            continue
+        restored.append(old.model_copy(update={
+            "degraded": True,
+            "note": f"Live data is unavailable. This is the last assessment, from {when}.",
+        }))
+    if not restored:
+        return fresh
+
+    risks = sorted(fresh.hazards + restored, key=_sort_key)
+    overall = RiskLevel.LOW
+    for risk in risks:
+        if RISK_ORDER[risk.risk_level] > RISK_ORDER[overall]:
+            overall = risk.risk_level
+    restored_types = {r.hazard for r in restored}
+    return fresh.model_copy(update={
+        "hazards": risks,
+        "screened_out": [h for h in fresh.screened_out if h not in restored_types],
+        "overall_risk": overall,
+        "top_hazard": risks[0].hazard if risks else None,
+        "headline": _profile_headline(risks, fresh.location),
+    })
+
+
 def _profile_headline(risks: list[HazardRisk], place: Optional[LocationRef]) -> str:
     """One line summarising the whole location."""
     where = (place.name if place and place.name else "this location")

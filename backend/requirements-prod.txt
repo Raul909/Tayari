@@ -26,8 +26,7 @@ aiosqlite==0.20.0
 asyncpg==0.29.0
 greenlet>=3.0.0  # required by SQLAlchemy's async engine
 
-# Auth (Supabase JWT verification) & multipart uploads
-PyJWT[crypto]==2.8.0
+# Multipart uploads (report photos)
 python-multipart>=0.0.18
 
 # Rate limiting

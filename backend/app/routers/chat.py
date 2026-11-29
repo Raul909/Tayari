@@ -36,7 +36,8 @@ def _get_basin_config(basin_id: str):
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.db import get_session
-from app.models.db_models import ChatMemoryORM
+from app.models.db_models import ChatMemoryORM, UserProfileORM
+from app.services.auth import get_optional_user
 
 @router.post("/chat/{basin_id}", response_model=ChatResponse)
 @limiter.limit("10/minute")
@@ -44,7 +45,8 @@ async def chat_advisory(
     request: Request,
     basin_id: str,
     chat_req: ChatRequest,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user: Optional[UserProfileORM] = Depends(get_optional_user),
 ):
     """
     Follow-up chat about a flood advisory.
@@ -121,12 +123,15 @@ User Role: {role_desc}
 
     messages = [{"role": "system", "content": system_prompt.strip()}]
     
+    # Memory belongs to the signed-in user, never to an id the body claims.
+    user_id = user.id if user else None
+
     # Load cross-session memories from DB — best-effort context, not required.
-    if chat_req.user_id:
+    if user_id:
         try:
             stmt = (
                 select(ChatMemoryORM)
-                .where(ChatMemoryORM.user_id == chat_req.user_id)
+                .where(ChatMemoryORM.user_id == user_id)
                 .where(ChatMemoryORM.basin_id == basin_id)
                 .order_by(ChatMemoryORM.created_at.desc())
                 .limit(10)
@@ -162,22 +167,26 @@ User Role: {role_desc}
         logger.error(f"Groq API error during chat: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate chat response.")
 
-    # Save to memory — best-effort. A DB hiccup here shouldn't cost the user
-    # the reply they already got back from Groq.
+    # Save to memory — signed-in users only, best-effort. A DB hiccup here
+    # shouldn't cost the user the reply they already got back from Groq.
     try:
+        if not user_id:
+            raise LookupError("guest")
         session.add(ChatMemoryORM(
-            user_id=chat_req.user_id,
+            user_id=user_id,
             basin_id=basin_id,
             role="user",
             content=chat_req.message
         ))
         session.add(ChatMemoryORM(
-            user_id=chat_req.user_id,
+            user_id=user_id,
             basin_id=basin_id,
             role="assistant",
             content=reply
         ))
         await session.commit()
+    except LookupError:
+        pass
     except Exception as e:
         logger.warning(f"Chat memory write failed ({e}); ignoring")
         await session.rollback()

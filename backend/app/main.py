@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routers import forecasts, alerts, chat, user, feedback, hazards
+from app.routers import forecasts, alerts, chat, user, feedback, hazards, auth, assistant
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -54,10 +54,13 @@ async def lifespan(app: FastAPI):
     import asyncio
     from app.hazards.feeds import warm_global_feeds
     warm_task = asyncio.create_task(warm_global_feeds())
+    from app.services.maintenance import maintenance_loop
+    maintenance_task = asyncio.create_task(maintenance_loop())
 
     yield
 
     warm_task.cancel()
+    maintenance_task.cancel()
 
     # Cleanup
     from app.services.flood_data import _client
@@ -129,6 +132,8 @@ class ConcurrencyLimitMiddleware(BaseHTTPMiddleware):
             raise
 
 app.add_middleware(ConcurrencyLimitMiddleware)
+# Compression is done by Coolify's proxy (Traefik) in front of this process,
+# so there is deliberately no GZipMiddleware here.
 
 # ─── Caching policy ──────────────────────────────────────────────────────────
 #
@@ -189,7 +194,12 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.method == "GET" and response.status_code == 200:
-        response.headers["Cache-Control"] = cache_policy(request.url.path)
+        if "x-tayari-snapshot" in response.headers:
+            # A stored fallback: let clients and the edge keep it, but come
+            # back soon, because the live answer may already be available.
+            response.headers["Cache-Control"] = "public, max-age=30, s-maxage=30, stale-if-error=86400"
+        else:
+            response.headers["Cache-Control"] = cache_policy(request.url.path)
     elif "cache-control" not in response.headers:
         # Errors are never cached: a 503 during a cold start must not be served
         # back to the next hundred visitors as if it were the answer.
@@ -224,6 +234,8 @@ app.include_router(alerts.router, prefix="/api", tags=["alerts"])
 app.include_router(chat.router, prefix="/api", tags=["chat"])
 app.include_router(feedback.router, prefix="/api", tags=["feedback"])
 app.include_router(user.router)
+app.include_router(auth.router)
+app.include_router(assistant.router)
 # Serve uploaded report photos
 _uploads_dir = Path(__file__).parent.parent / "uploads"
 _uploads_dir.mkdir(parents=True, exist_ok=True)
@@ -259,6 +271,9 @@ async def root(request: Request):
             "advisory": "/api/advisory/{basin_id}",
             "chat": "/api/chat/{basin_id}",
             "user": "/api/user/me",
+            "register": "/api/auth/register",
+            "login": "/api/auth/login",
+            "assistant": "/api/assistant",
             "send_alert": "/api/alerts/send",
             "reports": "/api/reports",
         },
@@ -269,13 +284,13 @@ async def root(request: Request):
 @app.get("/health")
 async def health():
     """
-    Health check. Includes the deployed git commit (Render injects
-    RENDER_GIT_COMMIT) so "which code is actually live?" is a one-request
-    question instead of a guessing game.
+    Health check. Includes the deployed git commit (Coolify passes
+    SOURCE_COMMIT into the build) so "which code is actually live?" is a
+    one-request question instead of a guessing game.
 
-    Deliberately does NOT touch the database — this is Render's liveness probe,
-    and a transient DB hiccup must never make Render recycle a healthy instance.
-    Use /health/db for a database-touching keep-alive.
+    Deliberately does NOT touch the database — this is the container's liveness
+    probe, and a transient DB hiccup must never get a healthy container
+    replaced. /health/db is the database check.
     """
     import os
     commit = os.getenv("SOURCE_COMMIT") or os.getenv("RENDER_GIT_COMMIT") or "unknown"
@@ -292,7 +307,7 @@ async def health_client(request: Request):
     What this server can see of the caller: the address the rate limiter keys
     on, and the forwarding headers it was derived from. Under /api so it can be
     called through the edge gateway, which is the chain worth checking: that
-    Cloudflare edge → Render still delivers the real client address — if `client_ip` ever shows a Cloudflare or private address, every
+    Cloudflare edge → origin still delivers the real client address — if `client_ip` ever shows a Cloudflare or private address, every
     visitor is sharing one rate-limit bucket again.
     """
     from app.net import client_ip
@@ -307,11 +322,10 @@ async def health_client(request: Request):
 @app.get("/health/db")
 async def health_db():
     """
-    Database keep-alive. Runs a trivial `SELECT 1` so a serverless/managed
-    Postgres (Supabase) never pauses from inactivity — the Cloudflare pinger
-    hits this on its cron. Kept separate from /health so a DB problem can't
-    fail Render's liveness probe. Returns 503 (not 500) if the DB is unreachable
-    so the pinger logs it without implying the app itself is down.
+    Database check: a trivial `SELECT 1` against Tayari's Postgres. Kept
+    separate from /health so a DB problem can't fail the liveness probe.
+    Returns 503 (not 500) if the DB is unreachable, so monitoring can tell a
+    database problem from the app being down.
     """
     from sqlalchemy import text
     from app.db import SessionLocal
