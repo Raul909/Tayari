@@ -9,9 +9,8 @@ The pages are static: no server-side rendering at request time. Two things run
 at Cloudflare's edge as Pages Functions (`functions/`, code in `edge/`):
 
 - **`/api/*` — the API gateway** (`edge/gateway.js`). Proxies to the FastAPI
-  backend on Coolify (`https://tayari-api.187.127.117.167.sslip.io`), caches
-  what the backend marks `public`, and serves the last saved answer if the
-  backend is down. In production the app calls the API on its own origin
+  backend, caches what the backend marks `public`, and serves the last saved
+  answer if the backend is down. In production the app calls the API on its own origin
   (`NEXT_PUBLIC_API_URL` is empty) and falls back to the backend directly if
   the gateway itself fails (`src/lib/http.js`).
 - **`/lite` — Tayari Lite** (`edge/lite.js`). The hazard check and advice as
