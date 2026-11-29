@@ -24,10 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.db import get_session
-from app.hazards.engine import assess_location
 from app.limiter import limiter
 from app.models.db_models import ChatMemoryORM, SavedPlaceORM, UserProfileORM
-from app.models.hazards import HazardType, LocationRef
+from app.models.hazards import HazardType
 from app.models.schemas import Language, UserRole
 from app.services.advisory import LANGUAGE_NAMES, ROLE_DESCRIPTIONS
 from app.services.auth import get_current_user, get_optional_user
@@ -74,6 +73,32 @@ def _context_key(lat: float, lon: float) -> str:
     return f"loc:{lat:.2f},{lon:.2f}"
 
 
+async def _profile_for(body: "AssistantRequest"):
+    """
+    The same profile the page is showing, from the same cache: the assistant is
+    almost always asked about a place the reader has just loaded, so this is
+    usually a memory read rather than a fresh assessment.
+    """
+    from app.hazards.cache import coalesce
+    from app.models.hazards import LocationHazardProfile
+    from app.routers.hazards import _assess_to_json, _profile_cache
+
+    cc = (body.country_code or "").lower()
+    key = f"{body.latitude:.4f},{body.longitude:.4f}|{body.place_name or ''}|{body.country or ''}|{cc}"
+    raw = _profile_cache.get(key)
+    if raw is None:
+        raw = await coalesce(
+            f"profile:{key}",
+            lambda: _assess_to_json(body.latitude, body.longitude, body.place_name, body.country, body.country_code, key),
+        )
+    return LocationHazardProfile.model_validate_json(raw)
+
+
+def _sentence(text: str) -> str:
+    text = (text or "").strip()
+    return text if not text or text[-1] in ".!?" else text + "."
+
+
 def _summary_reply(profile, place: str) -> str:
     """What the assistant says when the model is not available."""
     if profile is None:
@@ -81,12 +106,13 @@ def _summary_reply(profile, place: str) -> str:
             f"I can't reach the hazard data for {place} right now, so I can't answer "
             "that properly. Please try again in a few minutes."
         )
-    lines = [f"The assistant is offline, so here is the current picture for {place}."]
+    lines = [f"The assistant can't write a full answer right now, so here is the current picture for {place}."]
     if profile.headline:
-        lines.append(profile.headline)
+        lines.append(_sentence(profile.headline))
     for r in profile.hazards[:3]:
-        lead = f" Expected: {r.lead_time}." if r.lead_time else ""
-        lines.append(f"{r.label}: {r.risk_level.value.lower()} risk. {r.headline}{lead}")
+        lead = f" Warning time: {_sentence(r.lead_time)}" if r.lead_time else ""
+        lines.append(f"{r.label}, {r.risk_level.value.lower()} risk: {_sentence(r.headline)}{lead}")
+    lines.append("Open a hazard above for what to do about it.")
     return "\n".join(lines)
 
 
@@ -100,14 +126,10 @@ async def ask(
 ):
     language = body.language or (_enum(Language, user.preferred_language, Language.ENGLISH) if user else Language.ENGLISH)
     role = body.role or (_enum(UserRole, user.preferred_role, UserRole.GENERAL) if user else UserRole.GENERAL)
-    place_ref = LocationRef(
-        latitude=body.latitude, longitude=body.longitude, name=body.place_name,
-        country=body.country, country_code=body.country_code,
-    )
     place = body.place_name or f"{body.latitude:.3f}, {body.longitude:.3f}"
 
     try:
-        profile = await assess_location(body.latitude, body.longitude, place=place_ref)
+        profile = await _profile_for(body)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"Assistant could not assess {place}: {type(e).__name__}: {e}")
         profile = None
