@@ -223,6 +223,28 @@ async def hazard_advisory(
     }
 
 
+# ─── Higher ground ────────────────────────────────────────────────────────────
+
+
+@router.get("/places/high-ground")
+@limiter.limit("20/minute")
+async def high_ground(
+    request: Request,
+    lat: float = Query(...),
+    lon: float = Query(...),
+    hazard: str = Query("flood", pattern="^(flood|tsunami)$"),
+):
+    """The nearest clearly higher ground, with walking directions (see high_ground.py)."""
+    from app.hazards.high_ground import nearest_high_ground
+
+    _validate_coords(lat, lon)
+    try:
+        return await nearest_high_ground(lat, lon, hazard)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"High-ground lookup failed at ({lat}, {lon}): {type(e).__name__}: {e}")
+        raise HTTPException(status_code=502, detail="Terrain data is unavailable right now.")
+
+
 # ─── Live global events ───────────────────────────────────────────────────────
 
 

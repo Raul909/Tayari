@@ -194,6 +194,37 @@ async def get_optional_session() -> AsyncGenerator[Optional[AsyncSession], None]
         yield session
 
 
+# Columns added to tables that already exist in production. `create_all` only
+# creates missing tables, never missing columns, so each later addition is
+# listed here. Every statement is safe to run on every start: it changes
+# nothing once applied, and touches no existing data.
+_POSTGRES_UPGRADES = [
+    "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS kind VARCHAR(16)",
+    "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS contact VARCHAR(254)",
+    "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS context TEXT",
+    "ALTER TABLE feedback ALTER COLUMN rating DROP NOT NULL",
+]
+_SQLITE_UPGRADES = [
+    "ALTER TABLE feedback ADD COLUMN kind VARCHAR(16)",
+    "ALTER TABLE feedback ADD COLUMN contact VARCHAR(254)",
+    "ALTER TABLE feedback ADD COLUMN context TEXT",
+]
+
+
+async def _upgrade_columns() -> None:
+    from sqlalchemy import text
+
+    statements = _POSTGRES_UPGRADES if _db_url.startswith("postgresql") else _SQLITE_UPGRADES
+    for statement in statements:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text(statement))
+        except Exception as e:  # noqa: BLE001
+            # SQLite has no IF NOT EXISTS for columns; "duplicate column" means done.
+            if "duplicate column" not in str(e).lower():
+                logger.warning(f"   Schema upgrade skipped ({statement[:60]}…): {e}")
+
+
 async def init_db() -> None:
     """Create tables if they don't exist. Called once on startup.
 
@@ -212,6 +243,7 @@ async def init_db() -> None:
         try:
             async with engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+            await _upgrade_columns()
             logger.info(f"   Database: {backend} ready ({_db_url.split('@')[-1]})")
             return
         except Exception as exc:

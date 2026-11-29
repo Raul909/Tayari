@@ -177,10 +177,15 @@ class FeedbackORM(Base):
     __tablename__ = "feedback"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    rating: Mapped[int] = mapped_column(Integer)
+    # Null for a problem report, where a rating is not asked for.
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     subject: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Set when the person was signed in, so a reply can reach them.
     user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # "feedback" or "bug"; where to reply; what the app was showing (JSON).
+    kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    contact: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    context: Mapped[str | None] = mapped_column(Text, nullable=True)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -286,3 +291,24 @@ class SnapshotORM(Base):
     kind: Mapped[str] = mapped_column(String(32), index=True)
     body: Mapped[str] = mapped_column(Text)
     stored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class PushSubscriptionORM(Base):
+    """
+    One browser that asked to be told when the risk rises at its places.
+
+    Guests list their places here (`places`); signed-in subscribers use their
+    account's saved places instead. `levels` remembers the last level seen per
+    place, so a notification goes out on a rise, not on every check.
+    """
+
+    __tablename__ = "push_subscriptions"
+
+    endpoint: Mapped[str] = mapped_column(String(600), primary_key=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    places: Mapped[str] = mapped_column(Text, default="[]")
+    levels: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    failures: Mapped[int] = mapped_column(Integer, default=0)

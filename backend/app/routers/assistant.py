@@ -94,6 +94,39 @@ async def _profile_for(body: "AssistantRequest"):
     return LocationHazardProfile.model_validate_json(raw)
 
 
+async def _followed_with_status(places) -> list[str]:
+    """
+    "Beledweyne (moderate: extreme heat)" for each place the person follows,
+    from the profile already in memory or the last stored one — no new
+    assessments, so this costs reads, not upstream calls. Places with nothing
+    stored yet are listed by name.
+    """
+    import json
+
+    from app.routers.hazards import _profile_cache
+    from app.services import snapshots
+
+    out = []
+    for p in places:
+        key = f"{p.latitude:.4f},{p.longitude:.4f}|{p.name or ''}|{p.country or ''}|{(p.country_code or '').lower()}"
+        raw = _profile_cache.get(key)
+        if raw is None:
+            stored = await snapshots.load(f"profile:{key}")
+            raw = stored[0] if stored else None
+        label = p.name
+        if raw:
+            try:
+                prof = json.loads(raw)
+                level = str(prof.get("overall_risk", "")).lower()
+                top = (prof.get("hazards") or [{}])[0]
+                if level and top.get("label"):
+                    label = f"{p.name} ({level}: {str(top['label']).lower()})"
+            except (ValueError, TypeError):
+                pass
+        out.append(label)
+    return out
+
+
 def _sentence(text: str) -> str:
     text = (text or "").strip()
     return text if not text or text[-1] in ".!?" else text + "."
@@ -144,9 +177,11 @@ async def ask(
                 .order_by(ChatMemoryORM.id.desc())
                 .limit(MEMORY_TURNS)
             )).all()))
-            followed = [p.name for p in (await session.scalars(
-                select(SavedPlaceORM).where(SavedPlaceORM.user_id == user.id).limit(10)
-            )).all()]
+            followed = await _followed_with_status(
+                (await session.scalars(
+                    select(SavedPlaceORM).where(SavedPlaceORM.user_id == user.id).limit(8)
+                )).all()
+            )
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Assistant memory lookup failed ({e}); answering without it")
             await session.rollback()
@@ -166,7 +201,7 @@ async def ask(
         if user is not None:
             personal = (
                 f"\nThe person is signed in as {user.display_name or 'a Tayari user'}."
-                + (f" Places they follow: {', '.join(followed)}." if followed else "")
+                + (f" Places they follow, with their latest levels: {'; '.join(followed)}." if followed else "")
                 + "\nEarlier messages from them are included below as memory. Use what they"
                 " told you before (household, livelihood, health needs, plans) to make the"
                 " advice specific to them, without repeating it back."

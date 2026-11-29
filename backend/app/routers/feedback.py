@@ -1,7 +1,9 @@
 import logging
 from datetime import datetime
 from fastapi import Request, APIRouter, BackgroundTasks, HTTPException
-from pydantic import BaseModel
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -23,15 +25,24 @@ _FORMSUBMIT_ORIGIN = "https://tayari.pages.dev"
 
 
 class FeedbackCreate(BaseModel):
-    rating: int
-    subject: str | None = None
-    comment: str | None = None
+    # "feedback" (a rating, maybe a comment) or "bug" (a problem report, where a
+    # description is required and a rating is not). Older app versions send
+    # neither field and are treated as "feedback".
+    kind: Literal["feedback", "bug"] = "feedback"
+    rating: Optional[int] = None
+    subject: Optional[str] = Field(default=None, max_length=64)
+    comment: Optional[str] = Field(default=None, max_length=4000)
+    # Where to reply, for people who are not signed in. Optional.
+    contact: Optional[str] = Field(default=None, max_length=254)
+    # What the client was showing when the report was made: page, app and
+    # version, browser, screen, connection. Lets a bug be reproduced without a
+    # back-and-forth. Small and flat by construction (see _context_text).
+    context: Optional[dict] = None
     # True when the client already delivered the email itself. Browsers and the
-    # phone app post to FormSubmit directly (FormSubmit refuses Render's
-    # datacenter address), then call this endpoint only to record the feedback.
-    # Without the flag, this endpoint sends the email as well — which is what
-    # app versions released before the flag existed still rely on — and every
-    # message would arrive twice the day FormSubmit stopped refusing Render.
+    # phone app post to FormSubmit directly (FormSubmit refuses datacenter
+    # addresses), then call this endpoint only to record the feedback. Without
+    # the flag, this endpoint sends the email as well — which is what app
+    # versions released before the flag existed still rely on.
     email_sent: bool = False
 
 
@@ -44,8 +55,21 @@ RATING_MAP = {
 }
 
 
+def _context_text(context: Optional[dict]) -> str:
+    """The client's context as short "key: value" lines (never nested, capped)."""
+    if not context:
+        return ""
+    lines = []
+    for key, value in list(context.items())[:15]:
+        if isinstance(value, (dict, list)):
+            continue
+        lines.append(f"{str(key)[:40]}: {str(value)[:200]}")
+    return "\n".join(lines)
+
+
 async def _send_feedback_email(
-    rating: int, subject: str | None, comment: str | None
+    rating: Optional[int], subject: Optional[str], comment: Optional[str],
+    kind: str = "feedback", reply_to: Optional[str] = None, context: Optional[dict] = None,
 ) -> bool:
     """Send feedback to contact@launchpixel.in via FormSubmit.co.
 
@@ -54,22 +78,28 @@ async def _send_feedback_email(
     """
     import httpx
 
-    rating_text = RATING_MAP.get(rating, str(rating))
-    subject_text = subject or "General"
+    rating_text = RATING_MAP.get(rating, "Not rated") if rating else "Not rated"
+    subject_text = "Problem report" if kind == "bug" else (subject or "General")
 
     body = (
-        f"New Feedback Received!\n\n"
-        f"Opinion Rating: {rating_text}\n"
-        f"Subject: {subject_text}\n\n"
-        f"Comment:\n{comment or 'No comment provided.'}\n"
+        f"{'Problem report' if kind == 'bug' else 'Feedback'} from Tayari\n\n"
+        f"Rating: {rating_text}\n"
+        f"Subject: {subject_text}\n"
+        f"Reply to: {reply_to or 'not given'}\n\n"
+        f"{comment or 'No comment provided.'}\n"
     )
+    details = _context_text(context)
+    if details:
+        body += f"\nDetails\n{details}\n"
 
     payload = {
         "rating": rating_text,
         "subject": subject_text,
         "message": body,
-        "_subject": f"Tayari Feedback - {subject_text} ({rating_text})",
+        "_subject": f"Tayari {subject_text} ({rating_text})",
     }
+    if reply_to:
+        payload["_replyto"] = reply_to
 
     try:
         async with httpx.AsyncClient(timeout=15) as client:
@@ -101,15 +131,23 @@ async def _send_feedback_email(
         return False
 
 
-async def _save_to_db(rating: int, subject: str | None, comment: str | None, user_id: str | None = None) -> bool:
+async def _save_to_db(
+    rating: Optional[int], subject: Optional[str], comment: Optional[str],
+    user_id: Optional[str] = None, kind: str = "feedback",
+    contact: Optional[str] = None, context: Optional[dict] = None,
+) -> bool:
     """Best-effort persist to the database. Returns True on success."""
     try:
+        import json
+
         from app.db import SessionLocal
         from app.models.db_models import FeedbackORM
 
         async with SessionLocal() as session:
             session.add(FeedbackORM(
                 rating=rating, subject=subject, comment=comment, user_id=user_id,
+                kind=kind, contact=contact,
+                context=json.dumps(context)[:4000] if context else None,
             ))
             await session.commit()
         logger.info("Feedback saved to database.")
@@ -119,19 +157,23 @@ async def _save_to_db(rating: int, subject: str | None, comment: str | None, use
         return False
 
 
-async def _feedback_user(request: Request) -> str | None:
-    """The signed-in user's id, if any. Feedback never fails over a session problem."""
+async def _feedback_user(request: Request) -> tuple[Optional[str], Optional[str]]:
+    """(user id, account email) when signed in. Feedback never fails over a session problem."""
     from app.db import SessionLocal
+    from app.models.db_models import UserCredentialORM
     from app.services.auth import _resolve, get_token_from_request
 
     if get_token_from_request(request) is None:
-        return None
+        return None, None
     try:
         async with SessionLocal() as session:
             user = await _resolve(request, session)
-            return user.id if user else None
+            if user is None:
+                return None, None
+            cred = await session.get(UserCredentialORM, user.id)
+            return user.id, (cred.email if cred else None)
     except Exception:  # noqa: BLE001
-        return None
+        return None, None
 
 
 @router.post("/feedback")
@@ -143,18 +185,27 @@ async def submit_feedback(feedback: FeedbackCreate, request: Request):
     failing should block the other, and the endpoint returns 200 as long
     as the email goes out.
     """
-    if not (1 <= feedback.rating <= 5):
-        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
+    if feedback.kind == "feedback" and not (feedback.rating and 1 <= feedback.rating <= 5):
+        raise HTTPException(status_code=400, detail="Choose a rating from 1 to 5.")
+    if feedback.rating is not None and not (1 <= feedback.rating <= 5):
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5.")
+    if feedback.kind == "bug" and len((feedback.comment or "").strip()) < 5:
+        raise HTTPException(status_code=400, detail="Say what went wrong in a few words.")
+
+    user_id, account_email = await _feedback_user(request)
+    reply_to = account_email or (feedback.contact or "").strip() or None
 
     # 1. Send the email (primary — must succeed for a 200 response), unless
     #    the client already has.
     email_ok = feedback.email_sent or await _send_feedback_email(
         feedback.rating, feedback.subject, feedback.comment,
+        kind=feedback.kind, reply_to=reply_to, context=feedback.context,
     )
 
     # 2. Try to save to database (secondary — failure is logged, not fatal).
     db_ok = await _save_to_db(
-        feedback.rating, feedback.subject, feedback.comment, await _feedback_user(request),
+        feedback.rating, feedback.subject, feedback.comment, user_id,
+        kind=feedback.kind, contact=reply_to, context=feedback.context,
     )
 
     if not email_ok:
