@@ -9,10 +9,11 @@ The pages are static: no server-side rendering at request time. Two things run
 at Cloudflare's edge as Pages Functions (`functions/`, code in `edge/`):
 
 - **`/api/*` — the API gateway** (`edge/gateway.js`). Proxies to the FastAPI
-  backend on Render, caches what the backend marks `public`, and serves the last
-  saved answer while Render is asleep or down. In production the app calls the
-  API on its own origin (`NEXT_PUBLIC_API_URL` is empty) and falls back to
-  Render directly if the gateway itself fails (`src/lib/http.js`).
+  backend on Coolify (`https://tayari-api.187.127.117.167.sslip.io`), caches
+  what the backend marks `public`, and serves the last saved answer if the
+  backend is down. In production the app calls the API on its own origin
+  (`NEXT_PUBLIC_API_URL` is empty) and falls back to the backend directly if
+  the gateway itself fails (`src/lib/http.js`).
 - **`/lite` — Tayari Lite** (`edge/lite.js`). The hazard check and advice as
   plain HTML with no JavaScript, for any phone.
 
@@ -59,15 +60,31 @@ answers what threatens you there and what to do about it.
   eight rivers are calibrated against documented historical floods rather than
   estimated from a five-year record. It is no longer a top-level destination —
   it is reached from the flood hazard, which is what it is a detail of.
-- **Reset password (`/reset-password`)** — the landing page for the Supabase
-  password-reset email.
+- **Reset password (`/reset-password`)** — the landing page for the reset link
+  Tayari emails (`?token=…`), once SMTP is configured on the backend.
 
 ### Navigation and accounts
 
 Navigation is a top bar on desktop and a fixed bottom tab bar on phones (four
-destinations don't fit across a 360 px viewport without clipping). Auth is
-Supabase and entirely optional — every page works signed out, and "Sign in" sits
-in the header. Signing in is what ties sent alerts to you.
+destinations don't fit across a 360 px viewport without clipping). Accounts are
+Tayari's own (`src/lib/auth.js` against `/api/auth/*`) and entirely optional —
+every page works signed out, and "Sign in" sits in the header. An account adds
+saved places that follow you across devices, and an assistant ("Ask about this
+place", `src/components/AssistantPanel.js`) that remembers your situation. As a
+guest, places and the conversation are kept on the device and move into the
+account at sign-up (`src/lib/places.js`).
+
+### Offline
+
+`public/sw.js` is a hand-written service worker, registered in production only
+(`src/components/ConnectionStatus.js`). After one visit it keeps the pages and
+their scripts, the last hazard data and the map tiles on the device: pages and
+API reads are network-first and fall back to the saved copy offline (marked with
+an `x-tayari-offline` header the screens read to show the data's age), map tiles
+are served from the device and refreshed in the background. Nothing signed-in is
+ever stored by it. An offline bar says plainly when the device has no
+connection. The last profile is also kept in `localStorage`, for browsers with
+no service worker.
 
 ### Built for slow phones and metered data
 
@@ -83,7 +100,7 @@ core count and the Network Information API:
 | `low` (low-RAM / 2G / Save-Data) | Map is **not** downloaded — the user opts in with a tap |
 
 Chart.js is dynamically imported so it never reaches a first paint that doesn't
-need it, cross-origin origins (tiles, API, Supabase) are preconnected from the
+need it, cross-origin origins (map tiles) are preconnected from the
 document head, and the UI uses system fonts so nothing blocks first paint.
 MapLibre is only ever requested by the dashboard — it used to be warmed from
 every route, which cost each page ~270 KB of script it never ran.
@@ -131,10 +148,6 @@ a change means a rebuild:
 | Variable | Required | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | No — defaults to `http://localhost:8000` | The FastAPI backend. Empty in production (`.env.production`): the API is on the same origin, behind the edge gateway |
-| `NEXT_PUBLIC_SUPABASE_URL` | For accounts | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | For accounts | Supabase publishable key (`NEXT_PUBLIC_SUPABASE_ANON_KEY` is also accepted) |
-
-Without the Supabase vars the app still runs — it falls back to guest mode.
 
 Point a dev server at a non-default backend inline:
 
@@ -183,7 +196,11 @@ notched phones.
 `next.config.mjs` sets `output: 'export'`, so a build produces a fully static
 `out/` directory. `wrangler.toml` publishes it to Cloudflare Pages as the
 `tayari` project, together with the edge functions in `functions/`. `npm run
-deploy` does both in one step.
+deploy` does both in one step. Wrangler needs Cloudflare credentials: either
+`wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the
+environment. To check a change before it goes live, deploy a preview branch:
+`npx wrangler pages deploy out --project-name tayari --branch <name>` serves it
+at `<name>.tayari.pages.dev` against the production API.
 
 To try the edge functions locally against a local backend:
 
