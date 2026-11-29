@@ -31,3 +31,6 @@ python-multipart==0.0.9
 
 # Rate limiting
 slowapi==0.1.9
+
+# Web push notifications (risk rises at saved places)
+pywebpush>=2.0.0

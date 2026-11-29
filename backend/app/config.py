@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # How long reasoning models think before answering. Advisories are short,
     # well-specified writing tasks, so "low" is enough and keeps them fast.
     groq_reasoning_effort: str = "low"
+    # Tried in order when the main model is retired, rate-limited or failing.
+    groq_fallback_models: str = "openai/gpt-oss-20b,qwen/qwen3.8-27b"
     # Accept either name — HF's own docs use HF_TOKEN, while older code here
     # used HF_API_TOKEN. Reading both means the key is picked up regardless of
     # which one is set in the environment (e.g. the Render dashboard).
@@ -57,6 +59,12 @@ class Settings(BaseSettings):
     # Implicit TLS (port 465) instead of STARTTLS (587).
     smtp_ssl: bool = False
     app_url: str = "https://tayari.pages.dev"
+
+    # Web push (risk-rise notifications). Off until both keys are set; the
+    # public key is handed to browsers, the private one signs each push.
+    vapid_public_key: Optional[str] = None
+    vapid_private_key: Optional[str] = None
+    vapid_subject: str = "https://tayari.pages.dev"
 
     @property
     def smtp_configured(self) -> bool:

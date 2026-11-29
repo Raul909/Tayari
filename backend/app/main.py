@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routers import forecasts, alerts, chat, user, feedback, hazards, auth, assistant
+from app.routers import forecasts, alerts, chat, user, feedback, hazards, auth, assistant, push
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -171,6 +171,8 @@ _CACHE_POLICY = [
     # Reference data: places and the hazard catalogue barely change.
     (re.compile(r"^/api/hazards/types$"), "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=604800"),
     (re.compile(r"^/api/places/search$"), "public, max-age=86400, s-maxage=604800, stale-if-error=604800"),
+    # Terrain does not change.
+    (re.compile(r"^/api/places/high-ground$"), "public, max-age=86400, s-maxage=604800, stale-if-error=604800"),
     # Community reports: shared, but people expect a new one to show up quickly.
     # The edge also drops this entry whenever a report is posted through it.
     (re.compile(r"^/api/reports$"), "public, max-age=0, s-maxage=15, stale-while-revalidate=15, stale-if-error=3600"),
@@ -236,6 +238,7 @@ app.include_router(feedback.router, prefix="/api", tags=["feedback"])
 app.include_router(user.router)
 app.include_router(auth.router)
 app.include_router(assistant.router)
+app.include_router(push.router)
 # Serve uploaded report photos
 _uploads_dir = Path(__file__).parent.parent / "uploads"
 _uploads_dir.mkdir(parents=True, exist_ok=True)
@@ -339,6 +342,40 @@ async def health_db():
             {"status": "error", "database": "unreachable", "detail": str(e)[:150]},
             status_code=503,
         )
+
+
+@app.get("/health/ai")
+async def health_ai():
+    """
+    Whether the language model is answering. Makes one tiny request at most
+    every five minutes (the result is reused in between), so monitoring can
+    call it freely. 503 when the key is missing or rejected or every model
+    fails — advisories still go out, from the built-in text, but they are not
+    personalised or translated by the model until this is fixed.
+    """
+    import asyncio
+    import time as _time
+
+    from app.services import llm
+
+    if not settings.groq_api_key:
+        return JSONResponse({"status": "off", "reason": "GROQ_API_KEY is not set"}, status_code=503)
+    fresh = llm.status["at"] and _time.time() - llm.status["at"] < 300
+    if not fresh:
+        try:
+            await asyncio.wait_for(asyncio.to_thread(
+                llm.complete, None, [{"role": "user", "content": "Reply with the word: ready"}],
+                max_tokens=8, temperature=0,
+            ), timeout=40)
+        except Exception:  # noqa: BLE001 — recorded in llm.status
+            pass
+    body = {
+        "status": "ok" if llm.status["ok"] else "error",
+        "model": llm.status["model"],
+        "models": llm.models(),
+        "error": llm.status["error"],
+    }
+    return JSONResponse(body, status_code=200 if llm.status["ok"] else 503)
 
 
 @app.get("/health/feeds")
