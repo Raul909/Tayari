@@ -26,19 +26,19 @@ import { LANGUAGE_LABELS, ROLES } from '../src/lib/constants.js';
 const FORMSUBMIT_FORM = 'https://formsubmit.co/bc7b96d4113e366589fd2e528232a340';
 
 const STYLE = `
-body{margin:0;padding:10px;font-family:sans-serif;background:#faf9f6;color:#23211c;line-height:1.45;max-width:40em}
-a{color:#9c4826}
+body{margin:0;padding:10px;font-family:sans-serif;background:#fff;color:#17191c;line-height:1.45;max-width:40em}
+a{color:#1a56a6}
 h1{font-size:1.3em;margin:.4em 0}
 h2{font-size:1.1em;margin:1em 0 .3em}
-.top{border-bottom:1px solid #d8d3c7;padding-bottom:6px;margin-bottom:8px}
+.top{border-bottom:1px solid #dfe0e2;padding-bottom:6px;margin-bottom:8px}
 .top b{font-size:1.15em}
-.box{border:1px solid #d8d3c7;background:#fff;padding:8px;margin:8px 0}
-.muted,small{color:#6b6558}
-.low{color:#3f7d53}.moderate{color:#7f5c1d}.high{color:#c0432b}.extreme{color:#83291a}
+.box{border:1px solid #dfe0e2;background:#f7f7f5;padding:8px;margin:8px 0}
+.muted,small{color:#61666e}
+.low{color:#3c6344}.moderate{color:#7a5c00}.high{color:#a8400a}.extreme{color:#9a1022}
 .lvl{font-weight:bold}
-.warn{border-left:4px solid #b0812c;padding-left:8px}
+.warn{background:#fff6d6;border:1px solid #e6cf7a;padding:8px}
 li{margin-bottom:6px}
-.foot{border-top:1px solid #d8d3c7;margin-top:16px;padding-top:6px;font-size:.9em}
+.foot{border-top:1px solid #dfe0e2;margin-top:16px;padding-top:6px;font-size:.9em}
 `;
 
 function esc(value) {
@@ -82,7 +82,8 @@ function searchForm(value = '') {
 }
 
 function levelSpan(level) {
-  return `<span class="lvl ${esc(String(level).toLowerCase())}">${esc(level)}</span>`;
+  const word = String(level);
+  return `<span class="lvl ${esc(word.toLowerCase())}">${esc(word.charAt(0) + word.slice(1).toLowerCase())}</span>`;
 }
 
 function placeName(p) {
