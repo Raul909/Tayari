@@ -11,7 +11,7 @@
 
 ---
 
-## 💛 The Cause
+## The Cause
 
 In November 2023, floods on the Shabelle River displaced **half a million people** around Beledweyne. In South Sudan, floods between 2020 and 2022 affected **over a million**. In April–May 2024, the Tana River burst its banks in Kenya. In almost every case, the forecast data existed — global models like GloFAS saw the water coming days in advance.
 
@@ -28,7 +28,7 @@ Tayari is **free to use** and open source, because an early warning should never
 - 🌐 **Web dashboard:** [tayari.pages.dev](https://tayari.pages.dev) — no signup, no cost
 - 📱 **Android app:** [GitHub Releases](https://github.com/Raul909/Tayari/releases) — offline-first, built for low-bandwidth areas
 
-## ✨ What it does
+## What it does
 
 - 🌍 **Assesses nine hazards at any coordinate on Earth** — flood, earthquake, tsunami, volcanic activity, cyclone & severe storm, extreme heat, wildfire weather, drought and landslide — from live public feeds, with no API keys anywhere in the chain.
 - 🔮 **Predicts** river flooding 1–7 days ahead with a calibrated multi-factor model on Copernicus GloFAS discharge and rainfall forecasts.
@@ -62,7 +62,7 @@ Two honesty constraints run through all of it. **Earthquakes are never presented
 
 ---
 
-## 🏗️ Architecture Under the Hood
+## Architecture Under the Hood
 
 Tayari is built on a decoupled, service-oriented architecture:
 
@@ -84,7 +84,7 @@ graph TD
         A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 --> RANK[Screen · score · rank by urgency]
     end
 
-    RANK --> API[FastAPI on Render<br/>/api/hazards?lat&lon]
+    RANK --> API[FastAPI on Coolify<br/>/api/hazards?lat&lon]
 
     subgraph Advisory["What to do"]
         API --> LLM[Groq · Llama 3.3 70B<br/>generate → translate → leak-check]
@@ -99,7 +99,7 @@ graph TD
 
     APP -->|Geotagged photo reports| EDGE
     WEB -->|Advice threads| EDGE
-    API --> DB[(Supabase Postgres)]
+    API --> DB[(Tayari Postgres on Coolify<br/>accounts · reports · last-known data)]
 ```
 
 **Nine hazards cost seven upstream calls, not sixty-three.** Most of them are different questions asked of the same observations — the rainfall driving a flood also drives a landslide and, by its absence, a drought — so the context is gathered once, concurrently, and every assessor reads from it. Caching is tiered by how fast each truth moves: seismic history for a day, live earthquakes for three minutes.
@@ -110,26 +110,30 @@ graph TD
 
 **No bundled geodata.** Coastal distance and slope come from sampling a digital elevation model at 37 points around the location in a single request — a sample at or below sea level is ocean. A coastline shapefile would have been hundreds of megabytes on a 512 MB container.
 
-Community reports, their advice threads, and sent-alert history are persisted to **Supabase (managed Postgres)** through the backend. Both the web dashboard and the mobile app write and read through the same API, so a report filed from a phone in the field shows up on a coordinator's dashboard — and vice versa — backed by one shared database. Supabase also handles user authentication (sign-up, login, and password reset). Locally the database falls back to SQLite so you can run everything with zero setup.
+Everything durable lives in **Tayari's own Postgres**, a dedicated database on the project's Coolify server, next to the API and reached over the Docker network (it is not exposed to the internet, and nothing else shares it). That covers community reports and their advice threads, sent-alert history, accounts, saved places, the assistant's per-user memory, and the last good answer for every public read. Both the web app and the mobile app read and write through the same API. Locally the database falls back to SQLite so you can run everything with zero setup. The database is backed up daily by Coolify.
 
-A small **Cloudflare Worker** does double duty: it proxies Open-Meteo requests (avoiding upstream rate limits) and pings the Render backend on a cron schedule so free-tier cold starts never delay a warning.
+**Accounts are Tayari's own.** Sign-in used to be Supabase Auth; when that free project was paused, every account went with it. Accounts now live in the same database as everything else: scrypt password hashes, revocable session tokens stored only as SHA-256, password change and account deletion, and reset by email once SMTP is configured. An account is optional; it adds saved places that sync across devices and an assistant that remembers the person's situation.
 
-### Built to stay up on free tiers
+A small **Cloudflare Worker** proxies Open-Meteo requests (avoiding upstream rate limits, with an edge cache) and checks the API and its database every 15 minutes.
 
-Everything runs on free plans, and the weak link is the API: one Render instance with a tenth of a CPU that sleeps after fifteen idle minutes. Traffic to a warning service is the opposite of even — it arrives all at once, from one place, when something happens there — so the design makes sure most requests never reach Render, and the ones that must can survive it being slow or asleep.
+### Built to stay up
 
-- **Edge gateway.** The web app, the lite pages and the phone app call the API through Cloudflare Pages Functions on `tayari.pages.dev` (`frontend/edge/gateway.js`). Answers are cached at the edge for as long as the API's own `Cache-Control` allows — a minute for a live hazard profile, a day for the hazard catalogue — so a town's thousandth visitor costs Render nothing. Same-origin calls also skip the CORS preflight, a whole round trip per request on a 2G link.
-- **Serve stale, say so.** When Render is asleep, overloaded or down, the gateway serves the last answer it saved (up to a day old for profiles) after at most six seconds, and every client shows that answer's age instead of passing it off as live.
+The API is always on, on one modest server shared with other apps. Traffic to a warning service is the opposite of even — it arrives all at once, from one place, when something happens there — so the design makes sure most requests never reach the server, and that the answer survives any one part failing: an upstream feed, the server, or the phone's connection.
+
+- **Edge gateway.** The web app, the lite pages and the phone app call the API through Cloudflare Pages Functions on `tayari.pages.dev` (`frontend/edge/gateway.js`). Answers are cached at the edge for as long as the API's own `Cache-Control` allows — a minute for a live hazard profile, a day for the hazard catalogue — so a town's thousandth visitor costs the server nothing. Same-origin calls also skip the CORS preflight, a whole round trip per request on a 2G link.
+- **Serve stale, say so.** When the server is overloaded or down, the gateway serves the last answer it saved (up to a day old for profiles) after at most six seconds, and every client shows that answer's age instead of passing it off as live.
+- **Last-known data in the database.** Every public read stores its last good answer in Postgres. When a feed is down, a place's profile is completed from its last assessment, each restored hazard marked as last-known with its time; live events, place search and basin forecasts fall back to their stored copy. Places that signed-in users follow, and the example places on the first screen, are refreshed every 20 minutes so a recent copy is always ready.
+- **Works offline after one visit.** The web app's service worker (`frontend/public/sw.js`) keeps the app, the last hazard data and the map tiles on the device; offline, the app opens and shows them with a clear "you are offline" bar and their age. The phone app caches its last results the same way.
 - **One assessment per place, however many ask.** Concurrent requests for the same location share one set of upstream calls, one assessment and one AI advisory (`coalesce` in `backend/app/hazards/cache.py`); twenty simultaneous requests for a new place make 8 upstream calls, not 160. Finished profiles are kept for 45 s as ready-to-send JSON, so a burst costs no CPU either.
-- **Per-person rate limits.** Limits are keyed on the real client address, recovered from `X-Forwarded-For` by skipping Cloudflare and private hops (`backend/app/net.py`). Keyed on the socket peer, as before, every visitor shared one bucket behind Render's proxy.
-- **No single point of failure added.** If the gateway itself fails — Cloudflare's free plan has a daily allowance — the web app and the phone app go straight to Render.
+- **Per-person rate limits.** Limits are keyed on the real client address, recovered from `X-Forwarded-For` by skipping Cloudflare and private hops (`backend/app/net.py`). Keyed on the socket peer, as before, every visitor shared one bucket behind the proxy.
+- **No single point of failure added.** If the gateway itself fails — Cloudflare's free plan has a daily allowance — the web app and the phone app go straight to the API.
 - **Private data never cached.** Anything the API does not mark `public` (accounts, saved preferences, alert history) passes through untouched.
 
 ### Works on any phone
 
 The main site supports browsers back to Chrome 69, Safari 12 and Firefox 68 (2018), compiled down and checked chunk by chunk. Anything older — Symbian, KaiOS, Opera Mini, browsers with JavaScript off — is sent automatically to **[Tayari Lite](https://tayari.pages.dev/lite)**: the same nine-hazard check and advice as plain HTML pages of 2–4 KB, rendered at the edge with no JavaScript at all, including a feedback form and an approximate-location option that needs no GPS.
 
-## 📍 Calibrated Flood Basins
+## Calibrated Flood Basins
 
 Tayari assesses hazards **anywhere on Earth**, but its flood thresholds outside these eight basins are derived from each river's own five-year record — bankfull estimated as the median annual peak. Serviceable, and weaker than calibration.
 
@@ -152,7 +156,7 @@ These eight are calibrated properly: thresholds tuned against documented histori
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 The easiest way to try Tayari is the live dashboard at **[tayari.pages.dev](https://tayari.pages.dev)** — it's free and requires no setup.
 
@@ -161,7 +165,8 @@ If you want to spin it up locally, you'll need a couple of API keys. Don't worry
 ### Prerequisites
 - **Groq API Key**: Used to generate the AI advisories (free at [console.groq.com](https://console.groq.com)). Without one, Tayari falls back to built-in advisory templates.
 - **Twilio credentials** *(optional)*: Account SID, Auth Token, and a From number for real SMS delivery. Without them, sends are simulated so the flow still works end-to-end; on a Twilio trial account you can only text numbers you've verified.
-- **Supabase project** *(optional, for accounts + durable storage)*: `DATABASE_URL` (Postgres connection string) and `SUPABASE_JWT_SECRET`. Without them the backend uses local SQLite and runs in guest mode.
+- **Postgres** *(optional)*: set `DATABASE_URL` to a Postgres connection string. Without it the backend uses a local SQLite file, accounts included.
+- **SMTP** *(optional)*: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` switch on password reset by email.
 
 ### Running the Backend (FastAPI)
 ```bash
@@ -184,7 +189,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Head over to `http://localhost:3000` — the dashboard opens straight onto "What threatens where you are?". Share your location, search a town, or tap an example place.
+Head over to `http://localhost:3000` — the dashboard opens straight onto "What could affect where you are?". Share your location, search a town, or tap an example place.
 
 ### Running the Mobile App (Flutter)
 The native mobile app opens on the same nine-hazard *My area* view as the web, with *Basins*, *Reports* and *Settings* as bottom tabs. It is built for low-bandwidth environments: the last result is cached and shown offline, photos are compressed aggressively, and reports queue until there is a connection. Prefer not to build it yourself? Grab the APK from [GitHub Releases](https://github.com/Raul909/Tayari/releases).
@@ -197,23 +202,23 @@ flutter run
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 I chose tools that are fast, reliable, and perfectly suited for a machine-learning-driven web app:
 
 - **Backend:** FastAPI (Python) — *Blazing fast, async-first, and natively speaks ML.*
-- **Frontend (Web):** Next.js 16 (App Router, static export) & vanilla CSS — *PWA-ready, statically exported to Cloudflare's edge, on a calm paper-toned design system.*
+- **Frontend (Web):** Next.js 16 (App Router, static export) & plain CSS — *statically exported to Cloudflare's edge, with a service worker for offline use and a deliberately plain, utilitarian design.*
 - **Frontend (Mobile):** Flutter & Riverpod — *Native ARM performance, rendering vector maps instantly.*
-- **Databases:** Supabase (managed Postgres) for the shared backend store & auth, and Isar — *ultra-fast offline-first NoSQL caching for the mobile app.*
+- **Databases:** Tayari's own Postgres 17 on Coolify for everything durable (accounts included), and Isar for offline caching in the mobile app.
 - **Hazard engine:** Pure-Python scoring over live feeds — *a calibrated multi-factor flood model, USGS seismicity statistics, Chandler Burning Index, rainfall percentiles against local climatology. Transparent, explainable, no model artifact to ship, and every number traceable to a public source.*
 - **Maps & Viz:** MapLibre GL JS, flutter_maplibre_gl & fl_chart — *Beautiful, interactive, and open-source.*
 - **Data feeds:** USGS (FDSN catalog + the 30-day summary feed), Smithsonian Global Volcanism Program, Copernicus GloFAS & DEM, Open-Meteo — *all public, all keyless, no vendor lock-in on the thing that matters most.*
 - **AI & Comms:** Groq API (Llama 3.3 70B) & Twilio — *Multilingual generation with a translation-quality guard, and reliable SMS delivery.*
-- **Hosting:** Cloudflare Pages (web, lite pages and the edge API gateway, free at [tayari.pages.dev](https://tayari.pages.dev)), Render (API), and a Cloudflare Worker for proxying + keep-alive. Feedback is delivered by FormSubmit.co.
+- **Hosting:** Cloudflare Pages (web, lite pages and the edge API gateway at [tayari.pages.dev](https://tayari.pages.dev)), Coolify on a VPS (API and its Postgres, built from this repo's `Dockerfile`), and a Cloudflare Worker for the Open-Meteo proxy and health checks. Feedback is delivered by FormSubmit.co.
 
 ---
 
-## 🎯 Try it
+## Try it
 
 **The hindcast.** Query the historical data for the Shabelle basin around October–November 2023 and watch the model predict the devastating Beledweyne floods days before they happened.
 
@@ -229,7 +234,7 @@ I chose tools that are fast, reliable, and perfectly suited for a machine-learni
 
 ---
 
-## 🗺️ Roadmap — making lives easier, one feature at a time
+## Roadmap — making lives easier, one feature at a time
 
 Ideas we're actively thinking about, roughly in order of how many people they'd help:
 
