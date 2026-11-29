@@ -1,22 +1,22 @@
+// Tayari's API, on its Coolify server (next to its own Postgres).
+const API_BASE = "https://tayari-api.187.127.117.167.sslip.io";
+
 export default {
-  // The scheduled handler is invoked by Cloudflare's Cron Triggers.
+  // Cron: a health check of Tayari's API on its Coolify server. The API is
+  // always on now, so this no longer keeps anything awake; it records in the
+  // Worker's logs whether the API and its database answered, so an outage
+  // shows up in Cloudflare's dashboard with a time attached.
   async scheduled(event, env, ctx) {
-    const base = "https://tayari-api.onrender.com";
-    // /health keeps the Render free tier warm (spins down after 15 min idle).
-    // /health/db runs a SELECT 1 so the managed Postgres (Supabase) never pauses
-    // from inactivity. Fire both and tolerate either failing — a DB blip must
-    // not stop us waking Render, and vice versa.
     const paths = ["/health", "/health/db"];
     const results = await Promise.allSettled(
-      paths.map((path) =>
-        fetch(base + path, { signal: AbortSignal.timeout(25000) })
-      )
+      paths.map((path) => fetch(API_BASE + path, { signal: AbortSignal.timeout(20000) }))
     );
     results.forEach((r, i) => {
-      if (r.status === "fulfilled") {
+      if (r.status === "fulfilled" && r.value.ok) {
         console.log(`[Pinger] ${paths[i]} -> HTTP ${r.value.status}`);
       } else {
-        console.error(`[Pinger] ${paths[i]} failed:`, r.reason?.message || r.reason);
+        const why = r.status === "fulfilled" ? `HTTP ${r.value.status}` : r.reason?.message || r.reason;
+        console.error(`[Pinger] ${paths[i]} FAILED: ${why}`);
       }
     });
   },
@@ -27,9 +27,10 @@ export default {
 
     // Upstream feeds proxied on the backend's behalf.
     //
-    // Open-Meteo rate-limits Render's egress IP, while the same requests
-    // succeed from Cloudflare's edge. USGS and the Smithsonian GeoServer are
-    // reachable from Render directly and are not proxied.
+    // Open-Meteo rate-limits busy shared egress IPs (it did Render's), while
+    // the same requests succeed from Cloudflare's edge, and the edge cache
+    // here spares the upstream repeat lookups. USGS and the Smithsonian
+    // GeoServer are called by the API directly and are not proxied.
     const PROXY_ROUTES = {
       "/flood": "https://flood-api.open-meteo.com/v1/flood",
       "/weather": "https://api.open-meteo.com/v1/forecast",
@@ -65,27 +66,21 @@ export default {
       }
     }
 
-    // Manual ping — reports both the Render wake and the Supabase DB touch, so
-    // you can verify the keep-alive on demand (visit the Worker URL directly).
-    const base = "https://tayari-api.onrender.com";
+    // Manual check: visit the Worker URL to see whether the API and its
+    // database answer right now.
     async function hit(path) {
       try {
-        const resp = await fetch(base + path, { signal: AbortSignal.timeout(25000) });
+        const resp = await fetch(API_BASE + path, { signal: AbortSignal.timeout(20000) });
         return { status: resp.status, body: await resp.text() };
       } catch (error) {
         return { status: 0, error: error.message || String(error) };
       }
     }
-    const [render, db] = await Promise.all([hit("/health"), hit("/health/db")]);
+    const [api, db] = await Promise.all([hit("/health"), hit("/health/db")]);
     return new Response(
-      JSON.stringify({
-        pinger: "tayari-pinger",
-        render,
-        database: db,
-        pinged_at: new Date().toISOString(),
-      }),
+      JSON.stringify({ pinger: "tayari-pinger", api, database: db, checked_at: new Date().toISOString() }),
       {
-        status: render.status === 200 ? 200 : 502,
+        status: api.status === 200 && db.status === 200 ? 200 : 502,
         headers: { "Content-Type": "application/json" },
       }
     );
