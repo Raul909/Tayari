@@ -116,15 +116,23 @@ async def register(request: Request, body: Registration, session: AsyncSession =
         preferred_role=(body.preferred_role or UserRole.GENERAL).value,
         preferred_language=(body.preferred_language or Language.ENGLISH).value,
     )
-    session.add(user)
-    session.add(UserCredentialORM(
-        user_id=user.id, email=email, password_hash=await hash_password(body.password),
-    ))
+    password_hash = await hash_password(body.password)
     try:
+        # Profile first, then the credential that references it: the two have
+        # no ORM relationship, so the flush order is ours to get right, and
+        # Postgres enforces the foreign key even though SQLite does not.
+        session.add(user)
         await session.flush()
-    except IntegrityError:
+        session.add(UserCredentialORM(user_id=user.id, email=email, password_hash=password_hash))
+        await session.flush()
+    except IntegrityError as e:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in instead.")
+        # Two registrations for one email racing each other: the unique index
+        # caught the second. Anything else is a real fault, not a duplicate.
+        if await session.scalar(select(UserCredentialORM).where(UserCredentialORM.email == email)):
+            raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in instead.")
+        logger.error(f"Registration failed: {e.orig!r}")
+        raise HTTPException(status_code=500, detail="Could not create the account. Please try again.")
     logger.info("New account registered")
     return await _signed_in(session, request, user, email)
 
