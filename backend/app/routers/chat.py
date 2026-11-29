@@ -153,16 +153,11 @@ User Role: {role_desc}
     messages.append({"role": "user", "content": chat_req.message})
 
     try:
-        from groq import Groq
-        client = Groq(api_key=settings.groq_api_key)
-        response = await asyncio.to_thread(
-            client.chat.completions.create,
-            model=settings.groq_model,
-            messages=messages,
-            temperature=0.6,
-            max_tokens=512,
+        from app.services import llm
+
+        reply = await asyncio.to_thread(
+            llm.complete, llm.client(), messages, max_tokens=512, temperature=0.6,
         )
-        reply = response.choices[0].message.content.strip()
     except Exception as e:
         logger.error(f"Groq API error during chat: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate chat response.")

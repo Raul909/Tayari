@@ -155,9 +155,9 @@ async def _generate_with_model(
     language: Language,
 ) -> HazardAdvisory:
     """Generate in English, then translate — the same two-step flow as floods."""
-    from groq import Groq
+    from app.services import llm
 
-    client = Groq(api_key=settings.groq_api_key)
+    client = llm.client()
     m = meta(risk.hazard)
 
     prompt = f"""You are the advisory writer for Tayari, a multi-hazard early-warning system used by people who live with these hazards.
@@ -183,14 +183,10 @@ ACTIONS:
 - [action 3]
 """
 
-    response = await asyncio.to_thread(
-        client.chat.completions.create,
-        model=settings.groq_model,
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=1024,
-        temperature=0.7,
+    english_text = await asyncio.to_thread(
+        llm.complete, client, [{"role": "user", "content": prompt}],
+        max_tokens=1024, temperature=0.7,
     )
-    english_text = response.choices[0].message.content.strip()
 
     delivered = language
     final_text = english_text

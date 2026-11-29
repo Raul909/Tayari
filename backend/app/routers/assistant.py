@@ -188,14 +188,11 @@ async def ask(
         messages += [{"role": t.role, "content": t.content} for t in body.session_messages]
         messages.append({"role": "user", "content": body.message})
         try:
-            from groq import Groq
+            from app.services import llm
 
-            client = Groq(api_key=settings.groq_api_key)
-            response = await asyncio.wait_for(asyncio.to_thread(
-                client.chat.completions.create,
-                model=settings.groq_model, messages=messages, temperature=0.4, max_tokens=420,
+            reply = await asyncio.wait_for(asyncio.to_thread(
+                llm.complete, llm.client(), messages, max_tokens=420, temperature=0.4,
             ), timeout=25)
-            reply = response.choices[0].message.content.strip()
             generated_by = "ai"
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Assistant model call failed: {type(e).__name__}: {e}")

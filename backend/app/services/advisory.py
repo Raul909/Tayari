@@ -17,6 +17,8 @@ from app.models.schemas import (
     Advisory, FloodRiskScore, ImpactAssessment, RiskLevel, UserRole, Language
 )
 
+from app.services import llm
+
 logger = logging.getLogger(__name__)
 
 # Try importing Groq
@@ -454,7 +456,7 @@ async def _generate_with_groq(
     language: Language,
 ) -> Advisory:
     """Generate advisory using Groq API (fast LLM inference) with a Two-Step Pipeline."""
-    client = Groq(api_key=settings.groq_api_key)
+    client = llm.client()
 
     features = risk.model_features or {}
     hydrology_lines = []
@@ -517,14 +519,10 @@ ACTIONS:
 - [action 2]
 - [action 3]
 """
-        response_en = await asyncio.to_thread(
-            client.chat.completions.create,
-            model=settings.groq_model,
-            messages=[{"role": "user", "content": english_prompt}],
-            max_tokens=1024,
-            temperature=0.7,
+        english_text = await asyncio.to_thread(
+            llm.complete, client, [{"role": "user", "content": english_prompt}],
+            max_tokens=1024, temperature=0.7,
         )
-        english_text = response_en.choices[0].message.content.strip()
         # Cache this English base so sibling-language requests for the same
         # situation reuse it instead of regenerating it.
         _english_base_cache[_english_base_key(risk, role)] = (
@@ -726,17 +724,14 @@ ACTIONS:
 Source Advisory in English:
 {english_text}"""
 
-    response_tl = await asyncio.to_thread(
-        client.chat.completions.create,
-        model=settings.groq_model,
-        messages=[{"role": "user", "content": translate_prompt}],
+    return await asyncio.to_thread(
+        llm.complete, client, [{"role": "user", "content": translate_prompt}],
         max_tokens=1024,
         # Translation is a faithfulness task, not a creative one, so both passes
         # run cool — the model sticks to a literal, leak-free rendering instead of
         # paraphrasing. The corrective retry runs cooler still.
         temperature=0.1 if leaked else 0.2,
     )
-    return response_tl.choices[0].message.content.strip()
 
 
 def _parse_advisory_response(
