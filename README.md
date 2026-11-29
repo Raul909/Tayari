@@ -2,128 +2,152 @@
 
 # Tayari
 
-**Early warnings for floods, earthquakes, storms and six more hazards, for any place on Earth, in plain words and local languages.**
+**Know what could hit where you live, how much warning you get, and what to do about it.**
 
-*Tayari* means *ready* in Swahili.
+Floods, earthquakes, tsunami, volcanoes, storms, heat, wildfire, drought and landslides.<br>
+Any place on Earth. Plain words. Local languages. Free.
 
 [![Open the web app](https://img.shields.io/badge/Web_app-tayari.pages.dev-1a56a6)](https://tayari.pages.dev)
 [![Android app](https://img.shields.io/github/v/release/Raul909/Tayari?label=Android%20app&color=4f7a57)](https://github.com/Raul909/Tayari/releases/latest)
 [![Works on any phone](https://img.shields.io/badge/Any_phone-Tayari_Lite-61666e)](https://tayari.pages.dev/lite)
+[![License: MIT](https://img.shields.io/badge/License-MIT-17191c)](LICENSE)
+
+**[Open Tayari](https://tayari.pages.dev)** · **[Download for Android](https://github.com/Raul909/Tayari/releases/latest)** · **[Text-only version](https://tayari.pages.dev/lite)**
 
 ![Tayari showing the hazards for Nairobi, Kenya](docs/screenshots/dashboard.jpg)
 
 </div>
 
-## Why Tayari exists
+*Tayari* means *ready* in Swahili.
 
-In November 2023 the Shabelle River displaced half a million people around Beledweyne, Somalia. The forecasts saw it coming days ahead. The warning never reached the people on the riverbank.
+## Why it exists
 
-That is the usual story. The data exists, but it sits in dashboards, in English, written for scientists. Tayari turns it into a short answer anyone can act on: **what could affect where you are, how much warning you get, and what to do about it**, in your language, on whatever phone you have.
+In November 2023 the Shabelle River flooded Beledweyne, Somalia, and half a million people had to leave their homes. Forecasts had seen it coming days earlier. The warning never reached the people who needed it.
 
-It is free, needs no account, and works for any place on Earth.
+This happens again and again. The data exists, but it is stuck in technical dashboards, in English, written for experts. Tayari turns it into a short, clear answer that anyone can act on, on any phone.
 
-## What makes it different
+## What only Tayari does
 
-- **Nine hazards, anywhere.** Floods, earthquakes, tsunami, volcanoes, cyclones and severe storms, extreme heat, wildfire weather, drought and landslides, checked against live public data for any town or coordinate.
-- **Advice, not just a risk score.** Every hazard comes with clear steps written for who you are: a farmer, a pastoralist, a teacher, a community leader, a county officer, or the general public.
-- **In the languages people speak.** English, Somali, Swahili, Amharic, Oromo, Arabic, Afar, Dinka, Daasanach, Luhya and Turkana, offered only where they are actually spoken.
-- **Honest about warning time.** Each hazard says how much notice you realistically get. Earthquakes are never presented as predictable. Hazards that cannot happen where you are (a tsunami in a landlocked town) are left out, so the real ones stand out.
-- **Never passes old data off as new.** Every answer shows when it was checked. If a data source is down, Tayari shows the last known result and says how old it is.
-- **Works offline.** Open the web app once, and it keeps working without a connection, showing what was last saved on your device.
-- **Works on any phone.** [Tayari Lite](https://tayari.pages.dev/lite) gives the same check and advice as tiny text pages that load on feature phones, Opera Mini and very slow networks, with no JavaScript needed.
-- **Ask about your place.** Ask questions like "is it safe to travel there this week?" and get an answer based on the live data. With a free account, Tayari remembers your situation and your saved places across devices.
-- **SMS alerts.** Send a plain-language warning for any hazard and place to a phone by text message.
-- **Community reports.** People on the ground post geotagged photo reports, and others reply with advice everyone can see.
-- **Calibrated flood forecasts** for eight East African rivers, tested against real historical floods (including Beledweyne 2023), for up to seven days ahead.
+| | A typical weather app | Tayari |
+|---|---|---|
+| **What it covers** | Weather | Nine natural hazards, including earthquakes, volcanoes and tsunami |
+| **What it tells you** | Numbers and icons | What is happening and the exact steps to take |
+| **Who it is written for** | Everyone the same | You: farmer, pastoralist, teacher, community leader, county officer or general public |
+| **Languages** | Major world languages | Also Somali, Swahili, Amharic, Oromo, Arabic, Afar, Dinka, Daasanach, Luhya and Turkana |
+| **Warning time** | Rarely mentioned | Always shown, and honest: earthquakes are never presented as predictable |
+| **Bad or no internet** | Usually needs a connection | Works offline after one visit, and a text-only version loads on feature phones |
+| **Old data** | Not always labelled | Always labelled with when it was checked |
+
+### Highlights
+
+- **Any place on Earth.** Search a town, share your location, or tap an example. No sign-up.
+- **Only the hazards that matter there.** A landlocked town gets no tsunami card. What remains is what you actually need to watch.
+- **Advice you can follow.** Open any hazard for three or four clear steps, written for your role and in your language.
+- **Ask about your place.** Type a question such as *"Is it safe to travel there this week?"* and get an answer based on the latest data.
+- **Remembers you, if you want.** A free account keeps your saved places and your situation across phone and computer. Everything else works without one.
+- **Built for weak networks.** Opens offline, and the text-only version uses a few kilobytes per page.
+- **Text-message alerts.** Send a plain-language warning about any hazard and place by SMS.
+- **Community reports.** People on the ground share photo reports, and others reply with advice everyone can see.
+- **Tested flood forecasts** for eight East African rivers, checked against real past floods, up to seven days ahead.
 
 ## Get Tayari
 
-| | |
+| Where | How |
 |---|---|
-| **On the web** | Open **[tayari.pages.dev](https://tayari.pages.dev)**. Nothing to install. On a phone, use your browser's *Add to Home Screen* to keep it like an app. Works on iPhone and Android. |
-| **Android app** | Download from **[the latest release](https://github.com/Raul909/Tayari/releases/latest)**. Pick `app-arm64-v8a-release.apk` (most phones from the last several years) or `app-armeabi-v7a-release.apk` (older phones). Open it and allow installing from your browser if Android asks. |
-| **Any phone** | Open **[tayari.pages.dev/lite](https://tayari.pages.dev/lite)**. Text only, a few kilobytes per page. |
+| **Web (any computer or phone)** | Open **[tayari.pages.dev](https://tayari.pages.dev)**. Nothing to install. On a phone, choose *Add to Home Screen* in your browser menu to use it like an app. |
+| **Android** | Download the latest APK from **[Releases](https://github.com/Raul909/Tayari/releases/latest)**. Most phones: `app-arm64-v8a-release.apk`. Older phones: `app-armeabi-v7a-release.apk`. If Android asks, allow installing apps from your browser. |
+| **Basic phones and slow connections** | Open **[tayari.pages.dev/lite](https://tayari.pages.dev/lite)**. Text only, no JavaScript needed. |
 
 ## How to use it
 
-1. **Choose a place.** Search for a town, tap *Use my location*, or pick an example.
-2. **Read the answer.** The top box tells you the overall level and what to do now. Below it, every hazard that applies is listed with how much warning it gives.
-3. **Open a hazard** for step-by-step advice. Choose who it is written for and the language.
-4. **Save the place** to check it again in one tap, or **ask a question** about it at the bottom of the page.
+1. **Pick a place.** Search for a town or tap *Use my location*.
+2. **Read the top box.** It shows the overall level and the one thing to do now.
+3. **Tap a hazard** for step-by-step advice. Choose who it is for and the language.
+4. **Save the place** to check it in one tap next time, or **ask a question** at the bottom.
 
 <div align="center">
 
-<img src="docs/screenshots/advice.jpg" alt="Advice for extreme heat in Nairobi, written for the general public" width="49%"> <img src="docs/screenshots/lite.jpg" alt="Tayari Lite showing Beledweyne, Somalia as a plain text page" width="24%">
+<img src="docs/screenshots/advice.jpg" alt="Step-by-step advice for extreme heat in Nairobi" width="49%"> <img src="docs/screenshots/lite.jpg" alt="The text-only version showing Beledweyne, Somalia" width="24%">
 
-*Left: advice for one hazard. Right: the same check in Tayari Lite.*
+*Left: advice for one hazard. Right: the text-only version.*
 
 </div>
 
 ## The nine hazards
 
-| Hazard | How much warning you usually get |
+| Hazard | Usual warning time |
 |---|---|
 | River flooding | 1 to 7 days |
 | Cyclone and severe storm | 1 to 5 days |
 | Extreme heat | 2 to 7 days |
 | Wildfire weather | 1 to 5 days |
 | Drought | Weeks to months |
-| Volcanic activity | Hours to weeks, where a volcano is monitored |
+| Volcanic activity | Hours to weeks, where the volcano is monitored |
 | Landslide | Hours |
 | Tsunami | Minutes after an undersea earthquake |
-| Earthquake | None. No one can forecast earthquakes, so Tayari shows how prepared to be instead |
+| Earthquake | None. Tayari shows how prepared to be instead |
 
-Heat, drought and fire are judged against each place's own normal weather. 38 °C is an ordinary afternoon in Khartoum and an emergency in Glasgow, and Tayari treats them that way.
+Heat, drought and fire are judged against what is normal for each place: 38 °C is a usual afternoon in Khartoum and an emergency in Glasgow.
 
-The data comes from public, well-known sources: the US Geological Survey, the Smithsonian Global Volcanism Program, the Copernicus flood and terrain services, and Open-Meteo.
+Data comes from trusted public sources: the US Geological Survey, the Smithsonian Global Volcanism Program, the Copernicus flood and terrain services, and Open-Meteo.
 
 ## Try these places
 
 | Search for | What you will see |
 |---|---|
-| Yogyakarta, Indonesia | Volcanic activity first, because Merapi is about 30 km away |
-| Kathmandu, Nepal | Earthquake readiness at a raised level, without pretending to predict one |
-| Phoenix, Arizona | Wildfire weather and drought, while heat stays low because summer heat is normal there |
-| Chennai, India | A tsunami card on a quiet coast, because the danger comes from 1,500 km away, as in 2004 |
-| Beledweyne, Somalia | One of the eight calibrated rivers |
+| Yogyakarta, Indonesia | Volcanic activity first: Merapi is about 30 km away |
+| Kathmandu, Nepal | Earthquake readiness, without pretending to predict one |
+| Phoenix, Arizona | Wildfire weather and drought; heat stays low because summer heat is normal there |
+| Chennai, India | A tsunami card on a quiet coast, because the danger is 1,500 km away, as in 2004 |
+| Beledweyne, Somalia | One of the eight tested flood rivers |
+
+## Questions
+
+**Is it free?** Yes, completely, with no ads.
+
+**Do I need an account?** No. An account only adds saved places and an assistant that remembers your situation across devices.
+
+**Does it work on iPhone?** Yes, through the web app. Add it to your home screen from Safari.
+
+**Is this an official warning service?** No. Tayari helps you understand risk and prepare. Always follow instructions from your local authorities and emergency services.
+
+**Something looks wrong.** Use the *Feedback* button in the app, or [open an issue](https://github.com/Raul909/Tayari/issues).
 
 ## Run it yourself
 
-Tayari has three parts: a Python (FastAPI) backend, a Next.js web app, and a Flutter Android app.
+Tayari has three parts: a Python backend, a Next.js web app and a Flutter Android app.
 
 ```bash
 # Backend
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # optional keys are explained inside
+cp .env.example .env          # all keys are optional; see the comments inside
 uvicorn app.main:app --reload --port 8000
 
-# Web app (in another terminal)
-cd frontend
-npm install
-npm run dev                 # http://localhost:3000
+# Web app (second terminal)
+cd frontend && npm install && npm run dev      # http://localhost:3000
 
 # Android app
-cd tayari_mobile
-flutter pub get
-flutter run
+cd tayari_mobile && flutter pub get && flutter run
 ```
 
-Everything runs without any keys: the hazard data is public, and without an AI key Tayari uses its built-in advisories. A free [Groq](https://console.groq.com) key adds written advice in every language and the question-answering feature; [Twilio](https://www.twilio.com) credentials turn on real SMS.
+It runs without any keys. A free [Groq](https://console.groq.com) key adds written advice in every language and the question feature; [Twilio](https://www.twilio.com) details turn on real text messages.
 
-## What is next
+## Coming next
 
-- Alerts by SMS shortcode and USSD, for basic phones
+- Alerts by SMS shortcode and USSD for basic phones
 - Voice advisories by phone call, for people who cannot read
-- Push notifications when the risk changes for a saved place
-- Safe-route guidance to the nearest high ground
+- Notifications when the risk changes for a saved place
+- Directions to the nearest safe high ground
 - Satellite checks of flood reports and active fires
 
-Have an idea that would help your community? [Open an issue](https://github.com/Raul909/Tayari/issues).
+Ideas are welcome: [open an issue](https://github.com/Raul909/Tayari/issues).
 
-## Support the project
+## Support Tayari
 
-If Tayari is useful to you, or you think it should exist, **give it a star**. It helps more people find it.
+If you find Tayari useful, or believe early warnings should reach everyone, **please star this repository**. It helps more people discover it.
 
-Found a problem or have feedback? Use the *Feedback* button in the app, or [open an issue](https://github.com/Raul909/Tayari/issues).
+## License
+
+[MIT](LICENSE). Free to use, change and share.
