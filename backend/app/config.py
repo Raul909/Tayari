@@ -18,7 +18,13 @@ class Settings(BaseSettings):
 
     # API Keys
     groq_api_key: Optional[str] = os.getenv("GROQ_API_KEY")
-    groq_model: str = "llama-3.3-70b-versatile"
+    # Groq retired llama-3.3-70b-versatile; gpt-oss-120b writes the advisories
+    # and translations now. Change the model with GROQ_MODEL; call details for
+    # each model family live in app/services/llm.py.
+    groq_model: str = "openai/gpt-oss-120b"
+    # How long reasoning models think before answering. Advisories are short,
+    # well-specified writing tasks, so "low" is enough and keeps them fast.
+    groq_reasoning_effort: str = "low"
     # Accept either name — HF's own docs use HF_TOKEN, while older code here
     # used HF_API_TOKEN. Reading both means the key is picked up regardless of
     # which one is set in the environment (e.g. the Render dashboard).
