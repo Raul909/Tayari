@@ -93,14 +93,16 @@ def _normalize_db_url(url: str) -> tuple[str, dict]:
 
 _db_url, _connect_args = _normalize_db_url(settings.database_url)
 
-# Pool sizing for a free tier. One app process serves everyone, so the pool is
-# its whole share of the database. Five steady plus five burst connections is
-# well inside Supabase's free connection cap, and a 10 s wait for a free one
-# turns an overload into a quick 503 instead of a request that hangs until the
-# 45 s request timeout. Recycling every five minutes stays ahead of the pooler,
-# which drops idle server connections on its own schedule.
+# Pool sizing. One app process serves everyone, so the pool is its whole share
+# of the database — Tayari's own Postgres on the same Coolify host, reached over
+# the Docker network, so a connection costs well under a millisecond to use.
+# Five steady plus ten burst connections sits far inside Postgres's default 100,
+# and a 10 s wait for a free one turns an overload into a quick 503 instead of a
+# request that hangs until the request timeout. Connections are recycled every
+# half hour so a database restart never leaves the pool holding dead sockets
+# for long (pool_pre_ping catches the rest).
 _pool_args = (
-    {"pool_size": 5, "max_overflow": 5, "pool_timeout": 10, "pool_recycle": 300}
+    {"pool_size": 5, "max_overflow": 10, "pool_timeout": 10, "pool_recycle": 1800}
     if _db_url.startswith("postgresql")
     else {}
 )

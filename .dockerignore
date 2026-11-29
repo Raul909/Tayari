@@ -1,0 +1,17 @@
+# Build context for the root Dockerfile (Coolify).
+.git
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+backend/uploads
+backend/tayari.db
+frontend
+tayari_mobile
+pinger
+docs
+.wrangler
+.serena
+.claude
+.commandcode
+hf_*.py
