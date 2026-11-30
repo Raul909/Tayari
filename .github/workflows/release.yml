@@ -34,11 +34,11 @@ jobs:
           flutter-version: '3.44.6'
 
       - name: Install dependencies
-        working-directory: ./tayari_mobile
+        working-directory: ./mobile
         run: flutter pub get
 
       - name: Build split (per-ABI) APKs
-        working-directory: ./tayari_mobile
+        working-directory: ./mobile
         # One APK per CPU architecture instead of a single ~85 MB universal APK.
         # Each is ~half the size, so users on slow connections download only the
         # native code their phone actually runs. Obfuscation strips symbols for a
@@ -58,7 +58,7 @@ jobs:
             $0 ~ ("^## \\[" ver "\\]") {flag=1; next}
             flag && /^## \[/ {exit}
             flag {print}
-          ' tayari_mobile/CHANGELOG.md)
+          ' mobile/CHANGELOG.md)
           if [ -z "$NOTES" ]; then NOTES="See CHANGELOG.md for details."; fi
           {
             echo "notes<<CHANGELOG_EOF"
@@ -90,7 +90,7 @@ jobs:
             ## What's new in ${{ github.ref_name }}
             ${{ steps.changelog.outputs.notes }}
           files: |
-            tayari_mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-            tayari_mobile/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            mobile/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
