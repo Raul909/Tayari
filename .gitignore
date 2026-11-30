@@ -1,65 +1,49 @@
-# Python
+# ── Secrets: never commit keys ──────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+# The web app's production build settings hold no secrets (only an empty API
+# URL meaning "same origin"), and the build needs them.
+!frontend/.env.production
+
+# ── Python (backend) ─────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
 *.egg-info/
-dist/
-build/
-.eggs/
-venv/
 .venv/
-env/
+venv/
+.pytest_cache/
+backend/tayari.db
+backend/uploads/
+backend/static/audio/
+backend/app/data/community_reports.json
 
-# Node
+# ── Node (frontend, worker) ──────────────────────────────────────────────────
 node_modules/
 .next/
-out/
-
-# Cloudflare Wrangler
+frontend/out/
+frontend/out-firebase/
 .wrangler/
+.firebase/
 
-# Runtime data (created by the backend at runtime)
-backend/app/data/community_reports.json
-backend/uploads/
+# ── Flutter (mobile) ─────────────────────────────────────────────────────────
+# mobile/.gitignore covers the build output; nothing extra here.
 
-# Environment (CRITICAL — never commit API keys)
-.env
-.env.local
-.env.*.local
-.env.production
-.env.development
-backend/.env
-frontend/.env
-frontend/.env.local
-tayari_mobile/.env
-
-# IDE
+# ── Tools and editors ────────────────────────────────────────────────────────
+.claude/
+.serena/
+.commandcode/
 .vscode/
 .idea/
 *.swp
-*.swo
+# Instructions for AI coding agents, kept locally.
+AGENTS.md
+CLAUDE.md
 
-# OS
+# ── Old deployment scripts (local only) ─────────────────────────────────────
+hf_*.py
+
+# ── OS and logs ──────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
-
-# Data
-*.tif
-*.tiff
-*.geotiff
-
-# Models
-*.pkl
-*.joblib
-models/*.bin
-
-# Backend virtualenv
-backend/venv/
-
-# Hugging Face deployment scripts and logs
-hf_*.py
-# ...but hf_translate.py is a real application module, not a deploy script.
-!backend/app/services/hf_translate.py
 *.log
-.commandcode/
