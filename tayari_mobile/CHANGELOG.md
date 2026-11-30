@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.13.0] - 2026-11-30
+### Added
+- **Alerts when the risk rises.** Turn on "Notify me when risk rises" above
+  Your places, and your phone is alerted when the level at any of your saved
+  places goes up to moderate or higher. Tap the alert to open that place. No
+  account needed.
+
+### Changed
+- **New app ID (`in.launchpixel.tayari`).** If you have an earlier version,
+  this one installs as a separate app: open it once, then uninstall the old
+  Tayari. Saved places on the phone do not carry over; signed-in places do.
+
 ## [1.12.0] - 2026-11-30
 ### Added
 - **Your places.** Save any place with one tap and see its current level at
