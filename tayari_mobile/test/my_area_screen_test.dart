@@ -78,7 +78,7 @@ Future<void> _pump(WidgetTester tester, Map<String, Object> stored) async {
 void main() {
   testWidgets('first launch offers location, search and examples', (tester) async {
     await _pump(tester, {});
-    expect(find.text('What threatens where you are?'), findsOneWidget);
+    expect(find.text('What could affect where you are?'), findsOneWidget);
     expect(find.text('Use my location'), findsOneWidget);
     expect(find.text('Nairobi'), findsOneWidget);
   });
@@ -95,9 +95,9 @@ void main() {
         scrollable: list);
     expect(find.textContaining('Not relevant here: Tsunami'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('What to do about volcano →'), -200,
+    await tester.scrollUntilVisible(find.text('What to do about volcano'), -200,
         scrollable: list);
-    await tester.tap(find.text('What to do about volcano →'));
+    await tester.tap(find.text('What to do about volcano'));
     await tester.pumpAndSettle();
     expect(find.byType(HazardDetailScreen), findsOneWidget);
     expect(find.text('Stay out of river valleys'), findsOneWidget);

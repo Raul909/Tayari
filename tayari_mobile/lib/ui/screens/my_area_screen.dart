@@ -8,7 +8,10 @@ import '../../providers/prefs_provider.dart';
 import '../../services/hazard_api.dart';
 import '../hazard_meta.dart';
 import '../theme.dart';
+import '../../providers/places_provider.dart';
 import '../widgets/account_action.dart';
+import '../widgets/assistant_card.dart';
+import '../widgets/saved_places_list.dart';
 import 'hazard_detail_screen.dart';
 
 final hazardApiProvider = Provider<HazardApi>((ref) => HazardApi());
@@ -93,6 +96,7 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
       });
       await cache.savePlace(resolved);
       await cache.saveProfile(profile);
+      await markPlaceSeen(ref.read(sharedPrefsProvider), resolved, profile['overall_risk'] as String?);
     } catch (e) {
       if (!mounted || id != _requestId) return;
       setState(() => _error = HazardApi.describeError(e));
@@ -210,6 +214,7 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
           children: [
             _buildPicker(),
             if (_results.isNotEmpty) _buildResults(),
+            SavedPlacesList(current: _place, onSelect: _pick),
             const SizedBox(height: 12),
             if (_place != null)
               Text.rich(
@@ -243,6 +248,7 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
                     ? hazards.first
                     : null,
                 onOpenTop: _open,
+                saveButton: _place == null ? null : _saveButton(_place!),
               ),
               const SizedBox(height: 16),
               Text(
@@ -260,10 +266,40 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
                   style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
                 ),
               ],
+              if (_place != null)
+                AssistantCard(
+                  key: ValueKey('${_place!.latitude.toStringAsFixed(2)},${_place!.longitude.toStringAsFixed(2)}'),
+                  place: _place!,
+                ),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _saveButton(Place place) {
+    final saved = ref.watch(savedPlacesProvider.select((list) => list.any((p) =>
+        p.place.latitude.toStringAsFixed(4) == place.latitude.toStringAsFixed(4) &&
+        p.place.longitude.toStringAsFixed(4) == place.longitude.toStringAsFixed(4))));
+    return OutlinedButton.icon(
+      onPressed: () async {
+        final places = ref.read(savedPlacesProvider.notifier);
+        try {
+          if (saved) {
+            await places.remove(place);
+          } else {
+            await places.save(place);
+          }
+        } catch (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not update your places. Check your connection.')),
+          );
+        }
+      },
+      icon: Icon(saved ? Icons.bookmark_added : Icons.bookmark_border, size: 18),
+      label: Text(saved ? 'Saved' : 'Save place'),
     );
   }
 
@@ -339,8 +375,8 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'What threatens where you are?',
-          style: TextStyle(fontFamily: AppFonts.serif, fontSize: 22, fontWeight: FontWeight.w600),
+          'What could affect where you are?',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -387,6 +423,7 @@ class _SummaryBanner extends StatelessWidget {
   final DateTime? savedAt;
   final Map<String, dynamic>? topHazard;
   final void Function(Map<String, dynamic>) onOpenTop;
+  final Widget? saveButton;
 
   const _SummaryBanner({
     required this.level,
@@ -396,6 +433,7 @@ class _SummaryBanner extends StatelessWidget {
     required this.savedAt,
     required this.topHazard,
     required this.onOpenTop,
+    this.saveButton,
   });
 
   @override
@@ -408,8 +446,8 @@ class _SummaryBanner extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(12),
-          border: Border(left: BorderSide(color: color, width: 5)),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -420,7 +458,6 @@ class _SummaryBanner extends StatelessWidget {
                   child: Text(
                     kRiskWords[level] ?? level,
                     style: TextStyle(
-                      fontFamily: AppFonts.serif,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                       color: AppColors.riskText(level),
@@ -433,23 +470,29 @@ class _SummaryBanner extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(headline, style: const TextStyle(fontSize: 15, height: 1.45)),
-            if (top != null) ...[
-              const SizedBox(height: 10),
-              FilledButton.tonal(
-                onPressed: () => onOpenTop(top),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                          'What to do about ${hazardMeta(top['hazard'] as String).short.toLowerCase()}'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (top != null)
+                  FilledButton(
+                    onPressed: () => onOpenTop(top),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                              'What to do about ${hazardMeta(top['hazard'] as String).short.toLowerCase()}'),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward, size: 18),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward, size: 18),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ?saveButton,
+              ],
+            ),
             if (savedAt != null) ...[
               const SizedBox(height: 8),
               Text(

@@ -5,7 +5,11 @@ import '../../models/user_prefs.dart';
 import '../../providers/prefs_provider.dart';
 import '../../services/hazard_api.dart';
 import '../hazard_meta.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../theme.dart';
+import '../widgets/high_ground_card.dart';
+import '../widgets/listen_button.dart';
 import 'my_area_screen.dart';
 
 /// One hazard at one place: what to do first, then what it is based on.
@@ -114,6 +118,8 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
           _buildControls(),
           const SizedBox(height: 10),
           _buildAdvisory(level),
+          if (risk['hazard'] == 'flood' || risk['hazard'] == 'tsunami')
+            HighGroundCard(place: widget.place, hazard: risk['hazard'] as String),
           if (indicators.isNotEmpty) ...[
             const SizedBox(height: 24),
             _sectionTitle('What this is based on'),
@@ -141,19 +147,13 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
           ],
           if (events.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _sectionTitle('Recent events'),
+            _sectionTitle('Recent events, newest first'),
             Card(
               child: Column(
                 children: [
-                  for (final e in events)
-                    ListTile(
-                      title: Text(e['title'] as String? ?? ''),
-                      subtitle: Text([
-                        if (e['distance_km'] != null) '${(e['distance_km'] as num).round()} km away',
-                        if (e['occurred_at'] != null)
-                          DateTime.parse(e['occurred_at'] as String).toLocal().toString().substring(0, 16),
-                      ].join(' · ')),
-                    ),
+                  for (final e in ([...events]
+                    ..sort((a, b) => (b['occurred_at'] ?? '').toString().compareTo((a['occurred_at'] ?? '').toString()))))
+                    _eventRow(Map<String, dynamic>.from(e)),
                 ],
               ),
             ),
@@ -247,14 +247,30 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
-            border: Border(left: BorderSide(color: color, width: 4)),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(advisory['title'] as String? ?? '',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(advisory['title'] as String? ?? '',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 8),
+                  ListenButton(
+                    language: advisory['language'] as String? ?? 'en',
+                    text: [
+                      advisory['title'] ?? '',
+                      advisory['body'] ?? '',
+                      ...actions,
+                    ].join('. '),
+                  ),
+                ],
+              ),
               const SizedBox(height: 6),
               Text(advisory['body'] as String? ?? '', style: const TextStyle(height: 1.5)),
               for (final a in actions)
@@ -292,6 +308,46 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
         ),
       ),
     );
+  }
+
+  Widget _eventRow(Map<String, dynamic> e) {
+    final at = DateTime.tryParse(e['occurred_at']?.toString() ?? '')?.toLocal();
+    final recent = at != null && DateTime.now().difference(at).inHours < 24;
+    final mag = e['magnitude'] as num?;
+    final url = e['url'] as String?;
+    return ListTile(
+      onTap: url == null ? null : () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      leading: Container(
+        width: 48,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: recent ? AppColors.riskHigh.withValues(alpha: 0.14) : AppColors.bgSecondary,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          mag != null ? 'M${mag.toStringAsFixed(1)}' : '•',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: recent ? AppColors.riskText('HIGH') : AppColors.textPrimary,
+          ),
+        ),
+      ),
+      title: Text((e['detail'] ?? e['title'] ?? '') as String),
+      subtitle: Text([
+        if (at != null) _ago(at),
+        if (e['distance_km'] != null) '${(e['distance_km'] as num).round()} km away',
+        if (e['depth_km'] != null) '${(e['depth_km'] as num).round()} km deep',
+      ].join(' · ')),
+    );
+  }
+
+  static String _ago(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} h ago';
+    return '${d.inDays} day${d.inDays == 1 ? '' : 's'} ago';
   }
 
   static String _languageLabel(String code) =>

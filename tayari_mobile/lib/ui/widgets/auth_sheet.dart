@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/prefs_provider.dart';
 import '../../services/auth_service.dart';
 
 import '../../providers/auth_provider.dart';
@@ -84,8 +85,9 @@ class _AuthDialogState extends ConsumerState<_AuthDialog> {
           if (mounted) Navigator.of(context).pop();
           return;
         case _View.register:
-          final hasSession =
-              await auth.signUp(email, password, _nameController.text);
+          final prefs = ref.read(userPrefsProvider);
+          final hasSession = await auth.signUp(email, password, _nameController.text,
+              role: prefs.role, language: prefs.language);
           if (!mounted) return;
           if (hasSession) {
             Navigator.of(context).pop();
@@ -163,16 +165,32 @@ class _AuthDialogState extends ConsumerState<_AuthDialog> {
         const Text(
           'Tayari account',
           style: TextStyle(
-            fontFamily: AppFonts.serif,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 2),
         const Text(
-          'Optional — sign in to sync your reports and preferences.',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          'Everything in Tayari works without an account. With one, your places, '
+          'preferences and conversations with the assistant follow you to any device.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12.5, height: 1.4),
         ),
+        if (isLogin) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: const Text(
+              'Made an account before 30 November 2026? Those accounts could not be moved to '
+              "Tayari's new sign-in, so please create a new one. It takes a few seconds.",
+              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
 
         // Sign In / Create Account tabs (hidden on the forgot-password view).

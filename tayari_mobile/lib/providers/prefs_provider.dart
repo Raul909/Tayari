@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_prefs.dart';
+import '../services/account_api.dart';
+import '../services/auth_service.dart';
+import 'auth_provider.dart';
 
 /// Holds the SharedPreferences instance. Overridden in main() once the async
 /// `SharedPreferences.getInstance()` has resolved, so the rest of the app can
@@ -14,9 +17,19 @@ final sharedPrefsProvider = Provider<SharedPreferences>(
 
 /// The owner's on-device preferences. Changing role/language/home basin here
 /// updates the UI immediately and persists to disk.
+///
+/// Signed in, role and language follow the account: signing in applies the
+/// account's choices here, and changing them here updates the account, so the
+/// phone and the website write advice for the same person.
 final userPrefsProvider =
     StateNotifierProvider<UserPrefsNotifier, UserPrefs>((ref) {
-  return UserPrefsNotifier(ref.watch(sharedPrefsProvider));
+  final notifier = UserPrefsNotifier(ref.watch(sharedPrefsProvider));
+  ref.listen<AsyncValue<TayariUser?>>(authUserProvider, (previous, next) {
+    final before = previous?.valueOrNull;
+    final user = next.valueOrNull;
+    if (user != null && before?.id != user.id) notifier.applyAccount(user);
+  });
+  return notifier;
 });
 
 class UserPrefsNotifier extends StateNotifier<UserPrefs> {
@@ -38,12 +51,27 @@ class UserPrefsNotifier extends StateNotifier<UserPrefs> {
     if (role == state.role) return;
     state = state.copyWith(role: role);
     await _prefs.setString(_kRole, role);
+    _pushToAccount(role: role);
   }
 
   Future<void> setLanguage(String language) async {
     if (language == state.language) return;
     state = state.copyWith(language: language);
     await _prefs.setString(_kLang, language);
+    _pushToAccount(language: language);
+  }
+
+  /// Take the signed-in account's role and language.
+  Future<void> applyAccount(TayariUser user) async {
+    state = state.copyWith(role: user.preferredRole, language: user.preferredLanguage);
+    await _prefs.setString(_kRole, user.preferredRole);
+    await _prefs.setString(_kLang, user.preferredLanguage);
+  }
+
+  void _pushToAccount({String? role, String? language}) {
+    if (AuthService().currentUser == null) return;
+    // Best effort: offline, the phone keeps the choice and the next change syncs.
+    AccountApi().updateProfile(role: role, language: language).ignore();
   }
 
   Future<void> setHomeBasin(String? basinId) async {
