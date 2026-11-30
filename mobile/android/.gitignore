@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Firebase config: kept out of the public repo; the release workflow writes it
+# from a repository secret.
+app/google-services.json

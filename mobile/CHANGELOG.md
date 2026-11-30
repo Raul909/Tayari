@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.14.0] - 2026-11-30
+### Changed
+- **Updates now install over the previous version.** Releases are signed with
+  Tayari's permanent key. Earlier versions were each signed with a throwaway
+  key, so every update needed the old app removed first. Install this version
+  once (uninstall older Tayari apps first); from now on, new versions install
+  straight over it and keep your saved places.
+- Alerts use a new, restricted Firebase key.
+
 ## [1.13.0] - 2026-11-30
 ### Added
 - **Alerts when the risk rises.** Turn on "Notify me when risk rises" above
