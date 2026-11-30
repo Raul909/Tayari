@@ -14,7 +14,7 @@
  * Written in plain ES2017 so the same old browsers the app supports can run it.
  */
 
-var VERSION = 'v2';
+var VERSION = 'v3';
 var SHELL = 'tayari-shell-' + VERSION;
 var DATA = 'tayari-data-' + VERSION;
 var TILES = 'tayari-tiles-' + VERSION;
@@ -26,6 +26,9 @@ var PAGE_WAIT_MS = 4000;
 
 var PRIVATE_API = /^\/api\/(auth|user|assistant|alerts\/history|chat)(\/|$)/;
 var TILE_HOSTS = ['tiles.openfreemap.org'];
+// The API's own address, called directly by the Firebase-hosted copy (which
+// has no same-origin /api); its reads are kept the same way.
+var API_HOSTS = ['tayari-api.187.127.117.167.sslip.io'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -230,6 +233,12 @@ self.addEventListener('fetch', function (event) {
     }
     if (url.pathname === '/sw.js' || url.pathname.indexOf('/lite') === 0) return;
     event.respondWith(other(event, request));
+    return;
+  }
+
+  if (API_HOSTS.indexOf(url.hostname) !== -1 && url.pathname.indexOf('/api/') === 0) {
+    if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return;
+    event.respondWith(apiData(event, request));
     return;
   }
 
