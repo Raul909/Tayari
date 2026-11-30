@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 
 import '../models/report.dart';
 import 'edge_fallback.dart';
-import 'groq_service.dart';
 
 /// Maps the app's human-readable report status to the backend enum value
 /// (backend ReportStatus: water_rising | road_flooded | evacuating | all_clear).
@@ -149,8 +148,10 @@ class ApiClient {
       );
       return response.data;
     } catch (e) {
-      // Backend unreachable — try direct Groq API as fallback
-      return _getAdvisoryViaGroq(basinId, role, language);
+      // Backend unreachable: no advisory rather than one invented on the
+      // phone. (A fallback here used to ask Groq directly with made-up inputs,
+      // which produced confident advice about a risk nobody had measured.)
+      return null;
     }
   }
 
@@ -287,28 +288,5 @@ class ApiClient {
     } catch (_) {
       return false;
     }
-  }
-
-  /// Direct Groq API fallback for advisory generation.
-  Future<Map<String, dynamic>?> _getAdvisoryViaGroq(
-      String basinId, String role, String language) async {
-    if (!GroqService.isAvailable) return null;
-
-    final groq = GroqService();
-    final advisory = await groq.generateAdvisory(
-      basinName: basinId,
-      riverName: basinId,
-      country: 'East Africa',
-      riskLevel: 'MODERATE',
-      probability: 0.5,
-      populationAtRisk: 5000,
-      role: role,
-      language: language,
-    );
-
-    if (advisory != null) {
-      return {'advisory': advisory};
-    }
-    return null;
   }
 }

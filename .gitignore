@@ -27,7 +27,7 @@ frontend/out-firebase/
 .firebase/
 
 # ── Flutter (mobile) ─────────────────────────────────────────────────────────
-# mobile/.gitignore covers the build output; nothing extra here.
+# mobile/.gitignore covers the build output.
 
 # ── Tools and editors ────────────────────────────────────────────────────────
 .claude/

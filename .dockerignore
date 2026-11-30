@@ -7,7 +7,7 @@
 backend/uploads
 backend/tayari.db
 frontend
-tayari_mobile
+mobile
 pinger
 docs
 .wrangler
