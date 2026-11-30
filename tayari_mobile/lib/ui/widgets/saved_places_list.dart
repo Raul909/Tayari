@@ -8,6 +8,7 @@ import '../../providers/places_provider.dart';
 import '../../providers/prefs_provider.dart';
 import '../../services/account_api.dart';
 import '../../services/hazard_api.dart';
+import '../../services/push_service.dart';
 import '../theme.dart';
 
 const _rank = {'LOW': 0, 'MODERATE': 1, 'HIGH': 2, 'EXTREME': 3};
@@ -49,11 +50,31 @@ class SavedPlacesList extends ConsumerStatefulWidget {
 class _SavedPlacesListState extends ConsumerState<SavedPlacesList> {
   Map<String, Map<String, dynamic>> _status = {};
   String _loadedFor = '';
+  bool _busy = false;
+
+  Future<void> _toggleNotify(List<SavedPlace> places) async {
+    final prefs = ref.read(sharedPrefsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    String message;
+    if (PushService.wanted(prefs)) {
+      await PushService.disable(prefs);
+      message = 'Notifications off. You will no longer be alerted about your places.';
+    } else {
+      final problem = await PushService.enable(prefs, [for (final p in places) p.place]);
+      message = problem ?? 'Notifications on. You will be alerted when the risk rises at your places.';
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _loadStatus(List<SavedPlace> places) async {
     final key = places.map((p) => p.key).join('|');
     if (key == _loadedFor || places.isEmpty) return;
     _loadedFor = key;
+    // The server's list for alerts follows the phone's.
+    PushService.sync(ref.read(sharedPrefsProvider), [for (final p in places) p.place]);
     try {
       final rows = await AccountApi().statuses([for (final p in places) p.place]);
       if (!mounted) return;
@@ -87,9 +108,28 @@ class _SavedPlacesListState extends ConsumerState<SavedPlacesList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Your places',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
-          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Your places',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+              ),
+              if (PushService.available)
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _toggleNotify(places),
+                  icon: Icon(
+                    PushService.wanted(ref.read(sharedPrefsProvider))
+                        ? Icons.notifications_active
+                        : Icons.notifications_none,
+                    size: 18,
+                  ),
+                  label: Text(PushService.wanted(ref.read(sharedPrefsProvider))
+                      ? 'Notifications on'
+                      : 'Notify me when risk rises'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
           DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surface,

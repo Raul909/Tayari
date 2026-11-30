@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "575035018098",
+    "project_id": "tayari-3dcce",
+    "storage_bucket": "tayari-3dcce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575035018098:android:5d41a096afbc69bf09ebeb",
+        "android_client_info": {
+          "package_name": "in.launchpixel.tayari"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcU2CicsmXnPkUesRg5X5dWwx8BMg8ODc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

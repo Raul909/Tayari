@@ -9,6 +9,7 @@ import '../../services/hazard_api.dart';
 import '../hazard_meta.dart';
 import '../theme.dart';
 import '../../providers/places_provider.dart';
+import '../../services/push_service.dart';
 import '../widgets/account_action.dart';
 import '../widgets/assistant_card.dart';
 import '../widgets/saved_places_list.dart';
@@ -198,6 +199,13 @@ class _MyAreaScreenState extends ConsumerState<MyAreaScreen> {
     final hazards = List<Map<String, dynamic>>.from(
       (profile?['hazards'] as List? ?? const []).map((h) => Map<String, dynamic>.from(h as Map)),
     );
+
+    // A notification asked to open a place.
+    ref.listen<Place?>(openPlaceRequestProvider, (_, place) {
+      if (place == null) return;
+      ref.read(openPlaceRequestProvider.notifier).state = null;
+      _pick(place);
+    });
 
     return Scaffold(
       appBar: AppBar(
