@@ -44,6 +44,10 @@ This happens again and again. The data exists, but it is stuck in technical dash
 - **Only the hazards that matter there.** A landlocked town gets no tsunami card. What remains is what you actually need to watch.
 - **Advice you can follow.** Open any hazard for three or four clear steps, written for your role and in your language.
 - **Ask about your place.** Type a question such as *"Is it safe to travel there this week?"* and get an answer based on the latest data.
+- **Listen to the advice.** Tap *Listen* and your phone or computer reads it aloud, for anyone who finds reading hard. It uses your device's own voices, so it works offline.
+- **Which way to higher ground.** For floods and tsunami, Tayari shows the nearest clearly higher spot, how far and in which direction, with walking directions.
+- **Alerts when the risk rises.** Each saved place shows its current level and is marked when it rises. On the web you can turn on notifications, no account needed.
+- **Recent events at a glance.** Nearby earthquakes and eruptions with their strength and how long ago they happened, and a map of this week's events worldwide.
 - **Remembers you, if you want.** A free account keeps your saved places and your situation across phone and computer. Everything else works without one.
 - **Built for weak networks.** Opens offline, and the text-only version uses a few kilobytes per page.
 - **Text-message alerts.** Send a plain-language warning about any hazard and place by SMS.
@@ -63,7 +67,7 @@ This happens again and again. The data exists, but it is stuck in technical dash
 1. **Pick a place.** Search for a town or tap *Use my location*.
 2. **Read the top box.** It shows the overall level and the one thing to do now.
 3. **Tap a hazard** for step-by-step advice. Choose who it is for and the language.
-4. **Save the place** to check it in one tap next time, or **ask a question** at the bottom.
+4. **Save the place** to check it in one tap next time and see when its risk rises, or **ask a question** at the bottom.
 
 <div align="center">
 
@@ -111,36 +115,13 @@ Data comes from trusted public sources: the US Geological Survey, the Smithsonia
 
 **Is this an official warning service?** No. Tayari helps you understand risk and prepare. Always follow instructions from your local authorities and emergency services.
 
-**Something looks wrong.** Use the *Feedback* button in the app, or [open an issue](https://github.com/Raul909/Tayari/issues).
+**How do alerts work without an account?** Save a place, then choose *Notify me when risk rises*. Your browser delivers the alert. On iPhone, add Tayari to your home screen first.
 
-## Run it yourself
-
-Tayari has three parts: a Python backend, a Next.js web app and a Flutter Android app.
-
-```bash
-# Backend
-cd backend
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env          # all keys are optional; see the comments inside
-uvicorn app.main:app --reload --port 8000
-
-# Web app (second terminal)
-cd frontend && npm install && npm run dev      # http://localhost:3000
-
-# Android app
-cd tayari_mobile && flutter pub get && flutter run
-```
-
-It runs without any keys. A free [Groq](https://console.groq.com) key adds written advice in every language and the question feature; [Twilio](https://www.twilio.com) details turn on real text messages.
+**Something looks wrong.** Use *Feedback* in the app and choose *Report a problem*, or [open an issue](https://github.com/Raul909/Tayari/issues).
 
 ## Coming next
 
-- Alerts by SMS shortcode and USSD for basic phones
-- Voice advisories by phone call, for people who cannot read
-- Notifications when the risk changes for a saved place
-- Directions to the nearest safe high ground
-- Satellite checks of flood reports and active fires
+- Alerts by SMS shortcode and USSD, for basic phones
 
 Ideas are welcome: [open an issue](https://github.com/Raul909/Tayari/issues).
 
