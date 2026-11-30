@@ -66,54 +66,86 @@ async def _places_for(session, sub: PushSubscriptionORM) -> list[dict]:
         return []
 
 
+def _payload(place: dict, status: dict, level: str) -> dict:
+    name = place.get("name") or "A saved place"
+    pid = place_id(place["latitude"], place["longitude"])
+    query = {
+        "lat": place["latitude"], "lon": place["longitude"], "name": name,
+        **({"country": place["country"]} if place.get("country") else {}),
+        **({"country_code": place["country_code"]} if place.get("country_code") else {}),
+    }
+    return {
+        "title": f"{name}: risk now {LEVEL_WORDS.get(level, level.lower())}",
+        "body": status.get("headline") or f"{status.get('top_label') or 'A hazard'} has risen.",
+        "url": "/?" + urlencode(query),
+        "data": {k: str(v) for k, v in query.items()},
+        "tag": f"tayari-{pid}",
+    }
+
+
+async def _check_one(session, row, deliver) -> tuple[int, bool]:
+    """
+    Compare one subscriber's places with the levels last seen and alert on a
+    rise to moderate or above. Returns (alerts sent, device gone).
+    """
+    places = await _places_for(session, row)
+    try:
+        seen = json.loads(row.levels or "{}")
+    except ValueError:
+        seen = {}
+    sent, changed = 0, False
+    for place in places:
+        status = await status_for(place, assess_missing=False)
+        if not status:
+            continue
+        pid = place_id(place["latitude"], place["longitude"])
+        level = status["level"]
+        before = seen.get(pid)
+        seen[pid] = level
+        changed = changed or before != level
+        rose = before is not None and LEVEL_RANK.get(level, 0) > LEVEL_RANK.get(before, 0)
+        if not rose or LEVEL_RANK.get(level, 0) < LEVEL_RANK["MODERATE"]:
+            continue
+        code = await deliver(row, _payload(place, status, level))
+        if code in (404, 410):
+            return sent, True
+        if 200 <= code < 300:
+            sent += 1
+        else:
+            row.failures = (row.failures or 0) + 1
+    if changed:
+        row.levels = json.dumps(seen)
+    return sent, False
+
+
 async def check_all() -> int:
-    """Check every subscription; return the number of notifications sent."""
-    if not enabled():
-        return 0
+    """Check every browser and phone subscription; return the alerts sent."""
+    from app.models.db_models import FcmTokenORM
+    from app.services import fcm
+
     sent = 0
     async with SessionLocal() as session:
-        subs = (await session.scalars(select(PushSubscriptionORM))).all()
-        for sub in subs:
-            places = await _places_for(session, sub)
-            try:
-                seen = json.loads(sub.levels or "{}")
-            except ValueError:
-                seen = {}
-            changed = False
-            for place in places:
-                status = await status_for(place, assess_missing=False)
-                if not status:
-                    continue
-                pid = place_id(place["latitude"], place["longitude"])
-                level = status["level"]
-                before = seen.get(pid)
-                seen[pid] = level
-                changed = changed or before != level
-                rose = before is not None and LEVEL_RANK.get(level, 0) > LEVEL_RANK.get(before, 0)
-                if not rose or LEVEL_RANK.get(level, 0) < LEVEL_RANK["MODERATE"]:
-                    continue
-                name = place.get("name") or "A saved place"
-                payload = {
-                    "title": f"{name}: risk now {LEVEL_WORDS.get(level, level.lower())}",
-                    "body": status.get("headline") or f"{status.get('top_label') or 'A hazard'} has risen.",
-                    "url": "/?" + urlencode({
-                        "lat": place["latitude"], "lon": place["longitude"], "name": name,
-                        **({"country": place["country"]} if place.get("country") else {}),
-                        **({"country_code": place["country_code"]} if place.get("country_code") else {}),
-                    }),
-                    "tag": f"tayari-{pid}",
-                }
-                code = await asyncio.to_thread(_send_sync, sub, payload)
-                if code in (404, 410):
-                    await session.execute(delete(PushSubscriptionORM).where(PushSubscriptionORM.endpoint == sub.endpoint))
-                    changed = False
-                    break
-                if 200 <= code < 300:
-                    sent += 1
-                else:
-                    sub.failures = (sub.failures or 0) + 1
-            if changed:
-                sub.levels = json.dumps(seen)
+        if enabled():
+            async def web(row, payload):
+                return await asyncio.to_thread(_send_sync, row, payload)
+
+            for row in (await session.scalars(select(PushSubscriptionORM))).all():
+                n, gone = await _check_one(session, row, web)
+                sent += n
+                if gone:
+                    await session.execute(delete(PushSubscriptionORM).where(PushSubscriptionORM.endpoint == row.endpoint))
+
+        if fcm.enabled():
+            async def android(row, payload):
+                return await asyncio.to_thread(
+                    fcm.send, row.token, payload["title"], payload["body"], payload["data"], payload["tag"]
+                )
+
+            for row in (await session.scalars(select(FcmTokenORM))).all():
+                n, gone = await _check_one(session, row, android)
+                sent += n
+                if gone:
+                    await session.execute(delete(FcmTokenORM).where(FcmTokenORM.token == row.token))
         await session.commit()
     if sent:
         logger.info(f"Push: sent {sent} risk-rise notifications")
@@ -121,14 +153,15 @@ async def check_all() -> int:
 
 
 async def guest_places() -> list[dict]:
-    """Places guests asked to be notified about, so maintenance keeps them fresh."""
+    """Places guests asked to be alerted about (web and Android), kept fresh by maintenance."""
+    from app.models.db_models import FcmTokenORM
+
     out: list[dict] = []
     async with SessionLocal() as session:
-        for raw in (await session.scalars(
-            select(PushSubscriptionORM.places).where(PushSubscriptionORM.user_id.is_(None))
-        )).all():
-            try:
-                out.extend(json.loads(raw or "[]")[:25])
-            except ValueError:
-                continue
+        for model in (PushSubscriptionORM, FcmTokenORM):
+            for raw in (await session.scalars(select(model.places).where(model.user_id.is_(None)))).all():
+                try:
+                    out.extend(json.loads(raw or "[]")[:25])
+                except ValueError:
+                    continue
     return out

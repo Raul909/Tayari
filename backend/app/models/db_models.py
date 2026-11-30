@@ -312,3 +312,20 @@ class PushSubscriptionORM(Base):
     levels: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     failures: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class FcmTokenORM(Base):
+    """
+    One Android phone that asked for risk-rise alerts (Firebase Cloud
+    Messaging). Same shape as PushSubscriptionORM: guests list their places,
+    signed-in phones use the account's saved places.
+    """
+
+    __tablename__ = "fcm_tokens"
+
+    token: Mapped[str] = mapped_column(String(400), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    places: Mapped[str] = mapped_column(Text, default="[]")
+    levels: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    failures: Mapped[int] = mapped_column(Integer, default=0)

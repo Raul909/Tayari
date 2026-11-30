@@ -34,3 +34,5 @@ slowapi==0.1.9
 
 # Web push notifications (risk rises at saved places)
 pywebpush>=2.0.0
+# Android push via Firebase Cloud Messaging (service-account auth)
+google-auth>=2.30.0

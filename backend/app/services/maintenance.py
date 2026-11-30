@@ -53,9 +53,8 @@ async def _refresh_followed_places() -> int:
     # Places guests asked to be notified about need fresh levels too.
     from app.services import push
 
-    if push.enabled():
-        for p in (await push.guest_places())[:PLACES_PER_ROUND]:
-            rows.append((p["latitude"], p["longitude"], p.get("name"), p.get("country"), p.get("country_code")))
+    for p in (await push.guest_places())[:PLACES_PER_ROUND]:
+        rows.append((p["latitude"], p["longitude"], p.get("name"), p.get("country"), p.get("country_code")))
     rows = list(dict.fromkeys(rows))
 
     gate = asyncio.Semaphore(2)

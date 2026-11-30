@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     vapid_private_key: Optional[str] = None
     vapid_subject: str = "https://tayari.pages.dev"
 
+    # Android risk-rise alerts (Firebase Cloud Messaging, HTTP v1). The
+    # service-account key from Firebase console > Project settings > Service
+    # accounts, as the JSON text or base64 of it. Phones can subscribe before
+    # it is set; sending starts once it is.
+    fcm_service_account: Optional[str] = None
+
     @property
     def smtp_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.smtp_from)

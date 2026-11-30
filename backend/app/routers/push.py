@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_session
 from app.limiter import limiter
-from app.models.db_models import PushSubscriptionORM, UserProfileORM
+from app.models.db_models import FcmTokenORM, PushSubscriptionORM, UserProfileORM
 from app.services import push
 from app.services.auth import get_optional_user
 from app.services.place_status import place_id, statuses
@@ -107,4 +107,54 @@ async def subscribe(
 @router.post("/push/unsubscribe", status_code=status.HTTP_204_NO_CONTENT)
 async def unsubscribe(body: UnsubscribeRequest, session: AsyncSession = Depends(get_session)):
     await session.execute(delete(PushSubscriptionORM).where(PushSubscriptionORM.endpoint == body.endpoint))
+    await session.commit()
+
+
+# ─── Android (Firebase Cloud Messaging) ──────────────────────────────────────
+
+
+class FcmSubscribeRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=400)
+    places: list[PlaceIn] = Field(default_factory=list, max_length=25)
+
+
+class FcmUnsubscribeRequest(BaseModel):
+    token: str = Field(max_length=400)
+
+
+@router.post("/push/fcm/subscribe", status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+async def fcm_subscribe(
+    request: Request,
+    body: FcmSubscribeRequest,
+    session: AsyncSession = Depends(get_session),
+    user: Optional[UserProfileORM] = Depends(get_optional_user),
+):
+    """
+    Register (or update) an Android phone for risk-rise alerts. Accepted even
+    before the server's Firebase key is set, so phones that opt in early start
+    receiving alerts as soon as it is.
+    """
+    from app.services import fcm
+
+    row = await session.get(FcmTokenORM, body.token)
+    places = [p.model_dump() for p in body.places]
+    if row is None:
+        row = FcmTokenORM(token=body.token, levels="{}", failures=0)
+        session.add(row)
+    row.user_id = user.id if user else None
+    row.places = json.dumps(places)
+    try:
+        seen = json.loads(row.levels or "{}")
+    except ValueError:
+        seen = {}
+    keep = {place_id(p["latitude"], p["longitude"]) for p in places}
+    row.levels = json.dumps({k: v for k, v in seen.items() if user or k in keep})
+    await session.commit()
+    return {"subscribed": True, "sending": fcm.enabled()}
+
+
+@router.post("/push/fcm/unsubscribe", status_code=status.HTTP_204_NO_CONTENT)
+async def fcm_unsubscribe(body: FcmUnsubscribeRequest, session: AsyncSession = Depends(get_session)):
+    await session.execute(delete(FcmTokenORM).where(FcmTokenORM.token == body.token))
     await session.commit()

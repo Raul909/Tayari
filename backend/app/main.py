@@ -216,6 +216,9 @@ _cors_origins = [
     "http://127.0.0.1:3000",
     # Cloudflare Pages production domain
     "https://tayari.pages.dev",
+    # The second copy on Firebase Hosting, which calls the API directly.
+    "https://tayari-3dcce.web.app",
+    "https://tayari-3dcce.firebaseapp.com",
 ]
 
 app.add_middleware(
