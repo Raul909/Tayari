@@ -8,7 +8,8 @@
     "build:prod": "next build",
     "deploy": "npm run build:prod && npx wrangler pages deploy out --project-name tayari --branch main",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "deploy:firebase": "NEXT_PUBLIC_API_URL=https://tayari-api.187.127.117.167.sslip.io next build && rm -rf out-firebase && cp -R out out-firebase && rm -rf out && npx -y firebase-tools@latest deploy --only hosting --project tayari-3dcce"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
