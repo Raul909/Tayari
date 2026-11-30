@@ -1,33 +1,43 @@
 import 'package:flutter/material.dart';
 
-/// Tayari palette — calm, warm, paper-toned. Mirrors the web dashboard:
-/// one terracotta accent, muted (but unambiguous) risk colours, no glow.
+/// Tayari palette. Mirrors the web app's tokens (frontend globals.css): plain
+/// neutrals, one blue for things you can press, and the warning scale as the
+/// only other colour.
 class AppColors {
-  static const paper = Color(0xFFFAF9F6);
-  static const bgSecondary = Color(0xFFF3F1EA);
+  static const paper = Color(0xFFF4F4F2);
+  static const bgSecondary = Color(0xFFECECE9);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceSunken = Color(0xFFF6F4EE);
+  static const surfaceSunken = Color(0xFFF7F7F5);
 
-  static const textPrimary = Color(0xFF23211C);
-  static const textSecondary = Color(0xFF6B6558);
-  // Darkened from #938C7E, which was ~3.3:1 on white — below the 4.5:1
-  // needed to read small text outdoors on a dim phone screen.
-  static const textMuted = Color(0xFF736C5F);
+  static const textPrimary = Color(0xFF17191C);
+  static const textSecondary = Color(0xFF474B52);
+  // 5.6:1 on white: readable outdoors on a dim screen.
+  static const textMuted = Color(0xFF61666E);
 
-  static const accent = Color(0xFFB7562F);
+  static const accent = Color(0xFF1A56A6);
 
-  static const border = Color(0xFFE5E1D8);
-  static const borderStrong = Color(0xFFD8D3C7);
+  static const border = Color(0xFFDFE0E2);
+  static const borderStrong = Color(0xFFC3C6CB);
 
-  static const riskLow = Color(0xFF3F7D53);
-  static const riskModerate = Color(0xFFB0812C);
-  static const riskHigh = Color(0xFFC0432B);
-  static const riskExtreme = Color(0xFF83291A);
+  static const riskLow = Color(0xFF4F7A57);
+  static const riskModerate = Color(0xFFC99700);
+  static const riskHigh = Color(0xFFD4570F);
+  static const riskExtreme = Color(0xFFB0182A);
 
-  /// Risk colour for *text*. Amber on a pale tint is too light to read, so
-  /// moderate text uses a darker shade of the same hue.
-  static Color riskText(String? level) =>
-      (level ?? '').toUpperCase() == 'MODERATE' ? const Color(0xFF7F5C1D) : risk(level);
+  /// Risk colour for *text*: darker shades that stay readable on white and on
+  /// the pale tints.
+  static Color riskText(String? level) {
+    switch ((level ?? '').toUpperCase()) {
+      case 'EXTREME':
+        return const Color(0xFF9A1022);
+      case 'HIGH':
+        return const Color(0xFFA8400A);
+      case 'MODERATE':
+        return const Color(0xFF7A5C00);
+      default:
+        return const Color(0xFF3C6344);
+    }
+  }
 
   /// Map a backend risk level string to its colour.
   static Color risk(String? level) {
@@ -44,12 +54,9 @@ class AppColors {
   }
 }
 
-/// Font families. We use the platform's built-in serif and monospace faces
-/// (no bundled assets — keeps the APK small and quick to render on low-end
-/// devices) to echo the web dashboard: a serif brand/headline, monospaced
-/// figures.
+/// Font families: the platform's own sans-serif throughout (no bundled fonts,
+/// so the APK stays small), as on the web.
 class AppFonts {
-  static const serif = 'serif';
   static const mono = 'monospace';
 }
 
@@ -75,7 +82,6 @@ ThemeData buildTayariTheme() {
       centerTitle: false,
       titleTextStyle: TextStyle(
         color: AppColors.textPrimary,
-        fontFamily: AppFonts.serif,
         fontSize: 20,
         fontWeight: FontWeight.w600,
       ),
@@ -92,7 +98,7 @@ ThemeData buildTayariTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
@@ -100,15 +106,15 @@ ThemeData buildTayariTheme() {
       filled: true,
       fillColor: AppColors.surface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         borderSide: const BorderSide(color: AppColors.borderStrong),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         borderSide: const BorderSide(color: AppColors.borderStrong),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
       labelStyle: const TextStyle(color: AppColors.textSecondary),

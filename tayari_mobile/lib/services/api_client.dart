@@ -213,19 +213,30 @@ class ApiClient {
   /// the backend (e.g. an out-of-range rating) is a real rejection and is
   /// surfaced to the caller.
   Future<void> submitFeedback({
-    required int rating,
-    String? subject,
+    String kind = 'feedback',
+    int? rating,
     String? comment,
+    String? contact,
+    Map<String, String>? context,
+    String? token,
   }) async {
-    final body = {'rating': rating, 'subject': subject, 'comment': comment};
+    final body = {
+      'kind': kind,
+      'rating': rating,
+      'subject': kind == 'bug' ? 'Bug' : 'Feedback',
+      'comment': comment,
+      'contact': (contact == null || contact.isEmpty) ? null : contact,
+      'context': context,
+    };
+    final options = Options(headers: token == null ? null : {'Authorization': 'Bearer $token'});
 
-    if (await _deliverViaFormSubmit(rating, subject, comment)) {
-      _dio.post('/feedback', data: {...body, 'email_sent': true}).ignore();
+    if (await _deliverViaFormSubmit(kind, rating, comment, contact, context)) {
+      _dio.post('/feedback', data: {...body, 'email_sent': true}, options: options).ignore();
       return;
     }
 
     try {
-      await _dio.post('/feedback', data: {...body, 'email_sent': false});
+      await _dio.post('/feedback', data: {...body, 'email_sent': false}, options: options);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status != null && status >= 400 && status < 500) {
@@ -233,21 +244,22 @@ class ApiClient {
         final detail = data is Map ? data['detail']?.toString() : null;
         throw Exception(detail ?? 'Feedback rejected: $status');
       }
-      throw Exception('Could not deliver feedback. Please try again later.');
+      throw Exception('Could not send it. Check your connection and try again.');
     }
   }
 
   /// Post feedback straight to FormSubmit.co. True only when FormSubmit
   /// confirms delivery; never throws.
-  Future<bool> _deliverViaFormSubmit(int rating, String? subject, String? comment) async {
-    final ratingText = _ratingLabels[rating] ?? '$rating';
-    final subjectText = (subject == null || subject.isEmpty) ? 'General' : subject;
-    final commentText =
-        (comment == null || comment.isEmpty) ? 'No comment provided.' : comment;
-    final message = 'New Feedback Received!\n\n'
-        'Opinion Rating: $ratingText\n'
-        'Subject: $subjectText\n\n'
-        'Comment:\n$commentText';
+  Future<bool> _deliverViaFormSubmit(String kind, int? rating, String? comment,
+      String? contact, Map<String, String>? context) async {
+    final ratingText = rating == null ? 'Not rated' : (_ratingLabels[rating] ?? '$rating');
+    final subjectText = kind == 'bug' ? 'Problem report' : 'Feedback';
+    final commentText = (comment == null || comment.isEmpty) ? 'No comment provided.' : comment;
+    final details = (context ?? const {}).entries.map((e) => '${e.key}: ${e.value}').join('\n');
+    final message = '$subjectText from the Tayari app\n\n'
+        'Rating: $ratingText\n'
+        'Reply to: ${(contact == null || contact.isEmpty) ? 'not given' : contact}\n\n'
+        '$commentText${details.isEmpty ? '' : '\n\nDetails\n$details'}';
 
     try {
       // A fresh Dio so the app's `/api` baseUrl isn't prepended to the
@@ -258,7 +270,8 @@ class ApiClient {
           'rating': ratingText,
           'subject': subjectText,
           'message': message,
-          '_subject': 'Tayari Feedback - $subjectText ($ratingText)',
+          '_subject': 'Tayari $subjectText ($ratingText)',
+          if (contact != null && contact.isNotEmpty) '_replyto': contact,
         },
         options: Options(headers: {
           // Without a referring origin FormSubmit refuses the POST.

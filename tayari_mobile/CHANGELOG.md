@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.12.0] - 2026-11-30
+### Added
+- **Your places.** Save any place with one tap and see its current level at
+  the top of My area. A place whose risk has gone up since you last opened it
+  is marked "risen". No account needed; with one, your places follow you to
+  the website and other phones.
+- **Ask about this place.** Ask questions such as "is it safe to travel there
+  this week?" and get an answer from the latest data. Signed in, Tayari
+  remembers what you told it, so later answers fit your situation.
+- **Listen.** Advice can be read aloud by your phone, in any language your
+  phone has a voice for.
+- **Nearest higher ground.** Flood and tsunami screens show the nearest
+  clearly higher spot, how far and which way, with walking directions.
+
+### Changed
+- **Clearer recent events**: magnitude, how long ago, distance and depth,
+  newest first; tap one for its official page.
+- **Feedback has two modes**: share feedback with a rating, or report a
+  problem (the app version and phone model are attached so it can be fixed).
+  You can leave an email for a reply.
+- Your role and language follow your account, so advice is written for you
+  on every device.
+- A new app icon, and a plainer look that matches the website.
+
 ## [1.11.0] - 2026-11-29
 ### Changed
 - **Sign-in works again.** Accounts now live on Tayari's own server instead of

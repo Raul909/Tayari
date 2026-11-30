@@ -120,12 +120,15 @@ class AuthService {
 
   /// Creates an account and signs it in. Returns true: there is no email
   /// confirmation step, so a session always exists afterwards.
-  Future<bool> signUp(String email, String password, String? displayName) async {
+  Future<bool> signUp(String email, String password, String? displayName,
+      {String? role, String? language}) async {
     final name = displayName?.trim();
     final data = await _post('/auth/register', {
       'email': email.trim(),
       'password': password,
       if (name != null && name.isNotEmpty) 'display_name': name,
+      'preferred_role': ?role,
+      'preferred_language': ?language,
     });
     await _adopt(data);
     return true;
