@@ -7,7 +7,10 @@ export default {
   // Worker's logs whether the API and its database answered, so an outage
   // shows up in Cloudflare's dashboard with a time attached.
   async scheduled(event, env, ctx) {
-    const paths = ["/health", "/health/db"];
+    // /health/ai makes at most one tiny model request (the API reuses the result
+    // for five minutes), and catches the failure that is otherwise silent: a
+    // rejected key or retired model, where advisories quietly fall back to text.
+    const paths = ["/health", "/health/db", "/health/ai"];
     const results = await Promise.allSettled(
       paths.map((path) => fetch(API_BASE + path, { signal: AbortSignal.timeout(20000) }))
     );
@@ -76,11 +79,11 @@ export default {
         return { status: 0, error: error.message || String(error) };
       }
     }
-    const [api, db] = await Promise.all([hit("/health"), hit("/health/db")]);
+    const [api, db, ai] = await Promise.all([hit("/health"), hit("/health/db"), hit("/health/ai")]);
     return new Response(
-      JSON.stringify({ pinger: "tayari-pinger", api, database: db, checked_at: new Date().toISOString() }),
+      JSON.stringify({ pinger: "tayari-pinger", api, database: db, ai, checked_at: new Date().toISOString() }),
       {
-        status: api.status === 200 && db.status === 200 ? 200 : 502,
+        status: api.status === 200 && db.status === 200 && ai.status === 200 ? 200 : 502,
         headers: { "Content-Type": "application/json" },
       }
     );
