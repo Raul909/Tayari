@@ -18,7 +18,7 @@ Any place on Earth. Plain words. 22 languages, each one tested. Free.
 
 </div>
 
-*Tayari* means *ready* in Swahili.
+*Tayari* means *preparation* in Hindi.
 
 ## Why it exists
 
