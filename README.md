@@ -76,20 +76,20 @@ The best time to prepare is when nothing is happening. Open each hazard for your
 
 ## Made for your work
 
-Tell Tayari what you do and the advice changes to fit. These are examples of the written-in steps, which appear even when the AI is offline:
+Tell Tayari what you do and the advice changes to fit. These examples are from the written-in steps, which appear even when the AI is offline:
 
 | You are | What Tayari tells you |
 |---|---|
-| **Farmer** | Flood: *Harvest what is ready now, even if slightly early. A partial harvest beats a flooded field.* |
+| **Farmer** | Flood: *Harvest what is ready now, even if slightly early — a partial harvest beats a flooded field.* |
 | **Herder / pastoralist** | Drought: *Plan migration routes early while water points on the way still hold.* |
 | **Fisher / boat operator** | Tsunami: *If you are already at sea in water deeper than 100 metres, stay out there; if you are ashore, leave the boat and go to high ground on foot.* |
 | **Outdoor / construction worker** | Extreme heat: *Move heavy work to early morning, drink water every 15 to 20 minutes in the shade, and stop at once if you feel dizzy or confused.* |
-| **Driver / transport** | Flood: *Turn back at any flooded road or bridge. 60 cm of moving water can float a car or minibus.* |
+| **Driver / transport** | Flood: *Turn back at any flooded road or bridge — 60 cm of moving water can float a car or minibus.* |
 | **Shopkeeper / trader** | Flood: *Raise stock off the floor or move it out of the flood zone today, and take cash and records with you.* |
 | **Health worker** | Flood: *Stock oral rehydration salts for diarrhoea and waterborne disease, and check the clinic's own water supply.* |
 | **Teacher** | Flood: *Decide now whether the school opens tomorrow, and tell parents before nightfall.* |
 | **Parent / carer** | Earthquake: *Agree who reaches each child or older relative when shaking starts, and teach children to drop, cover and hold on.* |
-| **Visitor / traveller** | Tsunami: *Find the tsunami evacuation route from your hotel or beach today. If the ground shakes or the sea pulls back, go uphill at once.* |
+| **Visitor / traveller** | Tsunami: *Find the tsunami evacuation route from your hotel or beach today — if the ground shakes or the sea pulls back, go uphill at once.* |
 | **Local official** | Flood: *Pre-position boats and fuel, and warn clinics and schools in the flood zone today.* |
 
 Also: student, community leader and general public.
@@ -106,11 +106,13 @@ Tayari writes advice in 22 languages and offers the ones spoken where you are lo
 | West and Central Asia | Türkçe (Turkish), فارسی (Persian), پښتو (Pashto) |
 | The Americas, Africa and Europe | Español (Spanish), Português (Portuguese), Français (French), Kreyòl ayisyen (Haitian Creole), English |
 
-**Every language is tested before it is offered.** Real advisories, a flood and an earthquake full of numbers, day counts and *do not* instructions, are translated, translated back into English by a different AI, and checked for whether a reader would still do the right thing. A language that changed a number, turned a *do not* into a *do*, or lost a step is not offered. The full results, with every translation, are in [docs/language-accuracy.md](docs/language-accuracy.md).
+**Every language is tested before it is offered.** Real advisories, a flood and an earthquake full of numbers, day counts and *do not* instructions, are translated, translated back into English by a different AI, and checked for whether a reader would still do the right thing. A language that changed a number, turned a *do not* into a *do*, or lost a step is not offered. The results are in [docs/language-accuracy.md](docs/language-accuracy.md), and every test translation is in [docs/language-accuracy/translations.md](docs/language-accuracy/translations.md).
 
-Somali, Indonesian, Pashto, Nepali, Thai and Haitian Creole passed only with the strongest model, so only that model writes them. When it is busy you get the advice in a language you also read (French for Haitian Creole, Persian for Pashto, Hindi for Nepali, the hand-written Somali advice on the Somali rivers, otherwise English), with a note saying so.
+**Every advisory is also checked as it is written.** A translation in the wrong script, one that loses a number, or one with English left in it is sent back for a second, stricter try. One that is still unusable is never shown: you get the advice in another language you read, or in English, with a note saying so.
 
-**Removed in this version:** Afar, Amharic, Oromo, Daasanach, Dinka, Luhya, Turkana, Hausa, Malagasy, Burmese and Chichewa. The AI could not write them safely. Read back into English, one Amharic test told readers to "throw the electric switch on the line to a high place", and a Hausa one turned "do not walk or drive through flowing water" into "do not walk or swim". Anyone who chose one of these now gets Swahili, Arabic, French or English instead, and the places in Ethiopia get English for now. A plain warning in a second language is safer than a wrong one in your own. They will come back when one passes.
+Tayari translates with two AI models, a strong one and a backup for when it is busy. Somali, Indonesian, Pashto, Nepali, Thai and Haitian Creole passed only with the strong one, so only it writes them; while it is busy you get the advice in a language you also read (French for Haitian Creole, Persian for Pashto, Hindi for Nepali, the hand-written Somali advice on the Somali rivers, otherwise English). If both models are busy, no untested model stands in: every language gets the English advice, or the hand-written Somali or Swahili advice on the Somali and Kenyan rivers, again with a note.
+
+**Removed in December 2026 (Android app 1.15.0):** Afar, Amharic, Oromo, Daasanach, Dinka, Luhya, Turkana, Hausa, Malagasy, Burmese and Chichewa. The AI could not write them safely. Read back into English, one Amharic test told readers to "throw the electric switch on the line to a high place", and a Hausa one turned "do not walk or drive through flowing water" into "do not walk or swim". Anyone who chose one of these now gets Swahili, Arabic, French or English instead, and places in Ethiopia get English for now. A plain warning in a second language is safer than a wrong one in your own. They will come back when one passes.
 
 ## What only Tayari does
 
@@ -167,12 +169,13 @@ Data comes from trusted public sources: the US Geological Survey, the Smithsonia
 | Phoenix, Arizona | Wildfire weather and drought; heat stays low because summer heat is normal there |
 | Chennai, India | A tsunami card on a quiet coast, because the danger is 1,500 km away, as in 2004 |
 | Beledweyne, Somalia | One of the eight tested flood rivers |
+| Port-au-Prince, Haiti | Advice in Haitian Creole or French, as well as English |
 
 ## Questions
 
 **Is it free?** Yes, completely, with no ads.
 
-**Do I need an account?** No. An account only adds saved places and an assistant that remembers your situation across devices.
+**Do I need an account?** No. Saved places, your work and your language all stay on your device without one. An account only keeps them in step between your phone and computer, and lets the assistant remember your situation.
 
 **Does it work on iPhone?** Yes, through the web app. Add it to your home screen from Safari.
 
@@ -180,23 +183,27 @@ Data comes from trusted public sources: the US Geological Survey, the Smithsonia
 
 **How do alerts work without an account?** Save a place, then choose *Notify me when risk rises*. Your browser delivers the alert. On iPhone, add Tayari to your home screen first.
 
-**Which language will I get?** The one your phone or browser is set to, when Tayari writes it and it is spoken where you are looking. Otherwise English. You can switch on any advice card.
+**Which language will I get?** The one you chose last, if the place you are looking at offers it. Otherwise the one your phone or browser is set to, when Tayari writes it and it is spoken there, and otherwise English. You can switch on any advice card.
 
-**Can I trust the translation?** Every language was tested before it was offered, and the ones that failed were removed (see [Languages](#languages)). The English advice is always one tap away, and if a translation cannot be done safely at that moment, Tayari says so and shows a language you also read.
+**Can I trust the translation?** Every language was tested before it was offered, the ones that failed were removed, and every advisory is checked again as it is written (see [Languages](#languages)). The tests are a screen, not a guarantee, so the English advice is always one tap away. If a translation cannot be done safely at that moment, Tayari says so and shows a language you also read, or English.
 
 **Something looks wrong.** Use *Feedback* in the app and choose *Report a problem*, or [open an issue](https://github.com/Raul909/Tayari/issues).
 
 ## Help with your language
 
-If you read one of Tayari's languages, you can check its translations. Each file in [docs/language-accuracy/](docs/language-accuracy) holds the test advisories, Tayari's translation, and what that translation says in English. If something would mislead a reader, [open an issue](https://github.com/Raul909/Tayari/issues) with the language and the line. Reviews by native speakers are what move a language from "tested" to "trusted", and what could bring a removed language back.
+If you read one of Tayari's languages, you can check its translations. [docs/language-accuracy/translations.md](docs/language-accuracy/translations.md) shows each test advisory in English, Tayari's translation, and what that translation says when read back into English. If something would mislead a reader, [open an issue](https://github.com/Raul909/Tayari/issues) with the language and the line. Reviews by native speakers are what move a language from "tested" to "trusted", and what could bring a removed language back.
 
-To test a language yourself (it needs a free Groq API key in `backend/.env`):
+To run the test yourself, you need Python 3.12 and a free [Groq](https://console.groq.com) API key in `backend/.env` as `GROQ_API_KEY=...`:
 
 ```bash
 cd backend
+pip install -r requirements.txt
 python scripts/eval_translations.py run --languages bn,ne --out results.json
 python scripts/eval_translations.py report results.json
+python scripts/eval_translations.py review results.json > review.md
 ```
+
+To try a language Tayari does not offer yet, first add it to `Language` in `backend/app/models/schemas.py` and to `LANGUAGE_NAMES` in `backend/app/services/advisory.py`; the script refuses a code that is not listed rather than quietly testing another language. Each test advisory takes two or three requests per language, and Groq's free tier limits requests per model per day.
 
 ## Coming next
 
