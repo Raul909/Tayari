@@ -18,6 +18,7 @@ Callers still wrap it: when every model fails they use the human-written
 advisories, so a warning always goes out.
 """
 
+from collections.abc import Collection
 import logging
 import time
 from functools import lru_cache
@@ -85,20 +86,21 @@ def _kwargs(model: str, messages: list[dict], max_tokens: int, temperature: floa
 
 def complete(
     groq_client, messages: list[dict], *, max_tokens: int, temperature: float,
-    primary_only: bool = False,
+    only: Collection[str] | None = None,
 ) -> str:
     """
     Run one chat completion and return its text, trying each model in turn.
     Blocking — call it through `asyncio.to_thread`. Raises when every model
-    fails (callers fall back to human-written text). With `primary_only`, only
-    the configured model is tried: for work the fallbacks are known to do
-    unsafely, such as translating into a language they failed.
+    fails (callers fall back to human-written text). With `only`, just those
+    models are tried, in chain order: for work only some models are known to
+    do safely, such as translating into a given language.
     """
     from groq import AuthenticationError, PermissionDeniedError
 
     groq_client = groq_client or client()
     last_error: Exception | None = None
-    for model in models()[:1] if primary_only else models():
+    chain = [m for m in models() if only is None or m in only]
+    for model in chain:
         try:
             response = groq_client.chat.completions.create(
                 **_kwargs(model, messages, max_tokens, temperature)

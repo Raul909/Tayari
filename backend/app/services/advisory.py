@@ -190,15 +190,20 @@ def _script_instruction(language: Language) -> str:
         (script,) = scripts_for(language)
         rule = f"Write in {_SCRIPT_NAMES.get(script, script)} script."
     if scripts_for(language) != _LATIN:
-        rule += " Use Latin letters only for units such as km."
+        rule += (
+            " Use Latin letters only for units (km, cm, °C, km/h) and abbreviations"
+            " such as M for magnitude; every other word, technical terms included"
+            " (magnitude, aftershock, storm surge), goes in that script."
+        )
     return rule
 
 
 def _allowed_scripts(language: Language) -> frozenset[str]:
     """
     Scripts that may appear in an advisory in `language`: its own, plus Latin,
-    which every advisory needs for units (km, m³/s), magnitudes (M5.8) and the
-    place names the translator is told to keep as written.
+    which every advisory needs for units (km, m³/s) and magnitudes (M5.8).
+    Latin words beyond those are flagged by `_untranslated_latin`, not removed:
+    deleting a word would change the sentence.
     """
     return scripts_for(language) | _LATIN
 
@@ -269,6 +274,20 @@ PRIMARY_MODEL_ONLY = frozenset({
     Language.HAITIAN_CREOLE,
 })
 
+# The models docs/language-accuracy.md measured as translators. The chain's last
+# fallback (Qwen) only ever translated back into English, and sometimes handed
+# the text back untranslated, so it writes English advice but never translates.
+PRIMARY_TRANSLATOR = "openai/gpt-oss-120b"
+FALLBACK_TRANSLATOR = "openai/gpt-oss-20b"
+
+
+def translators_for(language: Language) -> frozenset[str]:
+    """The models allowed to translate into `language`, per the evaluation."""
+    if language in PRIMARY_MODEL_ONLY:
+        return frozenset({PRIMARY_TRANSLATOR})
+    return frozenset({PRIMARY_TRANSLATOR, FALLBACK_TRANSLATOR})
+
+
 # The only languages the offline template fallback is actually written in. Every
 # other language, when the LLM is unavailable, is delivered in one of these.
 TEMPLATE_LANGUAGES = {Language.ENGLISH, Language.SOMALI, Language.SWAHILI}
@@ -302,11 +321,11 @@ class TranslationQualityError(RuntimeError):
         self.leaks = leaks
 
 
-class PrimaryModelUnavailable(TranslationQualityError):
-    """The only model that writes this language safely did not answer."""
+class TranslatorUnavailable(TranslationQualityError):
+    """No model measured as safe for this language answered."""
 
     def __init__(self, language: Language):
-        super().__init__(language, ["(primary model unavailable)"])
+        super().__init__(language, ["(no measured translator available)"])
 
 
 # Distinctive English words that should never survive translation into another
@@ -330,7 +349,18 @@ _ENGLISH_LEAK_WORDS = frozenset({
     "houses", "safety", "urgent", "secure", "relocate", "harvest", "crops",
     "seeds", "documents", "supplies", "medicine", "hospital", "clinic", "clinics",
     "bridge", "bridges", "drinking", "shelters", "downstream", "upstream",
+    # The other hazards' vocabulary, which leaked once the advisories covered
+    # more than floods ("magnitude 7.1" survived into a Bengali advisory).
+    "earthquake", "earthquakes", "aftershock", "aftershocks", "magnitude",
+    "shaking", "storm", "surge", "winds", "heatwave", "heatstroke", "wildfire",
+    "landslide", "landslides", "volcano", "eruption", "ashfall", "drought",
+    "waterproof", "strong", "possible",
 })
+
+# Latin-letter tokens an advisory in a non-Latin script keeps: units. Anything
+# else in Latin letters is English left untranslated, which a word list can
+# only ever partly catch, except the abbreviations the English source uses.
+_LATIN_UNITS = frozenset({"km", "cm", "mm", "kg", "mph", "kmh", "hpa"})
 
 # Words on that list that are also ordinary words in a Latin-script target
 # language ("hospital" is Spanish, "danger" is French, "level" is how
@@ -338,10 +368,14 @@ _ENGLISH_LEAK_WORDS = frozenset({
 # translation back with an order to remove a correct word.
 _NATIVE_HOMOGRAPHS: dict[Language, frozenset[str]] = {
     Language.SPANISH: frozenset({"normal", "hospital"}),
-    Language.PORTUGUESE: frozenset({"normal", "hospital"}),
-    Language.FRENCH: frozenset({"normal", "danger", "urgent", "documents", "grain", "imminent"}),
+    Language.PORTUGUESE: frozenset({"normal", "hospital", "magnitude"}),
+    Language.FRENCH: frozenset({
+        "normal", "danger", "urgent", "documents", "grain", "imminent", "magnitude", "possible",
+    }),
     Language.INDONESIAN: frozenset({"normal", "level"}),
-    Language.FILIPINO: frozenset({"normal"}),
+    # Filipino borrows these as ordinary words: Philippine bulletins write
+    # "lindol na may magnitude 5.8", "storm surge", "waterproof na bag".
+    Language.FILIPINO: frozenset({"normal", "storm", "surge", "magnitude", "waterproof"}),
     Language.TURKISH: frozenset({"normal"}),
 }
 
@@ -381,6 +415,27 @@ def _looks_degenerate(text: str) -> bool:
         if count >= 12 and count > 0.2 * len(words):
             return True
     return False
+
+
+def _untranslated_latin(
+    content: str, language: Language, english_source: Optional[str] = None
+) -> list[str]:
+    """
+    Latin-letter words left in an advisory written in another script: in
+    Bengali, Hindi or Arabic text every such word is English the model did not
+    translate. Units (km, cm), single letters (M in M7.1, C in °C) and
+    abbreviations the English source itself uses (USGS) are expected.
+    """
+    if _LATIN <= scripts_for(language):
+        return []
+    abbreviations = set(re.findall(r"\b[A-Z][A-Z0-9]+\b", english_source or ""))
+    found: list[str] = []
+    for word in re.findall(r"[A-Za-z]+", content):
+        if len(word) == 1 or word.lower() in _LATIN_UNITS or word in abbreviations:
+            continue
+        if word not in found:
+            found.append(word)
+    return found
 
 
 def _translation_leaks(
@@ -469,10 +524,13 @@ def _translation_leaks(
     soft += sorted(set(_foreign_chars(text, language)))
     lowered = content.lower()
     native = _NATIVE_HOMOGRAPHS.get(language, frozenset())
-    soft += sorted({
+    english = sorted({
         w for w in re.findall(r"[a-z]{3,}", lowered)
         if w in _ENGLISH_LEAK_WORDS and w not in native
     })
+    soft += english
+    soft += [w for w in _untranslated_latin(content, language, english_source)
+             if w.lower() not in english]
 
     if english_source is not None:
         missing = _digit_groups(english_source) - _digit_groups(text)
@@ -775,7 +833,7 @@ ACTIONS:
             except TranslationQualityError as e:
                 # The written template in the reader's own language (Somali)
                 # beats the English the model wrote for the same situation.
-                if isinstance(e, PrimaryModelUnavailable) and language in TEMPLATE_LANGUAGES:
+                if isinstance(e, TranslatorUnavailable) and language in TEMPLATE_LANGUAGES:
                     raise
                 # Unusable after the retry (looping, wrong script), or the only
                 # model that writes this language well is unavailable. Deliver
@@ -917,7 +975,6 @@ Re-translate the ENTIRE advisory into {LANGUAGE_NAMES[language]}. Every one of t
 Source Advisory in English:
 {english_text}"""
 
-    primary_only = language in PRIMARY_MODEL_ONLY
     try:
         return await asyncio.to_thread(
             llm.complete, client, [{"role": "user", "content": translate_prompt}],
@@ -926,17 +983,15 @@ Source Advisory in English:
             # run cool — the model sticks to a literal, leak-free rendering instead of
             # paraphrasing. The corrective retry runs cooler still.
             temperature=0.1 if leaked else 0.2,
-            primary_only=primary_only,
+            only=translators_for(language),
         )
     except llm.KeyRejected:
         raise
     except Exception as e:
-        # The primary model is unavailable for a language only it writes
-        # safely: never hand it to a weaker model. Callers deliver a second
-        # language, or a human-written template in the language where one exists.
-        if primary_only:
-            raise PrimaryModelUnavailable(language) from e
-        raise
+        # No measured translator answered: never hand the language to a model
+        # nobody checked. Callers deliver a second language, the English, or
+        # a human-written template in the language where one exists.
+        raise TranslatorUnavailable(language) from e
 
 
 def _parse_advisory_response(

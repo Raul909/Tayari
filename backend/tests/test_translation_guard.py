@@ -90,6 +90,72 @@ class EnglishLeaks(unittest.TestCase):
         self.assertIn("hospital", soft)
 
 
+QUAKE_SOURCE = """TITLE: Earthquake readiness for Dhaka residents today
+BODY: The largest recorded event was a magnitude 7.1 earthquake about 24 km north of Kishoreganj in 1918, as listed by USGS. Shaking can start without warning.
+ACTIONS:
+- Fix heavy furniture to the wall today.
+- Drop, cover and hold on under a sturdy table."""
+
+# What the live site served for Dhaka: correct Bengali, except one English word.
+BENGALI_QUAKE = """TITLE: ঢাকা বাসিন্দাদের জন্য আজকের ভূকম্প প্রস্তুতি
+BODY: সর্বোচ্চ রেকর্ডকৃত ঘটনা ছিল ১৯১৮ সালে magnitude 7.1, কিশোরগঞ্জের উত্তরে প্রায় ২৪ km দূরে, USGS অনুযায়ী। কম্পন হঠাৎই শুরু হতে পারে।
+ACTIONS:
+- আজই ভারী আসবাবপত্র দেয়ালে আটকে দিন।
+- একটি মজবুত টেবিলের নিচে বসে মাথা ঢেকে ধরে থাকুন।"""
+
+
+class UntranslatedLatin(unittest.TestCase):
+    """In a non-Latin script, every Latin word but a unit or abbreviation is English."""
+
+    def test_english_word_in_bengali_is_flagged(self):
+        _, soft = a._translation_leaks(BENGALI_QUAKE, Language.BENGALI, QUAKE_SOURCE)
+        self.assertIn("magnitude", soft)
+
+    def test_units_letters_and_source_abbreviations_are_kept(self):
+        text = BENGALI_QUAKE.replace("magnitude 7.1", "মাত্রা M7.1, ৩০°C, ১২০ km/h")
+        _, soft = a._translation_leaks(text, Language.BENGALI, QUAKE_SOURCE)
+        self.assertEqual([w for w in soft if not w.startswith("(")], [])
+
+    def test_any_english_word_is_caught_not_only_listed_ones(self):
+        # "at" and "waterproof" left in Tamil and Nepali advisories; no word
+        # list names "at".
+        text = HINDI.replace("जलरोधी", "waterproof").replace("में हैं", "at हैं")
+        _, soft = a._translation_leaks(text, Language.HINDI, SOURCE)
+        self.assertIn("waterproof", soft)
+        self.assertIn("at", soft)
+
+    def test_english_headline_left_in_a_translation_is_flagged(self):
+        # Swahili and Arabic kept the whole earthquake headline in English.
+        title = "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu"
+        arabic = "TITLE: هزات ارتدادية قوية محتملة\nBODY: قد تحدث هزات قوية خلال الأيام القادمة."
+        _, soft = a._translation_leaks(arabic.replace("TITLE: هزات ارتدادية قوية محتملة", title), Language.ARABIC)
+        self.assertTrue({"aftershocks", "earthquake", "near"} <= set(soft), soft)
+        swahili = f"{title}\nBODY: Mitetemeko mikubwa inaweza kutokea siku zijazo."
+        _, soft = a._translation_leaks(swahili, Language.SWAHILI)
+        self.assertTrue({"aftershocks", "earthquake", "magnitude"} <= set(soft), soft)
+
+    def test_chinese_and_japanese_are_covered(self):
+        for language, text in [(Language.CHINESE, CHINESE), (Language.JAPANESE, "TITLE: 地震\nBODY: magnitude 5.8の地震。")]:
+            with self.subTest(language=language):
+                _, soft = a._translation_leaks(text.replace("洪水", "flood"), language, SOURCE)
+                self.assertTrue(soft, "an English word went unnoticed")
+
+    def test_loanwords_a_language_really_uses_are_not_flagged(self):
+        # Philippine bulletins in Filipino: "lindol na may magnitude 5.8".
+        _, soft = a._translation_leaks(
+            "TITLE: Lindol na may magnitude 5.8\nBODY: Ilagay ang gamot sa waterproof na bag.",
+            Language.FILIPINO)
+        self.assertNotIn("magnitude", soft)
+        self.assertNotIn("waterproof", soft)
+        # Indonesian writes "magnitudo"; the English spelling is a leak there.
+        _, soft = a._translation_leaks("TITLE: Gempa magnitude 5.8\nBODY: Gempa susulan.", Language.INDONESIAN)
+        self.assertIn("magnitude", soft)
+        # French and Portuguese use "magnitude" themselves.
+        _, soft = a._translation_leaks("TITLE: Séisme de magnitude 5,8\nBODY: Répliques possibles.", Language.FRENCH)
+        self.assertNotIn("magnitude", soft)
+        self.assertNotIn("possible", soft)
+
+
 class Numbers(unittest.TestCase):
     def test_digits_in_any_script_match(self):
         self.assertEqual(a._digit_groups("४८,०००"), {"48000"})
@@ -170,6 +236,11 @@ class ScriptInstruction(unittest.TestCase):
     def test_latin_languages_are_not_told_about_latin_units(self):
         self.assertNotIn("units", a._script_instruction(Language.SPANISH))
         self.assertIn("units", a._script_instruction(Language.URDU))
+
+    def test_non_latin_rule_names_the_technical_terms_that_leaked(self):
+        rule = a._script_instruction(Language.BENGALI)
+        self.assertIn("magnitude", rule)
+        self.assertIn("Bengali script", rule)
 
 
 if __name__ == "__main__":

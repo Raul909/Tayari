@@ -333,6 +333,9 @@ def summarize(data: dict) -> list[dict]:
                 if hard:
                     it.update(rejected=True, rejected_for=hard[:4])
                 it["numbers_dropped"] = [x for x in soft if x.startswith("(number dropped")]
+                # English the judge cannot see: a back-translation reads the
+                # same whether a word was translated or left in English.
+                it["english_left"] = [x for x in soft if not x.startswith("(") and x.isascii()]
         rejected = sum(1 for it in its if it["rejected"])
         scores = [it["fidelity"] if not it["rejected"] else 1 for it in its
                   if it["rejected"] or it.get("fidelity") is not None]
@@ -356,6 +359,7 @@ def summarize(data: dict) -> list[dict]:
             "critical": critical,
             "numbers_dropped": dropped,
             "rejected_why": [w for w in why if w],
+            "english_left": {it["sample"]: it["english_left"] for it in its if it.get("english_left")},
             "passed": passed,
         })
     rows.sort(key=lambda r: (not r["passed"], -r["fidelity"], r["language"]))
@@ -364,14 +368,15 @@ def summarize(data: dict) -> list[dict]:
 
 def _table(rows: list[dict]) -> list[str]:
     lines = [
-        "| Language | Code | Fidelity (1-5) | chrF | Digits kept | Critical errors | Rejected | Result |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Language | Code | Fidelity (1-5) | chrF | Digits kept | English left | Critical errors | Rejected | Result |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         lines.append(
             f"| {r['name']} | `{r['language']}` | {r['fidelity']:.2f} | "
             f"{r['chrf'] if r['chrf'] is not None else '-'} | "
             f"{'yes' if not r['numbers_dropped'] else 'no (' + str(len(r['numbers_dropped'])) + ')'} | "
+            f"{len(r.get('english_left', {})) or '-'} | "
             f"{len(r['critical'])} | {r['rejected']} of {r['samples']} | "
             f"{'pass' if r['passed'] else 'fail'} |"
         )
@@ -387,6 +392,12 @@ def _table(rows: list[dict]) -> list[str]:
             if not reasons:
                 reasons.append(f"mean fidelity {r['fidelity']:.2f} is below {PASS_FIDELITY:.1f}")
             lines.append(f"- **{r['name']}**: " + "; ".join(reasons))
+    leftover = [r for r in rows if r["passed"] and r.get("english_left")]
+    if leftover:
+        lines += ["", "English left in translations that passed:", ""]
+        for r in leftover:
+            found = "; ".join(f"{sample}: {', '.join(words[:6])}" for sample, words in r["english_left"].items())
+            lines.append(f"- **{r['name']}**: {found}")
     return lines
 
 
@@ -443,7 +454,8 @@ def report(paths: list[Path]) -> str:
         lines.append(f"| {name} | `{code}` | {cell(fb)} | {cell(pr)} | {outcome} |")
     lines += [
         "",
-        "- **Offered**: written well by every model in the chain.",
+        "- **Offered**: written well by both models that translate. The chain's last fallback",
+        "  writes English advice when both are busy but never translates: it was not measured.",
         "- **Offered, primary model only**: the fallback model got these wrong, so they are only",
         "  ever translated by the primary model. While it is unavailable, a reader gets the",
         "  human-written advice where it exists (Somali, on the Somali rivers), the language most also read",
@@ -483,6 +495,12 @@ def report(paths: list[Path]) -> str:
         "per language is a screen, not a certification: it catches a model that cannot write",
         "a language, not every error one that can might make. Neither replaces review by",
         "native speakers. To help, see \"Help with your language\" in the README.",
+        "",
+        "\"English left\" counts samples where English words survived translation. The judge",
+        "cannot see these: a back-translation reads the same either way. They are found by the",
+        "pipeline's own check, which now flags any Latin-letter word in a non-Latin script",
+        "(not only listed words) and sends the translation back for the stricter retry. The",
+        "translations listed were made before that check and are due to be run again.",
     ]
     return "\n".join(lines) + "\n"
 

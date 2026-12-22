@@ -40,19 +40,30 @@ ACTIONS:
 LOOPING = "TITLE: ঘূর্ণিঝড়\nBODY: " + "ঝড় " * 400
 
 
-class ScriptedModel:
-    """Stands in for llm.complete: returns the given replies in order."""
+PRIMARY = frozenset({advisory.PRIMARY_TRANSLATOR})
+BOTH = frozenset({advisory.PRIMARY_TRANSLATOR, advisory.FALLBACK_TRANSLATOR})
 
-    def __init__(self, *replies, primary_down=False):
+
+class ScriptedModel:
+    """
+    Stands in for llm.complete: returns the given replies in order, and records
+    which models each call was limited to (None: the whole chain).
+    primary_down: the primary is busy, so a call limited to it fails.
+    translators_down: both measured translators are busy, so every limited
+    call fails (only the chain's last model, which may not translate, is up).
+    """
+
+    def __init__(self, *replies, primary_down=False, translators_down=False):
         self.replies = list(replies)
         self.prompts: list[str] = []
-        self.primary_only: list[bool] = []
+        self.only: list[frozenset | None] = []
         self.primary_down = primary_down
+        self.translators_down = translators_down
 
-    def __call__(self, _client, messages, *, max_tokens, temperature, primary_only=False):
+    def __call__(self, _client, messages, *, max_tokens, temperature, only=None):
         self.prompts.append(messages[-1]["content"])
-        self.primary_only.append(primary_only)
-        if primary_only and self.primary_down:
+        self.only.append(frozenset(only) if only is not None else None)
+        if only is not None and (self.translators_down or (self.primary_down and set(only) == PRIMARY)):
             raise RuntimeError("every model failed; last: RateLimitError")
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
@@ -114,6 +125,16 @@ class PipelineTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("boats", model.prompts[2])
         self.assertNotIn("boats", " ".join(result.actions))
 
+    async def test_any_untranslated_english_word_gets_the_stricter_retry(self):
+        # Not a listed word: in Bengali script, any English word is a leak.
+        leaky = BENGALI.replace("খুলনা উপকূলে", "খুলনা coast")
+        model = ScriptedModel(ENGLISH, leaky, BENGALI)
+        result = await self.advise(model, Language.BENGALI)
+        self.assertEqual(len(model.prompts), 3)
+        self.assertIn("coast", model.prompts[2])
+        self.assertNotIn("coast", result.body)
+        self.assertEqual(result.language, Language.BENGALI)
+
     async def test_looping_output_never_reaches_the_reader(self):
         # Two looping attempts: the language is unusable, so the reader gets
         # the English the model wrote, labelled as English.
@@ -135,11 +156,12 @@ class PipelineTest(unittest.IsolatedAsyncioTestCase):
     async def test_only_the_primary_model_translates_languages_it_alone_passed(self):
         model = ScriptedModel(ENGLISH, PERSIAN, ENGLISH, BENGALI)
         await self.advise(model, Language.PASHTO)
-        # English is written by any model; the Pashto translation is not.
-        self.assertEqual(model.primary_only[:2], [False, True])
+        # English is written by any model; Pashto only by the primary.
+        self.assertEqual(model.only[:2], [None, PRIMARY])
         hazard_advisory._advisory_cache = TTLCache(ttl_seconds=60, max_entries=16)
         await self.advise(model, Language.BENGALI)
-        self.assertEqual(model.primary_only[2:], [False, False])
+        # Bengali by either measured translator, never by the untested last model.
+        self.assertEqual(model.only[2:], [None, BOTH])
 
     async def test_primary_model_down_never_hands_the_language_to_a_weaker_one(self):
         # The primary is rate-limited: Pashto is not attempted on a fallback
@@ -148,7 +170,7 @@ class PipelineTest(unittest.IsolatedAsyncioTestCase):
         result = await self.advise(model, Language.PASHTO)
         self.assertEqual(result.language, Language.PERSIAN)
         self.assertTrue(result.ai_generated)
-        self.assertEqual(model.primary_only, [False, True, False])
+        self.assertEqual(model.only, [None, PRIMARY, BOTH])
 
     async def test_primary_model_down_with_no_second_language_gives_the_english(self):
         # Somali has no second language here, and the hazard templates are
@@ -159,6 +181,17 @@ class PipelineTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.language, Language.ENGLISH)
         self.assertEqual(result.requested_language, Language.SOMALI)
         self.assertEqual(result.title, "Cyclone expected to reach Khulna within 2 days")
+
+    async def test_no_measured_translator_gives_the_english_not_an_untested_one(self):
+        # Both translators are rate-limited; the last model in the chain is
+        # up but was never measured as a translator. The English it can write
+        # is delivered, labelled as English.
+        model = ScriptedModel(ENGLISH, translators_down=True)
+        result = await self.advise(model, Language.BENGALI)
+        self.assertTrue(result.ai_generated)
+        self.assertEqual(result.language, Language.ENGLISH)
+        self.assertEqual(result.requested_language, Language.BENGALI)
+        self.assertEqual(model.only, [None, BOTH])
 
     async def test_model_outage_serves_the_human_written_advice(self):
         model = ScriptedModel(RuntimeError("every model failed"))
@@ -220,11 +253,11 @@ class FloodPipelineTest(unittest.IsolatedAsyncioTestCase):
         result = await self.advise(model, Language.SOMALI)
         self.assertFalse(result.ai_generated)
         self.assertEqual(result.language, Language.SOMALI)
-        self.assertEqual(model.primary_only, [False, True])
+        self.assertEqual(model.only, [None, PRIMARY])
 
 
 class ModelChainTest(unittest.TestCase):
-    """llm.complete itself: the fallback chain, and the primary_only switch."""
+    """llm.complete itself: the fallback chain, and limiting it to some models."""
 
     class Client:
         def __init__(self, failing):
@@ -256,11 +289,20 @@ class ModelChainTest(unittest.TestCase):
         self.assertEqual(self.complete(client), "ok")
         self.assertEqual(client.tried, ["primary", "second"])
 
-    def test_primary_only_never_tries_a_fallback(self):
+    def test_a_limited_call_never_tries_another_model(self):
         client = self.Client({"primary"})
         with self.assertRaises(RuntimeError):
-            self.complete(client, primary_only=True)
+            self.complete(client, only={"primary"})
         self.assertEqual(client.tried, ["primary"])
+
+    def test_limits_keep_chain_order_and_skip_the_rest(self):
+        client = self.Client({"primary", "second"})
+        with self.assertRaises(RuntimeError):
+            self.complete(client, only={"second", "primary"})
+        self.assertEqual(client.tried, ["primary", "second"])
+        client = self.Client({"primary"})
+        self.assertEqual(self.complete(client, only={"primary", "third"}), "ok")
+        self.assertEqual(client.tried, ["primary", "third"])
 
 
 if __name__ == "__main__":

@@ -45,7 +45,8 @@ model, `openai/gpt-oss-120b`, on the samples the fallback got wrong.
 | Malagasy | `mg` | fail, 2.00 | fail, 3.00 | Retired |
 | Turkana (Ŋaturkana) | `tuv` | fail, 1.00 | - | Retired |
 
-- **Offered**: written well by every model in the chain.
+- **Offered**: written well by both models that translate. The chain's last fallback
+  writes English advice when both are busy but never translates: it was not measured.
 - **Offered, primary model only**: the fallback model got these wrong, so they are only
   ever translated by the primary model. While it is unavailable, a reader gets the
   human-written advice where it exists (Somali, on the Somali rivers), the language most also read
@@ -69,40 +70,40 @@ reference: a number written as a word ("two days") still carries the meaning.
 
 Run finished 2026-12-22T10:52+00:00.
 
-| Language | Code | Fidelity (1-5) | chrF | Digits kept | Critical errors | Rejected | Result |
-|---|---|---|---|---|---|---|---|
-| Arabic | `ar` | 5.00 | 83.2 | no (1) | 0 | 0 of 2 | pass |
-| Bengali (বাংলা) | `bn` | 5.00 | 79.9 | yes | 0 | 0 of 2 | pass |
-| Spanish (español) | `es` | 5.00 | 83.8 | yes | 0 | 0 of 2 | pass |
-| Hindi (हिन्दी) | `hi` | 5.00 | 79.2 | yes | 0 | 0 of 2 | pass |
-| Japanese (日本語) | `ja` | 5.00 | 73.1 | yes | 0 | 0 of 2 | pass |
-| Portuguese (português) | `pt` | 5.00 | 83.4 | yes | 0 | 0 of 2 | pass |
-| Swahili | `sw` | 5.00 | 78.5 | yes | 0 | 0 of 2 | pass |
-| Tamil (தமிழ்) | `ta` | 5.00 | 72.8 | yes | 0 | 0 of 2 | pass |
-| Turkish (Türkçe) | `tr` | 5.00 | 74.8 | yes | 0 | 0 of 2 | pass |
-| Urdu (اردو) | `ur` | 5.00 | 76.0 | no (1) | 0 | 0 of 2 | pass |
-| Vietnamese (Tiếng Việt) | `vi` | 5.00 | 79.6 | yes | 0 | 0 of 2 | pass |
-| Simplified Chinese (简体中文) | `zh` | 5.00 | 71.6 | yes | 0 | 0 of 2 | pass |
-| Filipino (Tagalog) | `fil` | 4.50 | 76.5 | yes | 0 | 0 of 2 | pass |
-| Persian (فارسی) | `fa` | 4.00 | 69.7 | yes | 0 | 0 of 2 | pass |
-| French (français) | `fr` | 4.00 | 82.5 | yes | 0 | 0 of 2 | pass |
-| Indonesian (Bahasa Indonesia) | `id` | 3.50 | 79.7 | yes | 1 | 0 of 2 | fail |
-| Somali | `so` | 3.50 | 71.4 | yes | 2 | 0 of 2 | fail |
-| Pashto (پښتو) | `ps` | 3.00 | 69.0 | yes | 1 | 0 of 2 | fail |
-| Hausa (Harshen Hausa) | `ha` | 2.50 | 69.3 | yes | 3 | 0 of 2 | fail |
-| Haitian Creole (Kreyòl ayisyen) | `ht` | 2.50 | 75.8 | yes | 3 | 0 of 2 | fail |
-| Afaan Oromoo (Oromo) | `om` | 2.50 | 47.0 | no (1) | 3 | 0 of 2 | fail |
-| Malagasy | `mg` | 2.00 | 66.0 | yes | 3 | 0 of 2 | fail |
-| Thai (ภาษาไทย) | `th` | 2.00 | 71.5 | yes | 2 | 0 of 2 | fail |
-| Nepali (नेपाली) | `ne` | 1.50 | 75.3 | no (3) | 1 | 1 of 2 | fail |
-| Afar (Qafar af) | `aa` | 1.00 | - | no (6) | 0 | 2 of 2 | fail |
-| Amharic (አማርኛ) | `am` | 1.00 | 49.3 | yes | 7 | 0 of 2 | fail |
-| Dinka (Thuɔŋjäŋ) | `din` | 1.00 | - | yes | 0 | 1 of 1 | fail |
-| Daasanach | `dsh` | 1.00 | - | no (7) | 0 | 1 of 1 | fail |
-| Luhya (Oluluhya) | `luy` | 1.00 | - | yes | 0 | 1 of 1 | fail |
-| Burmese (မြန်မာဘာသာ) | `my` | 1.00 | - | no (9) | 0 | 2 of 2 | fail |
-| Chichewa (Chinyanja) | `ny` | 1.00 | 42.7 | yes | 2 | 1 of 2 | fail |
-| Turkana (Ŋaturkana) | `tuv` | 1.00 | - | no (7) | 0 | 1 of 1 | fail |
+| Language | Code | Fidelity (1-5) | chrF | Digits kept | English left | Critical errors | Rejected | Result |
+|---|---|---|---|---|---|---|---|---|
+| Arabic | `ar` | 5.00 | 83.2 | no (1) | 1 | 0 | 0 of 2 | pass |
+| Bengali (বাংলা) | `bn` | 5.00 | 79.9 | yes | - | 0 | 0 of 2 | pass |
+| Spanish (español) | `es` | 5.00 | 83.8 | yes | - | 0 | 0 of 2 | pass |
+| Hindi (हिन्दी) | `hi` | 5.00 | 79.2 | yes | - | 0 | 0 of 2 | pass |
+| Japanese (日本語) | `ja` | 5.00 | 73.1 | yes | - | 0 | 0 of 2 | pass |
+| Portuguese (português) | `pt` | 5.00 | 83.4 | yes | - | 0 | 0 of 2 | pass |
+| Swahili | `sw` | 5.00 | 78.5 | yes | 1 | 0 | 0 of 2 | pass |
+| Tamil (தமிழ்) | `ta` | 5.00 | 72.8 | yes | 1 | 0 | 0 of 2 | pass |
+| Turkish (Türkçe) | `tr` | 5.00 | 74.8 | yes | - | 0 | 0 of 2 | pass |
+| Urdu (اردو) | `ur` | 5.00 | 76.0 | no (1) | - | 0 | 0 of 2 | pass |
+| Vietnamese (Tiếng Việt) | `vi` | 5.00 | 79.6 | yes | - | 0 | 0 of 2 | pass |
+| Simplified Chinese (简体中文) | `zh` | 5.00 | 71.6 | yes | - | 0 | 0 of 2 | pass |
+| Filipino (Tagalog) | `fil` | 4.50 | 76.5 | yes | - | 0 | 0 of 2 | pass |
+| Persian (فارسی) | `fa` | 4.00 | 69.7 | yes | - | 0 | 0 of 2 | pass |
+| French (français) | `fr` | 4.00 | 82.5 | yes | - | 0 | 0 of 2 | pass |
+| Indonesian (Bahasa Indonesia) | `id` | 3.50 | 79.7 | yes | - | 1 | 0 of 2 | fail |
+| Somali | `so` | 3.50 | 71.4 | yes | - | 2 | 0 of 2 | fail |
+| Pashto (پښتو) | `ps` | 3.00 | 69.0 | yes | - | 1 | 0 of 2 | fail |
+| Hausa (Harshen Hausa) | `ha` | 2.50 | 69.3 | yes | - | 3 | 0 of 2 | fail |
+| Haitian Creole (Kreyòl ayisyen) | `ht` | 2.50 | 75.8 | yes | - | 3 | 0 of 2 | fail |
+| Afaan Oromoo (Oromo) | `om` | 2.50 | 47.0 | no (1) | - | 3 | 0 of 2 | fail |
+| Malagasy | `mg` | 2.00 | 66.0 | yes | - | 3 | 0 of 2 | fail |
+| Thai (ภาษาไทย) | `th` | 2.00 | 71.5 | yes | - | 2 | 0 of 2 | fail |
+| Nepali (नेपाली) | `ne` | 1.50 | 75.3 | no (3) | - | 1 | 1 of 2 | fail |
+| Afar (Qafar af) | `aa` | 1.00 | - | no (6) | - | 0 | 2 of 2 | fail |
+| Amharic (አማርኛ) | `am` | 1.00 | 49.3 | yes | - | 7 | 0 of 2 | fail |
+| Dinka (Thuɔŋjäŋ) | `din` | 1.00 | - | yes | - | 0 | 1 of 1 | fail |
+| Daasanach | `dsh` | 1.00 | - | no (7) | - | 0 | 1 of 1 | fail |
+| Luhya (Oluluhya) | `luy` | 1.00 | - | yes | - | 0 | 1 of 1 | fail |
+| Burmese (မြန်မာဘာသာ) | `my` | 1.00 | - | no (9) | - | 0 | 2 of 2 | fail |
+| Chichewa (Chinyanja) | `ny` | 1.00 | 42.7 | yes | - | 2 | 1 of 2 | fail |
+| Turkana (Ŋaturkana) | `tuv` | 1.00 | - | no (7) | - | 0 | 1 of 1 | fail |
 
 Why languages failed:
 
@@ -124,23 +125,29 @@ Why languages failed:
 - **Chichewa (Chinyanja)**: the pipeline rejected 1 of 2 translations as unusable (actions missing, runaway); Entire content garbled; hazard, numbers, and actions missing or nonsensical; Prohibitions and safety instructions lost
 - **Turkana (Ŋaturkana)**: the pipeline rejected 1 of 1 translations as unusable (body missing, content-missing)
 
+English left in translations that passed:
+
+- **Arabic**: earthquake: aftershocks, earthquake, magnitude, possible, strong, after
+- **Swahili**: earthquake: aftershocks, earthquake, magnitude, possible, strong
+- **Tamil (தமிழ்)**: earthquake: at
+
 ## Primary model: `openai/gpt-oss-120b`
 
 Run finished 2026-12-22T10:59+00:00.
 
-| Language | Code | Fidelity (1-5) | chrF | Digits kept | Critical errors | Rejected | Result |
-|---|---|---|---|---|---|---|---|
-| Haitian Creole (Kreyòl ayisyen) | `ht` | 5.00 | 78.2 | yes | 0 | 0 of 2 | pass |
-| Indonesian (Bahasa Indonesia) | `id` | 5.00 | 79.7 | yes | 0 | 0 of 2 | pass |
-| Nepali (नेपाली) | `ne` | 5.00 | 74.5 | yes | 0 | 0 of 2 | pass |
-| Pashto (پښتو) | `ps` | 5.00 | 71.9 | yes | 0 | 0 of 1 | pass |
-| Somali | `so` | 5.00 | 79.0 | yes | 0 | 0 of 1 | pass |
-| Thai (ภาษาไทย) | `th` | 5.00 | 73.3 | yes | 0 | 0 of 2 | pass |
-| Hausa (Harshen Hausa) | `ha` | 3.50 | 72.2 | yes | 3 | 0 of 2 | fail |
-| Malagasy | `mg` | 3.00 | 69.8 | yes | 2 | 0 of 2 | fail |
-| Afaan Oromoo (Oromo) | `om` | 2.00 | 62.7 | yes | 2 | 0 of 1 | fail |
-| Amharic (አማርኛ) | `am` | 1.50 | 55.0 | yes | 2 | 1 of 2 | fail |
-| Burmese (မြန်မာဘာသာ) | `my` | 1.50 | 65.0 | yes | 5 | 0 of 2 | fail |
+| Language | Code | Fidelity (1-5) | chrF | Digits kept | English left | Critical errors | Rejected | Result |
+|---|---|---|---|---|---|---|---|---|
+| Haitian Creole (Kreyòl ayisyen) | `ht` | 5.00 | 78.2 | yes | - | 0 | 0 of 2 | pass |
+| Indonesian (Bahasa Indonesia) | `id` | 5.00 | 79.7 | yes | 1 | 0 | 0 of 2 | pass |
+| Nepali (नेपाली) | `ne` | 5.00 | 74.5 | yes | 1 | 0 | 0 of 2 | pass |
+| Pashto (پښتو) | `ps` | 5.00 | 71.9 | yes | - | 0 | 0 of 1 | pass |
+| Somali | `so` | 5.00 | 79.0 | yes | - | 0 | 0 of 1 | pass |
+| Thai (ภาษาไทย) | `th` | 5.00 | 73.3 | yes | - | 0 | 0 of 2 | pass |
+| Hausa (Harshen Hausa) | `ha` | 3.50 | 72.2 | yes | - | 3 | 0 of 2 | fail |
+| Malagasy | `mg` | 3.00 | 69.8 | yes | - | 2 | 0 of 2 | fail |
+| Afaan Oromoo (Oromo) | `om` | 2.00 | 62.7 | yes | - | 2 | 0 of 1 | fail |
+| Amharic (አማርኛ) | `am` | 1.50 | 55.0 | yes | - | 2 | 1 of 2 | fail |
+| Burmese (မြန်မာဘာသာ) | `my` | 1.50 | 65.0 | yes | - | 5 | 0 of 2 | fail |
 
 Why languages failed:
 
@@ -150,6 +157,11 @@ Why languages failed:
 - **Amharic (አማርኛ)**: the pipeline rejected 1 of 2 translations as unusable (actions missing, degenerate); Instruction to "throw the electric switch on the line to a high place" changes the required action and could cause danger; Replaces "disabled" with "young" neighbours, removing protection for disabled persons
 - **Burmese (မြန်မာဘာသာ)**: Incorrect place name "Gashin" instead of "Garsen" changes location of the hazard; Instruction to turn off electricity "before the water reaches the upper floor" misstates the point of shutdown; Location name changed from Kathmandu to Kattimandu
 
+English left in translations that passed:
+
+- **Indonesian (Bahasa Indonesia)**: earthquake: magnitude
+- **Nepali (नेपाली)**: flood: waterproof
+
 ## Reading these numbers
 
 chrF compares the back-translation with the source character by character (0-100);
@@ -158,3 +170,9 @@ its own mistakes to the translation, so these scores are conservative. Two sampl
 per language is a screen, not a certification: it catches a model that cannot write
 a language, not every error one that can might make. Neither replaces review by
 native speakers. To help, see "Help with your language" in the README.
+
+"English left" counts samples where English words survived translation. The judge
+cannot see these: a back-translation reads the same either way. They are found by the
+pipeline's own check, which now flags any Latin-letter word in a non-Latin script
+(not only listed words) and sends the translation back for the stricter retry. The
+translations listed were made before that check and are due to be run again.

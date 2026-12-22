@@ -43,6 +43,16 @@ class BackendLanguages(unittest.TestCase):
                 # or a primary-model outage would deliver it badly too.
                 self.assertNotIn(second, advisory.PRIMARY_MODEL_ONLY)
 
+    def test_translators_are_the_models_the_evaluation_measured(self):
+        evaluated = {
+            json.loads(f.read_text())["meta"]["translator"]
+            for f in (REPO / "docs/language-accuracy").glob("*.json")
+        }
+        for language in Language:
+            with self.subTest(language=language):
+                self.assertTrue(advisory.translators_for(language) <= evaluated)
+        self.assertEqual(advisory.translators_for(Language.PASHTO), {advisory.PRIMARY_TRANSLATOR})
+
     def test_every_language_is_offered_somewhere(self):
         offered = {lang for langs in COUNTRY_LANGUAGES.values() for lang in langs}
         self.assertEqual(offered | {Language.ENGLISH}, set(Language))
