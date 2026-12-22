@@ -2845,12 +2845,16 @@ tr:hover td { background: var(--surface-sunken); }
 
 .advisory-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
 }
+/* The title keeps at least ~14 characters per line; when Listen and Share
+   don't fit beside that, they move below it instead of squeezing it. */
+.advisory-head .advisory-title { flex: 1 1 14rem; min-width: 0; }
 .listen-button { flex: 0 0 auto; }
-.advisory-tools { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.advisory-tools { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; }
 .high-ground-answer { font-size: 15px; line-height: 1.5; color: var(--text-primary); }
 .high-ground-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 4px; }
 .high-ground-note { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin-top: 6px; }
