@@ -18,27 +18,100 @@ class RiskLevel(str, Enum):
 
 
 class UserRole(str, Enum):
+    """Who an advisory is written for: what their day contains decides the advice."""
+
+    GENERAL = "general"
     FARMER = "farmer"
     PASTORALIST = "pastoralist"
-    COUNTY_OFFICER = "county_officer"
-    COMMUNITY_LEADER = "community_leader"
+    FISHER = "fisher"
+    OUTDOOR_WORKER = "outdoor_worker"
+    DRIVER = "driver"
+    TRADER = "trader"
+    HEALTH_WORKER = "health_worker"
     TEACHER = "teacher"
     STUDENT = "student"
-    GENERAL = "general"
+    CAREGIVER = "caregiver"
+    TRAVELLER = "traveller"
+    COMMUNITY_LEADER = "community_leader"
+    # The value predates the label: shown as "Local official", and covers any
+    # district, county or municipal disaster officer.
+    COUNTY_OFFICER = "county_officer"
 
 
 class Language(str, Enum):
+    """
+    The languages Tayari writes advice in: each one passed the accuracy
+    evaluation in docs/language-accuracy.md. Grouped by where they are spoken.
+    """
     ENGLISH = "en"
+    # East Africa and the Horn
     SOMALI = "so"
     SWAHILI = "sw"
-    AMHARIC = "am"
-    OROMO = "om"
-    ARABIC = "ar"        # Sudanese / Juba Arabic (Blue Nile, White Nile)
-    AFAR = "aa"          # Afar lowlands (Awash / Dubti)
-    DINKA = "din"        # Jonglei / Bor (White Nile)
-    DAASANACH = "dsh"    # Lower Omo / Omorate
-    LUHYA = "luy"        # Budalangi / Lake Victoria basin (Nzoia)
-    TURKANA = "tuv"      # Lake Turkana shore
+    ARABIC = "ar"
+    # South Asia
+    HINDI = "hi"
+    BENGALI = "bn"
+    URDU = "ur"
+    NEPALI = "ne"
+    TAMIL = "ta"
+    # East and South-East Asia
+    CHINESE = "zh"       # Simplified
+    JAPANESE = "ja"
+    INDONESIAN = "id"
+    FILIPINO = "fil"
+    VIETNAMESE = "vi"
+    THAI = "th"
+    # West and Central Asia
+    TURKISH = "tr"
+    PERSIAN = "fa"
+    PASHTO = "ps"
+    # The Americas, Africa and beyond
+    SPANISH = "es"
+    PORTUGUESE = "pt"
+    FRENCH = "fr"
+    HAITIAN_CREOLE = "ht"
+
+    @classmethod
+    def _missing_(cls, value):
+        """
+        A retired language's code resolves to the language its readers are now
+        served in, so saved settings, alert subscriptions, cached URLs and
+        older app versions keep working instead of failing validation.
+        """
+        if isinstance(value, str):
+            replacement = RETIRED_LANGUAGES.get(value.strip().lower())
+            if replacement is not None:
+                return cls(replacement)
+        return None
+
+
+# Languages Tayari used to offer and no longer writes, because the model could
+# not write them safely (see docs/language-accuracy.md): output looped, came
+# back in the wrong script or as the English source, reversed an instruction,
+# or dropped the actions. Each maps to the language its readers most often also
+# read, so saved settings, alert subscriptions and older app versions keep
+# working. The Ethiopian languages map to English: Amharic itself failed.
+RETIRED_LANGUAGES = {
+    "aa": "en",    # Afar
+    "am": "en",    # Amharic
+    "om": "en",    # Oromo
+    "dsh": "en",   # Daasanach
+    "din": "ar",   # Dinka → Arabic
+    "luy": "sw",   # Luhya → Swahili
+    "tuv": "sw",   # Turkana → Swahili
+    "ha": "en",    # Hausa (Nigeria's official language is English)
+    "mg": "fr",    # Malagasy → French, Madagascar's other official language
+    "my": "en",    # Burmese
+    "ny": "en",    # Chichewa (Malawi's and Zambia's official language is English)
+}
+
+
+def canonical_language(code: str | None) -> str:
+    """A stored language code as one Tayari still serves (English if unknown)."""
+    try:
+        return Language(code).value
+    except ValueError:
+        return Language.ENGLISH.value
 
 
 # Advisories in these languages have human-reviewed templates in the repo. When
@@ -46,10 +119,6 @@ class Language(str, Enum):
 # advisory is flagged ai_generated so the UI can show an "AI can make mistakes"
 # note. See Advisory.ai_generated.
 VERIFIED_LANGUAGES = {Language.ENGLISH, Language.SOMALI, Language.SWAHILI}
-
-# Languages that do not have reliable automated text-to-speech support
-# and therefore strictly require human-in-the-loop manual voice recording.
-LOW_RESOURCE_LANGUAGES = {Language.DAASANACH, Language.DINKA, Language.AFAR, Language.LUHYA, Language.TURKANA}
 
 
 class ReportStatus(str, Enum):

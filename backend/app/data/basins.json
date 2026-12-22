@@ -156,7 +156,6 @@
       "historical_median_m3s": 398.0,
       "description": "The Nzoia River bursts its banks at Budalangi (Bunyala) in the Lake Victoria basin almost every rainy season, making it one of Kenya's most chronically flooded areas. It drains the Cherangani Hills and Mt Elgon and floods heavily during the long (MAM) and short (OND) rains.",
       "languages": [
-        "luy",
         "sw",
         "en"
       ],
@@ -205,8 +204,6 @@
       "historical_median_m3s": 113.0,
       "description": "The lower Awash floods across the Afar lowlands around Dubti and Asaita, fed by rains over the central Ethiopian highlands near Koka. Overflow displaced tens of thousands of Afar pastoralists in 2020, 2023 and 2024.",
       "languages": [
-        "aa",
-        "am",
         "en"
       ],
       "peak_season_months": [
@@ -251,7 +248,6 @@
       "historical_median_m3s": 4072.8,
       "description": "Around Bor and the Sudd in Jonglei, sustained high White Nile flows driven by Lake Victoria outflow produced catastrophic multi-year flooding from 2020-2022, affecting over a million people across South Sudan.",
       "languages": [
-        "din",
         "ar",
         "en"
       ],
@@ -350,8 +346,6 @@
       "historical_median_m3s": 1389.0,
       "description": "The lower Omo floods the South Omo Zone around Omorate before draining into Lake Turkana. Seasonal overbank flooding repeatedly displaces Dassanech and Nyangatom agro-pastoralist communities, notably in 2019 and 2023.",
       "languages": [
-        "dsh",
-        "am",
         "en"
       ],
       "peak_season_months": [

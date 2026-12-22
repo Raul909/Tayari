@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import ListenButton from '@/components/ListenButton';
+import ShareButton from '@/components/ShareButton';
 import HighGround from '@/components/HighGround';
 import { fetchHazardAdvisory, hazardMeta, ONSET_LABELS } from '@/lib/hazards';
-import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
+import { LANGUAGE_LABELS, LANGUAGE_NATIVE, ROLES, textDirection } from '@/lib/constants';
+import { savePrefs, startingLanguage, startingRole } from '@/lib/prefs';
 import { useAuth } from '@/lib/auth';
 import { isRecent, shortDateTime, timeAgo } from '@/lib/time';
 
@@ -20,15 +22,24 @@ import { isRecent, shortDateTime, timeAgo } from '@/lib/time';
  */
 export default function HazardDetail({ risk, location, onClose }) {
   const { user } = useAuth();
-  // Signed in: start from the person's own role, and their language when it
-  // is one spoken here.
-  const [role, setRole] = useState(user?.preferred_role || 'general');
-  const [language, setLanguage] = useState(
-    user?.preferred_language && (location.languages || []).includes(user.preferred_language)
-      ? user.preferred_language
-      : 'en'
+  // Start from the account's role and language when signed in, otherwise from
+  // what this device chose last time, otherwise from the phone's language.
+  const [role, setRole] = useState(() => startingRole(user?.preferred_role));
+  const [language, setLanguage] = useState(() =>
+    startingLanguage(location.languages, user?.preferred_language)
   );
+
+  function chooseRole(value) {
+    setRole(value);
+    savePrefs({ role: value });
+  }
+
+  function chooseLanguage(value) {
+    setLanguage(value);
+    savePrefs({ language: value });
+  }
   const [advisory, setAdvisory] = useState(null);
+  const [smsText, setSmsText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -47,6 +58,7 @@ export default function HazardDetail({ risk, location, onClose }) {
       .then((data) => {
         if (id === requestId.current) {
           setAdvisory(data.advisory);
+          setSmsText(data.sms_text || '');
           setError(null);
         }
       })
@@ -118,7 +130,7 @@ export default function HazardDetail({ risk, location, onClose }) {
               id="hazard-role"
               className="form-select"
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => chooseRole(e.target.value)}
             >
               {ROLES.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -143,9 +155,11 @@ export default function HazardDetail({ risk, location, onClose }) {
                     type="button"
                     className={`lang-btn ${language === code ? 'active' : ''}`}
                     aria-pressed={language === code}
-                    onClick={() => setLanguage(code)}
+                    lang={code}
+                    title={LANGUAGE_LABELS[code] || code}
+                    onClick={() => chooseLanguage(code)}
                   >
-                    {LANGUAGE_LABELS[code] || code}
+                    {LANGUAGE_NATIVE[code] || LANGUAGE_LABELS[code] || code}
                   </button>
                 ))}
               </div>
@@ -166,15 +180,22 @@ export default function HazardDetail({ risk, location, onClose }) {
         ) : advisory ? (
           <div className={`advisory-card advisory-card--${level}`}>
             <div className="advisory-head">
-              <h3 className="advisory-title">{advisory.title}</h3>
-              <ListenButton
-                language={advisory.language}
-                text={[advisory.title, advisory.body, ...advisory.actions].join('. ')}
-              />
+              <h3 className="advisory-title" lang={advisory.language} dir={textDirection(advisory.language)}>
+                {advisory.title}
+              </h3>
+              <div className="advisory-tools">
+                <ListenButton
+                  language={advisory.language}
+                  text={[advisory.title, advisory.body, ...advisory.actions].join('. ')}
+                />
+                <ShareButton title={advisory.title} text={shareText(smsText, location)} />
+              </div>
             </div>
-            <p className="advisory-body">{advisory.body}</p>
+            <p className="advisory-body" lang={advisory.language} dir={textDirection(advisory.language)}>
+              {advisory.body}
+            </p>
             {advisory.actions.length > 0 && (
-              <ul className="advisory-actions">
+              <ul className="advisory-actions" lang={advisory.language} dir={textDirection(advisory.language)}>
                 {advisory.actions.map((action, i) => (
                   <li key={i}>{action}</li>
                 ))}
@@ -301,3 +322,13 @@ const TREND_ICONS = {
   falling: 'trending_down',
   steady: 'trending_flat',
 };
+
+/** The advice as one message, with a link that opens the same place. */
+function shareText(smsText, location) {
+  if (!smsText || typeof window === 'undefined') return smsText;
+  const params = new URLSearchParams({ lat: location.latitude, lon: location.longitude });
+  if (location.name) params.set('name', location.name);
+  if (location.country) params.set('country', location.country);
+  if (location.country_code) params.set('country_code', location.country_code);
+  return `${smsText}\n\n${window.location.origin}/?${params}`;
+}

@@ -20,11 +20,27 @@ class ListenButton extends StatefulWidget {
 /// Locales to try for each of Tayari's language codes, most common first.
 const _locales = {
   'en': ['en-GB', 'en-US', 'en'],
-  'sw': ['sw-KE', 'sw-TZ', 'sw'],
-  'ar': ['ar-SD', 'ar-SA', 'ar-EG', 'ar'],
-  'am': ['am-ET', 'am'],
   'so': ['so-SO', 'so'],
-  'om': ['om-ET', 'om'],
+  'sw': ['sw-KE', 'sw-TZ', 'sw'],
+  'ar': ['ar-SA', 'ar-EG', 'ar-SD', 'ar'],
+  'hi': ['hi-IN', 'hi'],
+  'bn': ['bn-BD', 'bn-IN', 'bn'],
+  'ur': ['ur-PK', 'ur-IN', 'ur'],
+  'ne': ['ne-NP', 'ne'],
+  'ta': ['ta-IN', 'ta-LK', 'ta'],
+  'zh': ['zh-CN', 'zh'],
+  'ja': ['ja-JP', 'ja'],
+  'id': ['id-ID', 'in-ID', 'id'],
+  'fil': ['fil-PH', 'tl-PH', 'fil'],
+  'vi': ['vi-VN', 'vi'],
+  'th': ['th-TH', 'th'],
+  'tr': ['tr-TR', 'tr'],
+  'fa': ['fa-IR', 'fa'],
+  'ps': ['ps-AF', 'ps'],
+  'es': ['es-419', 'es-MX', 'es-ES', 'es'],
+  'pt': ['pt-BR', 'pt-PT', 'pt'],
+  'fr': ['fr-FR', 'fr-CA', 'fr'],
+  'ht': ['ht-HT', 'ht'],
 };
 
 class _ListenButtonState extends State<ListenButton> {

@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.15.0] - 2026-12-22
+### Added
+- **21 languages besides English, each tested before it is offered:** Somali,
+  Swahili, Arabic, Hindi, Bengali, Urdu, Nepali, Tamil, Chinese, Japanese,
+  Indonesian, Filipino, Vietnamese, Thai, Turkish, Persian, Pashto, Spanish,
+  Portuguese, French and Haitian Creole. A place offers the ones spoken there.
+  Results are in docs/language-accuracy.md.
+- **Advice for more kinds of work:** fisher or boat operator, outdoor or
+  construction worker, driver, shopkeeper or trader, health worker, parent or
+  carer, and visitor or traveller, alongside the existing roles.
+- The app starts in your phone's language when Tayari writes it, and languages
+  are listed in their own script (বাংলা, हिन्दी, Español).
+- Listen reads aloud in every language your phone has a voice for.
+- Urdu, Persian and Pashto advice reads right to left.
+
+### Removed
+- **Afar, Amharic, Oromo, Daasanach, Dinka, Luhya and Turkana.** In testing,
+  the AI could not write them safely: it reversed instructions, looped, or
+  handed back the English. If you chose one, the app now shows Swahili, Arabic
+  or English instead. The Ethiopian rivers are in English for now.
+
 ## [1.14.0] - 2026-11-30
 ### Changed
 - **Updates now install over the previous version.** Releases are signed with

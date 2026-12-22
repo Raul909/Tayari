@@ -20,7 +20,7 @@
 
 import { handle } from './gateway.js';
 import { EXAMPLE_PLACES, HAZARD_META, ONSET_LABELS, RISK_WORDS } from '../src/lib/hazard-meta.js';
-import { LANGUAGE_LABELS, ROLES } from '../src/lib/constants.js';
+import { LANGUAGE_LABELS, ROLES, languageOptionLabel, textDirection } from '../src/lib/constants.js';
 
 // FormSubmit's alias for the feedback inbox — see backend/app/routers/feedback.py.
 const FORMSUBMIT_FORM = 'https://formsubmit.co/bc7b96d4113e366589fd2e528232a340';
@@ -243,12 +243,27 @@ async function area(request, context, url) {
   );
 }
 
+/**
+ * The reader's own language, from the browser's Accept-Language header, when
+ * Tayari writes it; otherwise English. A first visit from a Spanish-language
+ * phone opens in Spanish without anyone finding the menu.
+ */
+function browserLanguage(request) {
+  const header = request.headers.get('accept-language') || '';
+  for (const part of header.split(',')) {
+    const tag = part.split(';')[0].trim().toLowerCase();
+    const code = tag === 'tl' || tag.startsWith('tl-') ? 'fil' : tag.split('-')[0];
+    if (code && LANGUAGE_LABELS[code]) return code;
+  }
+  return 'en';
+}
+
 async function hazard(request, context, url) {
   const place = coords(url);
   const h = url.searchParams.get('h') || '';
   if (!place || !/^[a-z_]+$/.test(h)) return Response.redirect(new URL('/lite', request.url).toString(), 302);
   const role = url.searchParams.get('role') || 'general';
-  const lang = url.searchParams.get('lang') || 'en';
+  const lang = url.searchParams.get('lang') || browserLanguage(request);
   const meta = HAZARD_META[h] || { label: h };
   const back = areaHref(place);
   const self = `/lite/hazard?${query({ h, lat: place.latitude, lon: place.longitude, name: place.name, country: place.country, country_code: place.country_code, role, lang })}`;
@@ -261,7 +276,10 @@ async function hazard(request, context, url) {
   if (!result.ok || !result.data) return failure(meta.label, result, self);
 
   const { advisory, risk } = result.data;
-  const dir = advisory.language === 'ar' ? ' dir="rtl"' : '';
+  const direction = textDirection(advisory.language);
+  const dir = ` lang="${esc(advisory.language)}"${direction ? ` dir="${direction}"` : ''}`;
+  // The languages spoken here, plus whichever one this page is in.
+  const offered = [...new Set([...(result.data.languages || Object.keys(LANGUAGE_LABELS)), lang])];
   const actions = (advisory.actions || []).map((a) => `<li>${esc(a)}</li>`).join('');
   const fallback =
     advisory.requested_language && advisory.language !== advisory.requested_language
@@ -293,7 +311,7 @@ async function hazard(request, context, url) {
         .map((k) => `<input type="hidden" name="${k}" value="${esc(k === 'h' ? h : k === 'lat' ? place.latitude : k === 'lon' ? place.longitude : place[k])}">`)
         .join('') +
       `<label for="role">Written for</label><br><select id="role" name="role">${ROLES.map((r) => option(r.value, r.label, role)).join('')}</select><br>` +
-      `<label for="lang">Language</label><br><select id="lang" name="lang">${Object.entries(LANGUAGE_LABELS).map(([v, l]) => option(v, l, lang)).join('')}</select><br>` +
+      `<label for="lang">Language</label><br><select id="lang" name="lang">${offered.filter((v) => LANGUAGE_LABELS[v]).map((v) => option(v, languageOptionLabel(v), lang)).join('')}</select><br>` +
       `<input type="submit" value="Show advice"></form>` +
       (indicators ? `<h2>What this is based on</h2><ul>${indicators}</ul>` : '') +
       (sources ? `<h2>Where this comes from</h2><ul>${sources}</ul>` : '')

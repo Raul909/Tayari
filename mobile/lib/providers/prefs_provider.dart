@@ -43,7 +43,7 @@ class UserPrefsNotifier extends StateNotifier<UserPrefs> {
 
   static UserPrefs _load(SharedPreferences p) => UserPrefs(
         role: p.getString(_kRole) ?? UserPrefs.defaults.role,
-        language: p.getString(_kLang) ?? UserPrefs.defaults.language,
+        language: canonicalLanguage(p.getString(_kLang) ?? deviceLanguage()),
         homeBasinId: p.getString(_kHome),
       );
 
@@ -63,7 +63,7 @@ class UserPrefsNotifier extends StateNotifier<UserPrefs> {
 
   /// Take the signed-in account's role and language.
   Future<void> applyAccount(TayariUser user) async {
-    state = state.copyWith(role: user.preferredRole, language: user.preferredLanguage);
+    state = state.copyWith(role: user.preferredRole, language: canonicalLanguage(user.preferredLanguage));
     await _prefs.setString(_kRole, user.preferredRole);
     await _prefs.setString(_kLang, user.preferredLanguage);
   }

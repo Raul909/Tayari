@@ -83,17 +83,22 @@ def _kwargs(model: str, messages: list[dict], max_tokens: int, temperature: floa
     return kwargs
 
 
-def complete(groq_client, messages: list[dict], *, max_tokens: int, temperature: float) -> str:
+def complete(
+    groq_client, messages: list[dict], *, max_tokens: int, temperature: float,
+    primary_only: bool = False,
+) -> str:
     """
     Run one chat completion and return its text, trying each model in turn.
     Blocking — call it through `asyncio.to_thread`. Raises when every model
-    fails (callers fall back to human-written text).
+    fails (callers fall back to human-written text). With `primary_only`, only
+    the configured model is tried: for work the fallbacks are known to do
+    unsafely, such as translating into a language they failed.
     """
     from groq import AuthenticationError, PermissionDeniedError
 
     groq_client = groq_client or client()
     last_error: Exception | None = None
-    for model in models():
+    for model in models()[:1] if primary_only else models():
         try:
             response = groq_client.chat.completions.create(
                 **_kwargs(model, messages, max_tokens, temperature)

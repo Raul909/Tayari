@@ -7,7 +7,7 @@ import { useToast } from '@/components/Toast';
 import { useAuth } from '@/lib/auth';
 import { currentToken } from '@/lib/auth';
 import { fetchAlertHistory } from '@/lib/api';
-import { LANGUAGE_LABELS, ROLES } from '@/lib/constants';
+import { LANGUAGE_LABELS, LANGUAGE_NATIVE, ROLES } from '@/lib/constants';
 import {
   fetchHazardAdvisory,
   fetchHazardProfile,
@@ -266,9 +266,11 @@ export default function AlertsPage() {
                     key={code}
                     type="button"
                     className={`lang-btn ${language === code ? 'active' : ''}`}
+                    lang={code}
+                    title={LANGUAGE_LABELS[code] || code}
                     onClick={() => setLanguage(code)}
                   >
-                    {LANGUAGE_LABELS[code] || code}
+                    {LANGUAGE_NATIVE[code] || LANGUAGE_LABELS[code] || code}
                   </button>
                 ))}
               </div>

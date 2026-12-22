@@ -3,8 +3,8 @@ Hazard-agnostic advisory generation.
 
 The flood advisory pipeline in `services/advisory.py` is the most carefully
 tuned text path in this codebase — a two-step generate-then-translate flow with
-a leak detector, a stricter retry, an Oromo safety net for two specific
-mistranslations that invert meaning, and a final script sanitizer. That work
+a leak detector, a stricter retry, routing to the one model that writes a
+language well, fallback to a second language, and a final script sanitizer. That work
 exists because a warning that reaches someone in mangled language at the moment
 it matters is worse than no warning.
 
@@ -210,16 +210,6 @@ ACTIONS:
                 except TranslationQualityError:
                     delivered, final_text = Language.ENGLISH, english_text
 
-        if delivered == Language.OROMO:
-            # The same two mistranslations the flood path guards: "dhihaa" means
-            # west, and "olola" means propaganda. Both have appeared in place of
-            # "flood" and "people".
-            final_text = (
-                final_text.replace("dhihaa", "lolaa")
-                .replace("Dhihaa", "Lolaa")
-                .replace("olola", "namoota")
-                .replace("Olola", "Namoota")
-            )
         final_text = _sanitize_translation(final_text, delivered)
 
     title, body, actions = _split_advisory_text(final_text)

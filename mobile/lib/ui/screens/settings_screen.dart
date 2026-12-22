@@ -50,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
               decoration: const InputDecoration(labelText: 'My language'),
               items: [
                 for (final l in kLanguageOptions)
-                  DropdownMenuItem(value: l.value, child: Text(l.label)),
+                  DropdownMenuItem(value: l.value, child: Text(l.optionLabel)),
               ],
               onChanged: (v) {
                 if (v != null) notifier.setLanguage(v);

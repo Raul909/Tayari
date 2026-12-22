@@ -100,36 +100,101 @@ export const RISK_BG_COLORS = {
   EXTREME: 'rgba(131, 41, 26, 0.14)',
 };
 
+// Who the advice is written for. What a person's day contains decides what
+// they can do about a hazard: a fisher secures a boat, a driver avoids a road,
+// a carer moves the people who cannot move themselves. Values match the
+// backend's UserRole; `county_officer` keeps its old value for saved settings.
 export const ROLES = [
   { value: 'general', label: 'General Public' },
   { value: 'farmer', label: 'Farmer' },
-  { value: 'pastoralist', label: 'Pastoralist' },
-  { value: 'county_officer', label: 'County Officer' },
-  { value: 'community_leader', label: 'Community Leader' },
+  { value: 'pastoralist', label: 'Herder / Pastoralist' },
+  { value: 'fisher', label: 'Fisher / Boat Operator' },
+  { value: 'outdoor_worker', label: 'Outdoor / Construction Worker' },
+  { value: 'driver', label: 'Driver / Transport' },
+  { value: 'trader', label: 'Shopkeeper / Trader' },
+  { value: 'health_worker', label: 'Health Worker' },
   { value: 'teacher', label: 'Teacher' },
   { value: 'student', label: 'Student / Youth' },
+  { value: 'caregiver', label: 'Parent / Carer' },
+  { value: 'traveller', label: 'Visitor / Traveller' },
+  { value: 'community_leader', label: 'Community Leader' },
+  { value: 'county_officer', label: 'Local Official' },
 ];
 
-// All languages Tayari can produce advisories in. The set shown for a given
-// basin is driven by that basin's `languages` list from the API (mother-tongue
-// first), so we never offer, say, Oromo for the Daasanach lower Omo.
+// Every language Tayari writes advice in, by its English name (for sentences
+// such as "shown in Swahili instead"). Which ones a place offers comes from
+// the API (`languages` on the profile and the basin), so a reader in Peru is
+// never handed a Somali button. Codes match the backend's Language enum.
 export const LANGUAGE_LABELS = {
   en: 'English',
   so: 'Somali',
   sw: 'Swahili',
-  am: 'Amharic',
-  om: 'Oromo',
   ar: 'Arabic',
-  aa: 'Afar',
-  din: 'Dinka',
-  dsh: 'Daasanach',
-  luy: 'Luhya',
-  tuv: 'Turkana',
+  hi: 'Hindi',
+  bn: 'Bengali',
+  ur: 'Urdu',
+  ne: 'Nepali',
+  ta: 'Tamil',
+  zh: 'Chinese',
+  ja: 'Japanese',
+  id: 'Indonesian',
+  fil: 'Filipino',
+  vi: 'Vietnamese',
+  th: 'Thai',
+  tr: 'Turkish',
+  fa: 'Persian',
+  ps: 'Pashto',
+  es: 'Spanish',
+  pt: 'Portuguese',
+  fr: 'French',
+  ht: 'Haitian Creole',
 };
 
-export const LANGUAGES = Object.entries(LANGUAGE_LABELS).map(
-  ([value, label]) => ({ value, label })
-);
+// Each language in its own words, for the buttons a reader taps. Someone who
+// reads only Bengali can find "বাংলা"; they cannot find "Bengali".
+export const LANGUAGE_NATIVE = {
+  en: 'English',
+  so: 'Soomaali',
+  sw: 'Kiswahili',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  bn: 'বাংলা',
+  ur: 'اردو',
+  ne: 'नेपाली',
+  ta: 'தமிழ்',
+  zh: '中文',
+  ja: '日本語',
+  id: 'Bahasa Indonesia',
+  fil: 'Filipino',
+  vi: 'Tiếng Việt',
+  th: 'ไทย',
+  tr: 'Türkçe',
+  fa: 'فارسی',
+  ps: 'پښتو',
+  es: 'Español',
+  pt: 'Português',
+  fr: 'Français',
+  ht: 'Kreyòl ayisyen',
+};
+
+// Written right to left.
+export const RTL_LANGUAGES = new Set(['ar', 'ur', 'fa', 'ps']);
+
+export function textDirection(code) {
+  return RTL_LANGUAGES.has(code) ? 'rtl' : undefined;
+}
+
+/** "Español (Spanish)" for lists; just "English" where the two are the same. */
+export function languageOptionLabel(code) {
+  const english = LANGUAGE_LABELS[code] || code;
+  const native = LANGUAGE_NATIVE[code];
+  return native && native !== english ? `${native} (${english})` : english;
+}
+
+export const LANGUAGES = Object.keys(LANGUAGE_LABELS).map((value) => ({
+  value,
+  label: languageOptionLabel(value),
+}));
 
 export const REPORT_STATUSES = [
   { value: 'water_rising', label: 'Water rising', color: '#B0812C' },

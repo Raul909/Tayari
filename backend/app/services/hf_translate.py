@@ -1,12 +1,14 @@
 """
 Hugging Face NLLB-200 translation.
 
-Meta's NLLB-200 ("No Language Left Behind") is purpose-built for low-resource
-languages and produces noticeably better East-African translations than a
-general chat LLM — which occasionally leaks English or foreign-language tokens
-into languages like Amharic, Oromo, or Dinka. We route those languages through
-NLLB and let the Groq translator stay as the fallback (and handle the languages
-NLLB does not cover: Afar, Daasanach, Luhya, Turkana).
+Meta's NLLB-200 ("No Language Left Behind") is built for low-resource
+languages. When a Hugging Face token is configured, the languages below go to
+NLLB first and fall back to the Groq translator on any failure.
+
+Production runs without a token, so every language goes through Groq, which is
+what docs/language-accuracy.md measured. NLLB has not been through that
+evaluation: run backend/scripts/eval_translations.py against it before turning
+it on, so a language is never served by a translator nobody has checked.
 
 The classic `api-inference.huggingface.co` host has been retired, so this calls
 the current Inference Providers router at `router.huggingface.co`.
@@ -32,10 +34,7 @@ HF_ROUTER_URL = f"https://router.huggingface.co/hf-inference/models/{NLLB_MODEL}
 NLLB_LANG_CODES = {
     Language.SOMALI: "som_Latn",
     Language.SWAHILI: "swh_Latn",
-    Language.AMHARIC: "amh_Ethi",
     Language.ARABIC: "arb_Arab",
-    Language.OROMO: "gaz_Latn",   # West Central Oromo
-    Language.DINKA: "dik_Latn",   # Southwestern Dinka
 }
 
 SRC_LANG = "eng_Latn"

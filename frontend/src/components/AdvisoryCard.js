@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Icon from '@/components/Icon';
 import { sendChatMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { LANGUAGE_LABELS } from '@/lib/constants';
+import { LANGUAGE_LABELS, textDirection } from '@/lib/constants';
 
 export default function AdvisoryCard({ advisory, basinId, role, language }) {
   const [chatOpen, setChatOpen] = useState(false);
@@ -32,7 +32,7 @@ export default function AdvisoryCard({ advisory, basinId, role, language }) {
   const level = advisory.risk_level?.toLowerCase() || 'low';
   // advisory.language is the language actually delivered (the backend may fall
   // back from an unsupported mother tongue), so it decides the text direction.
-  const dir = advisory.language === 'ar' ? 'rtl' : undefined;
+  const dir = textDirection(advisory.language);
   // When the backend couldn't deliver the requested language (e.g. the AI
   // translator was momentarily unavailable and it fell back to a regional
   // language or English), tell the reader why the text isn't in their language.
@@ -76,10 +76,10 @@ export default function AdvisoryCard({ advisory, basinId, role, language }) {
           Shown in {deliveredName} — {requestedName} isn’t available right now.
         </div>
       )}
-      <div className="advisory-title" dir={dir}>{advisory.title}</div>
-      <div className="advisory-body" dir={dir}>{advisory.body}</div>
+      <div className="advisory-title" dir={dir} lang={advisory.language}>{advisory.title}</div>
+      <div className="advisory-body" dir={dir} lang={advisory.language}>{advisory.body}</div>
       {advisory.actions && advisory.actions.length > 0 && (
-        <ul className="advisory-actions" dir={dir}>
+        <ul className="advisory-actions" dir={dir} lang={advisory.language}>
           {advisory.actions.map((action, i) => (
             <li key={i}>{action}</li>
           ))}

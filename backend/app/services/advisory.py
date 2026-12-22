@@ -9,6 +9,8 @@ closing the gap between information generated and information acted upon.
 import asyncio
 import logging
 import re
+import unicodedata
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -46,27 +48,37 @@ _english_base_cache: dict[str, tuple[str, datetime]] = {}
 TEMPLATE_CACHE_TTL_MINUTES = 20
 
 
+# How each language is named to the model. The native name rides along so the
+# model cannot confuse, say, Filipino with a Philippine regional language.
 LANGUAGE_NAMES = {
     Language.ENGLISH: "English",
     Language.SOMALI: "Somali",
     Language.SWAHILI: "Swahili",
-    Language.AMHARIC: "Amharic",
-    Language.OROMO: "Afaan Oromoo (Oromo)",
     Language.ARABIC: "Arabic",
-    Language.AFAR: "Afar (Qafar af)",
-    Language.DINKA: "Dinka (Thuɔŋjäŋ)",
-    Language.DAASANACH: "Daasanach",
-    Language.LUHYA: "Luhya (Oluluhya)",
-    Language.TURKANA: "Turkana (Ŋaturkana)",
+    Language.HINDI: "Hindi (हिन्दी)",
+    Language.BENGALI: "Bengali (বাংলা)",
+    Language.URDU: "Urdu (اردو)",
+    Language.NEPALI: "Nepali (नेपाली)",
+    Language.TAMIL: "Tamil (தமிழ்)",
+    Language.CHINESE: "Simplified Chinese (简体中文)",
+    Language.JAPANESE: "Japanese (日本語)",
+    Language.INDONESIAN: "Indonesian (Bahasa Indonesia)",
+    Language.FILIPINO: "Filipino (Tagalog)",
+    Language.VIETNAMESE: "Vietnamese (Tiếng Việt)",
+    Language.THAI: "Thai (ภาษาไทย)",
+    Language.TURKISH: "Turkish (Türkçe)",
+    Language.PERSIAN: "Persian (فارسی)",
+    Language.PASHTO: "Pashto (پښتو)",
+    Language.SPANISH: "Spanish (español)",
+    Language.PORTUGUESE: "Portuguese (português)",
+    Language.FRENCH: "French (français)",
+    Language.HAITIAN_CREOLE: "Haitian Creole (Kreyòl ayisyen)",
 }
 
-# Correct, safety-critical flood vocabulary for languages the LLM handles poorly.
-# General LLMs mistranslate the word "flood" and the word "people" in several
-# East African languages — e.g. rendering "people" as a word meaning
-# "propaganda" in Oromo — so we hand the model the right words up front.
+# Correct, safety-critical flood vocabulary, handed to the translator up front.
+# General models have rendered "flood" and "people" as unrelated words in East
+# African languages, so the words a native reader expects are given, not hoped for.
 FLOOD_GLOSSARY = {
-    Language.OROMO: "flood = 'lolaa' (NOT 'dhihaa', which means west); people = 'namoota' (NEVER 'olola', which means propaganda); boats = 'bidiruu' (never 'galaasaa'); schools = 'manneen barnootaa'; health facilities = 'buufataalee fayyaa'; markets = 'gabaa'",
-    Language.AMHARIC: "flood = 'ጎርፍ'; people = 'ሰዎች'; boats = 'ጀልባዎች'; schools = 'ትምህርት ቤቶች'; health facilities = 'የጤና ተቋማት'; markets = 'ገበያዎች'",
     Language.ARABIC: "flood = 'فيضان'; people = 'أشخاص'; boats = 'قوارب'; schools = 'مدارس'; health facilities = 'مرافق صحية'; markets = 'أسواق'",
     # Somali & Swahili terms are taken from the repo's human-reviewed advisory
     # templates below, so the model is steered to the exact vocabulary a native
@@ -75,72 +87,187 @@ FLOOD_GLOSSARY = {
     Language.SWAHILI: "flood = 'mafuriko'; people = 'watu'; river = 'mto'; livestock = 'mifugo'; boats = 'mashua'; schools = 'shule'; health facilities = 'vituo vya afya'; markets = 'masoko'; high ground = 'ardhi ya juu'",
 }
 
+# Who the reader is, for the model. Hazard-neutral on purpose: these are shared
+# by every hazard, the assistant and the basin chat, and an earthquake advisory
+# written for "a resident of the river floodplain" is advice for someone else.
+# The flood prompt adds the river itself.
 ROLE_DESCRIPTIONS = {
-    UserRole.FARMER: "a small-scale farmer who grows crops and keeps some livestock near the river",
-    UserRole.PASTORALIST: "a pastoralist herder who moves livestock and depends on grazing land near the river",
-    UserRole.COUNTY_OFFICER: "a county/district disaster management officer responsible for coordinating emergency response",
-    UserRole.COMMUNITY_LEADER: "a village/community leader responsible for informing and organizing their community",
-    UserRole.TEACHER: "a school teacher or headmaster responsible for the safety of students and school property",
-    UserRole.STUDENT: "a student or young person living near the river",
-    UserRole.GENERAL: "a resident living near the river floodplain",
+    UserRole.GENERAL: "a resident of the area",
+    UserRole.FARMER: "a small-scale farmer who grows crops and keeps some livestock",
+    UserRole.PASTORALIST: "a pastoralist herder who moves livestock between grazing land and water points",
+    UserRole.FISHER: "a fisher or boat operator who works on the sea, a lake or a river and keeps a boat and gear at the shore",
+    UserRole.OUTDOOR_WORKER: "a daily-wage outdoor worker (construction, farm labour, street vending or delivery) who cannot easily stop work",
+    UserRole.DRIVER: "a bus, truck, taxi, motorbike-taxi or delivery driver who spends the day on the roads",
+    UserRole.TRADER: "a shopkeeper or market trader with stock, a stall or a small shop to protect",
+    UserRole.HEALTH_WORKER: "a nurse, doctor or community health worker at a clinic or hospital",
+    UserRole.TEACHER: "a teacher or head teacher responsible for students' safety and school property",
+    UserRole.STUDENT: "a student or young person",
+    UserRole.CAREGIVER: "a parent or carer responsible for young children, elderly relatives or someone with a disability at home",
+    UserRole.TRAVELLER: "a visitor or traveller who does not know the area, its warning signs or its evacuation routes",
+    UserRole.COMMUNITY_LEADER: "a village or neighbourhood leader who informs and organises their community",
+    UserRole.COUNTY_OFFICER: "a local government or disaster management officer (district, county or municipality) who coordinates emergency response",
 }
 
 
 # ── Translation quality guard ────────────────────────────────────────────────
 # The general translation LLM occasionally leaks the source language or a stray
 # foreign-script token into the output — e.g. dropping a Chinese "发生" into an
-# Arabic advisory, or leaving "within 2 days" untranslated in Somali. NLLB was
-# meant to avoid this, but HF no longer serves NLLB through any inference
-# provider, so every non-English advisory now depends on the Groq translator.
-# These helpers detect such leaks (to trigger a stricter re-translation) and, as
-# a last resort, strip any character from a script that must never appear in a
-# flood advisory — so a foreign glyph can never reach a reader at the moment it
-# matters most.
+# Arabic advisory, or leaving "within 2 days" untranslated in Somali. HF no
+# longer serves NLLB through any inference provider, so every non-English
+# advisory depends on the Groq translator. These helpers detect such leaks (to
+# trigger a stricter re-translation) and, as a last resort, strip any character
+# from a script the target language does not use — so a foreign glyph can never
+# reach a reader at the moment it matters most.
+#
+# Which scripts are "foreign" depends on the target: Devanagari is the whole
+# point of a Hindi advisory and noise in a Spanish one. So the guard knows the
+# writing system of every language Tayari serves, and every script a model has
+# been seen to leak.
 
-# Scripts that are never valid in any Tayari advisory. (Arabic, Ethiopic, and
-# Latin — the scripts our languages actually use — are deliberately excluded.)
-_FORBIDDEN_SCRIPT = re.compile(
-    "["
-    "぀-ヿ"   # Japanese kana
-    "㐀-䶿"   # CJK extension A
-    "一-鿿"   # CJK unified ideographs
-    "가-힯"   # Hangul
-    "Ѐ-ӿ"   # Cyrillic
-    "฀-๿"   # Thai
-    "ऀ-ॿ"   # Devanagari
-    "֐-׿"   # Hebrew
-    "]"
-)
-
-# Writing system each language is actually written in. The general LLM has
-# produced Ge'ez-script pseudo-Tigrinya when asked for Afar (a Latin-script
-# language) — unreadable to the intended audience — so the script itself is a
-# strong, deterministic correctness signal.
-_SCRIPT_FAMILIES = {
-    "latin": re.compile(r"[A-Za-zÀ-ɏɐ-ʯḀ-ỿ]"),
-    "arabic": re.compile(r"[؀-ۿݐ-ݿࢠ-ࣿ]"),
-    "ethiopic": re.compile(r"[ሀ-᎟ⶀ-⷟]"),
+_SCRIPT_RANGES = {
+    "latin": "A-Za-zÀ-ɏɐ-ʯḀ-ỿ",
+    "arabic": "؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿",
+    "ethiopic": "ሀ-᎟ⶀ-⷟",
+    "devanagari": "ऀ-ॿ",
+    "bengali": "ঀ-৿",
+    "tamil": "஀-௿",
+    "thai": "฀-๿",
+    "myanmar": "က-႟",
+    "han": "㐀-䶿一-鿿",
+    "kana": "぀-ヿ",
+    "hangul": "가-힯",
+    "cyrillic": "Ѐ-ӿ",
+    "hebrew": "֐-׿",
+    "greek": "Ͱ-Ͽ",
 }
-_EXPECTED_SCRIPT = {
-    Language.AMHARIC: "ethiopic",
-    Language.ARABIC: "arabic",
-    # Everything else Tayari serves — including Afar, Daasanach, Dinka, Luhya,
-    # Turkana, Oromo, Somali, Swahili — is written in Latin script.
+_SCRIPT_RE = {name: re.compile(f"[{chars}]") for name, chars in _SCRIPT_RANGES.items()}
+
+# The writing system(s) each language is written in. Anything not listed is
+# written in Latin script. The general LLM has produced Ge'ez-script
+# pseudo-Tigrinya when asked for a Latin-script language, so the script itself
+# is a strong, deterministic correctness signal.
+_LANGUAGE_SCRIPTS: dict[Language, frozenset[str]] = {
+    Language.ARABIC: frozenset({"arabic"}),
+    Language.URDU: frozenset({"arabic"}),
+    Language.PERSIAN: frozenset({"arabic"}),
+    Language.PASHTO: frozenset({"arabic"}),
+    Language.HINDI: frozenset({"devanagari"}),
+    Language.NEPALI: frozenset({"devanagari"}),
+    Language.BENGALI: frozenset({"bengali"}),
+    Language.TAMIL: frozenset({"tamil"}),
+    Language.THAI: frozenset({"thai"}),
+    Language.CHINESE: frozenset({"han"}),
+    Language.JAPANESE: frozenset({"han", "kana"}),
+}
+_LATIN = frozenset({"latin"})
+
+# How the script rule is phrased to the translator.
+_SCRIPT_NAMES = {
+    "latin": "Latin",
+    "arabic": "Arabic",
+    "ethiopic": "Ge'ez (Ethiopic)",
+    "devanagari": "Devanagari",
+    "bengali": "Bengali",
+    "tamil": "Tamil",
+    "thai": "Thai",
+    "myanmar": "Myanmar",
+    "han": "Simplified Chinese characters",
 }
 
-# Where the model demonstrably cannot write a language at all (Daasanach came
-# back as bare punctuation, Afar as wrong-script gibberish), retrying won't
-# help — no amount of prompting teaches a model a language it has no data for.
-# Instead we deliver the advisory in the basin's regional lingua franca, which
-# the model handles well and the community actually reads. An unreadable
-# "translation" in a flood warning is worse than a readable second language.
+
+def scripts_for(language: Language) -> frozenset[str]:
+    """The script(s) an advisory in `language` is written in."""
+    return _LANGUAGE_SCRIPTS.get(language, _LATIN)
+
+
+def _script_instruction(language: Language) -> str:
+    """The translator's script rule, e.g. 'Write in Devanagari script.'"""
+    if language == Language.JAPANESE:
+        rule = "Write in standard Japanese (kanji and kana)."
+    elif language == Language.CHINESE:
+        rule = "Write in Simplified Chinese characters (not Traditional)."
+    else:
+        (script,) = scripts_for(language)
+        rule = f"Write in {_SCRIPT_NAMES.get(script, script)} script."
+    if scripts_for(language) != _LATIN:
+        rule += " Use Latin letters only for units such as km."
+    return rule
+
+
+def _allowed_scripts(language: Language) -> frozenset[str]:
+    """
+    Scripts that may appear in an advisory in `language`: its own, plus Latin,
+    which every advisory needs for units (km, m³/s), magnitudes (M5.8) and the
+    place names the translator is told to keep as written.
+    """
+    return scripts_for(language) | _LATIN
+
+
+# Punctuation Unicode files under one script but several scripts share. The
+# danda ends sentences in Bengali as well as Hindi, yet lives in the
+# Devanagari block; stripping it would remove every full stop from Bengali.
+_SHARED_PUNCTUATION = frozenset("।॥・")
+
+
+def _is_shared(char: str) -> bool:
+    """Digits and shared punctuation belong to every script."""
+    return char.isdecimal() or char in _SHARED_PUNCTUATION
+
+
+def _foreign_chars(text: str, language: Language) -> list[str]:
+    """
+    Characters from a script `language` does not use. Digits are never foreign:
+    an Urdu advisory may write 95 as ۹۵, and stripping digits would drop a
+    number from a safety message.
+    """
+    allowed = _allowed_scripts(language)
+    found: list[str] = []
+    for name, rx in _SCRIPT_RE.items():
+        if name in allowed:
+            continue
+        found += [c for c in rx.findall(text) if not _is_shared(c)]
+    return found
+
+
+def _letter_census(text: str) -> dict[str, int]:
+    """Letters per script, ignoring digits."""
+    return {
+        name: sum(1 for c in rx.findall(text) if not _is_shared(c))
+        for name, rx in _SCRIPT_RE.items()
+    }
+
+
+# Logographic scripts carry a word in one or two characters, so a complete
+# Chinese translation has far fewer characters than its English source has
+# letters. The content-missing floor has to know that, or every Chinese
+# advisory would be rejected as empty.
+_DENSE_SCRIPTS = frozenset({"han"})
+
+
+# When a translation is unusable even after the stricter retry (wrong script,
+# looping, English left in), or the only model that writes the language well is
+# unavailable, the advisory is delivered in a second language the same readers
+# commonly read. Without an entry here, that is English. An unreadable
+# "translation" in a warning is worse than a readable second language.
 FALLBACK_LANGUAGE = {
-    Language.DAASANACH: Language.AMHARIC,   # lower Omo → Ethiopia
-    Language.AFAR: Language.AMHARIC,        # Awash → Ethiopia
-    Language.LUHYA: Language.SWAHILI,       # Nzoia / Budalangi → Kenya
-    Language.TURKANA: Language.SWAHILI,     # Lake Turkana shore → Kenya
-    Language.DINKA: Language.ARABIC,        # White Nile / Bor → Juba Arabic
+    Language.HAITIAN_CREOLE: Language.FRENCH,
+    Language.PASHTO: Language.PERSIAN,      # Dari is Afghanistan's other national language
+    Language.NEPALI: Language.HINDI,        # same script; widely read in Nepal
 }
+
+# Languages only the primary model writes safely. The fallback models failed
+# them in the accuracy evaluation (docs/language-accuracy.md): Somali turned
+# "more aftershocks are likely" into "strong earthquakes are possible", Nepali
+# told readers 15 cm of moving water "can make you feel safe". When the primary
+# model is unavailable these get a human-written template or FALLBACK_LANGUAGE.
+PRIMARY_MODEL_ONLY = frozenset({
+    Language.SOMALI,
+    Language.INDONESIAN,
+    Language.PASHTO,
+    Language.NEPALI,
+    Language.THAI,
+    Language.HAITIAN_CREOLE,
+})
 
 # The only languages the offline template fallback is actually written in. Every
 # other language, when the LLM is unavailable, is delivered in one of these.
@@ -152,11 +279,11 @@ def _delivered_template_language(language: Language) -> Language:
     Which language the template fallback can *honestly* deliver for a request.
 
     Templates exist only in English, Somali and Swahili. For any other language
-    we prefer that basin's regional lingua franca when we have a template for it
-    (so a Luhya or Turkana reader gets Swahili, not English), otherwise English.
-    The returned language is what the Advisory is *labelled* with, so the UI
-    shows the right language, picks the right text direction, and the voice layer
-    picks the right TTS voice — instead of, say, English text tagged "Amharic".
+    we prefer its fallback language when we have a template for it, otherwise
+    English. The returned language is what the Advisory is *labelled* with, so
+    the UI shows the right language, picks the right text direction, and the
+    voice layer picks the right TTS voice — instead of, say, English text
+    tagged "Bengali".
     """
     if language in TEMPLATE_LANGUAGES:
         return language
@@ -175,6 +302,13 @@ class TranslationQualityError(RuntimeError):
         self.leaks = leaks
 
 
+class PrimaryModelUnavailable(TranslationQualityError):
+    """The only model that writes this language safely did not answer."""
+
+    def __init__(self, language: Language):
+        super().__init__(language, ["(primary model unavailable)"])
+
+
 # Distinctive English words that should never survive translation into another
 # language. Used ONLY to decide whether to retry (never to strip), so an
 # occasional false positive costs one extra API call, not a corrupted advisory.
@@ -190,9 +324,7 @@ _ENGLISH_LEAK_WORDS = frozenset({
     "january", "february", "march", "april", "june", "july", "august",
     "september", "october", "november", "december",
     # High-value safety words that have leaked in real output ("imminent" survived
-    # into a Somali advisory). Exact English spellings — chosen not to collide with
-    # native words in the Latin-script target languages — so a leak means the model
-    # genuinely failed to translate the word, and a retry is warranted.
+    # into a Somali advisory).
     "imminent", "evacuated", "shelter", "danger", "dangerous", "emergency",
     "rescue", "damage", "elderly", "children", "family", "families", "homes",
     "houses", "safety", "urgent", "secure", "relocate", "harvest", "crops",
@@ -200,23 +332,55 @@ _ENGLISH_LEAK_WORDS = frozenset({
     "bridge", "bridges", "drinking", "shelters", "downstream", "upstream",
 })
 
+# Words on that list that are also ordinary words in a Latin-script target
+# language ("hospital" is Spanish, "danger" is French, "level" is how
+# Indonesia names its volcano alert levels). Flagging them would send a correct
+# translation back with an order to remove a correct word.
+_NATIVE_HOMOGRAPHS: dict[Language, frozenset[str]] = {
+    Language.SPANISH: frozenset({"normal", "hospital"}),
+    Language.PORTUGUESE: frozenset({"normal", "hospital"}),
+    Language.FRENCH: frozenset({"normal", "danger", "urgent", "documents", "grain", "imminent"}),
+    Language.INDONESIAN: frozenset({"normal", "level"}),
+    Language.FILIPINO: frozenset({"normal"}),
+    Language.TURKISH: frozenset({"normal"}),
+}
+
 _LABELS_RE = re.compile(r"^\s*(TITLE|BODY|ACTIONS)\s*:", re.IGNORECASE | re.MULTILINE)
 
 
-# Eastern Arabic-Indic digits — an Arabic translation may legitimately render
-# "95" as "٩٥", so digits are normalized before the preservation check.
-_EASTERN_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+def _ascii_digits(text: str) -> str:
+    """Every decimal digit, in any script (٩, ९, ৯, ๙, ９…), as its ASCII digit."""
+    return "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
 
 
 def _digit_groups(text: str) -> set[str]:
     """
     Normalized digit groups ("100,000" → "100000") for number preservation.
-    Handles Eastern Arabic-Indic digits and the Arabic thousands/decimal
-    separators (U+066C/U+066B), so "١٠٠٬٠٠٠" equals "100,000".
+    Handles digits in every script and the Arabic thousands/decimal separators
+    (U+066C/U+066B), so "١٠٠٬٠٠٠" equals "100,000" and "१००" equals "100".
     """
-    normalized = text.translate(_EASTERN_DIGITS)
-    return {re.sub(r"[,.٫٬  ]", "", g)
-            for g in re.findall(r"\d[\d,.٫٬  ]*", normalized)}
+    normalized = _ascii_digits(text)
+    return {re.sub(r"[,.٫٬  ]", "", g)
+            for g in re.findall(r"\d[\d,.٫٬  ]*", normalized)}
+
+
+# A model that cannot write a language often loops: Afar came back as one word
+# repeated hundreds of times ("kaadheeyaa kaadheeyaa kaadheeyaa…") until the
+# token limit cut the advice off. Fluent-looking at a glance, useless to read.
+_REPEAT_RE = re.compile(r"(\S.{1,40}?)(?:\s*\1){5,}", re.DOTALL)
+
+
+def _looks_degenerate(text: str) -> bool:
+    """True for looping output: one unit repeated back to back, or one word everywhere."""
+    match = _REPEAT_RE.search(text)
+    if match and any(c.isalpha() for c in match.group(1)):
+        return True
+    words = re.findall(r"\w{4,}", text.lower())
+    if len(words) >= 30:
+        _, count = Counter(words).most_common(1)[0]
+        if count >= 12 and count > 0.2 * len(words):
+            return True
+    return False
 
 
 def _translation_leaks(
@@ -228,13 +392,14 @@ def _translation_leaks(
 
     HARD problems mean the text is unusable and retrying is pointless (the model
     simply can't write this language): the content is written in the wrong
-    script, or it has almost no words at all (Daasanach came back as bare
-    punctuation). The caller should fall back to another language.
+    script, it was left in English, or it has almost no words at all (Daasanach
+    came back as bare punctuation). The caller should fall back to another
+    language.
 
     SOFT problems are fixable blemishes worth one corrective retry: characters
-    from a script no Tayari language uses, distinctive English words surviving
-    in the content, or numbers from the source that went missing. The English
-    TITLE/BODY/ACTIONS labels are stripped first — those stay by design.
+    from a script the language does not use, distinctive English words
+    surviving in the content, or numbers from the source that went missing. The
+    English TITLE/BODY/ACTIONS labels are stripped first — those stay by design.
 
     English targets are never flagged — there is nothing to translate into.
     """
@@ -245,27 +410,69 @@ def _translation_leaks(
     hard: list[str] = []
     soft: list[str] = []
 
-    # Script census over the content's letters.
-    counts = {fam: len(rx.findall(content)) for fam, rx in _SCRIPT_FAMILIES.items()}
+    counts = _letter_census(content)
     total_letters = sum(counts.values())
-    expected = _EXPECTED_SCRIPT.get(language, "latin")
+    own = scripts_for(language)
+    own_letters = sum(counts[s] for s in own)
 
     if english_source is not None:
         src_letters = len(re.findall(r"[A-Za-z]", _LABELS_RE.sub("", english_source)))
         # A real translation has letters in the same order of magnitude as its
         # source. Bare punctuation/digits (what "Daasanach" actually produced)
-        # falls far below any reasonable floor.
-        if src_letters >= 80 and total_letters < 0.2 * src_letters:
+        # falls far below any reasonable floor, and a model that runs on and
+        # on far above it.
+        floor = 0.08 if own & _DENSE_SCRIPTS else 0.2
+        if src_letters >= 80 and total_letters < floor * src_letters:
             hard.append(f"(content-missing: {total_letters} letters for a {src_letters}-letter source)")
+        if src_letters >= 80 and total_letters > 4 * src_letters:
+            hard.append(f"(runaway: {total_letters} letters for a {src_letters}-letter source)")
+
+        # Output that is the English source handed back. The model did this
+        # for Dinka and Luhya even after the stricter retry, and for a
+        # Latin-script language nothing else here notices: the script is
+        # right, and the leaked words only ever asked for a retry.
+        src_words = set(re.findall(r"[a-z]{4,}", _LABELS_RE.sub("", english_source).lower()))
+        out_words = re.findall(r"[a-z]{4,}", content.lower())
+        if len(out_words) >= 10:
+            shared = sum(1 for w in out_words if w in src_words) / len(out_words)
+            if shared > 0.5:
+                hard.append(f"(untranslated: {shared:.0%} of the words are the English source's)")
+
+        # The actions are the part a reader acts on. Losing all of them leaves
+        # a warning with no advice; losing one can drop the one that matters
+        # ("do not walk through moving water").
+        _, src_body, src_actions = _split_advisory_text(english_source)
+        _, body, actions = _split_advisory_text(text)
+        if src_body and not body:
+            hard.append("(body missing)")
+        if src_actions and not actions:
+            hard.append("(actions missing)")
+        elif len(actions) < len(src_actions):
+            soft.append(f"(actions dropped: {len(actions)} of {len(src_actions)})")
+
+    if _looks_degenerate(content):
+        hard.append("(degenerate: repeated text)")
 
     if total_letters >= 20:
-        wrong = total_letters - counts[expected]
-        if wrong > 0.3 * total_letters:
-            hard.append(f"(wrong-script: {counts} but {language} is written in {expected})")
+        if own == _LATIN:
+            # A Latin-script language written mostly in another script.
+            if total_letters - own_letters > 0.3 * total_letters:
+                hard.append(f"(wrong-script: {counts} but {language} is written in latin)")
+        else:
+            # A non-Latin language may carry some Latin (units, place names),
+            # but a text that is mostly Latin was not translated, and one that
+            # is mostly a third script was translated into the wrong language.
+            foreign = total_letters - own_letters - counts["latin"]
+            if own_letters < 0.5 * total_letters or foreign > 0.3 * total_letters:
+                hard.append(f"(wrong-script: {counts} but {language} is written in {'/'.join(sorted(own))})")
 
-    soft += sorted(set(_FORBIDDEN_SCRIPT.findall(text)))
+    soft += sorted(set(_foreign_chars(text, language)))
     lowered = content.lower()
-    soft += sorted({w for w in re.findall(r"[a-z]{3,}", lowered) if w in _ENGLISH_LEAK_WORDS})
+    native = _NATIVE_HOMOGRAPHS.get(language, frozenset())
+    soft += sorted({
+        w for w in re.findall(r"[a-z]{3,}", lowered)
+        if w in _ENGLISH_LEAK_WORDS and w not in native
+    })
 
     if english_source is not None:
         missing = _digit_groups(english_source) - _digit_groups(text)
@@ -277,13 +484,17 @@ def _translation_leaks(
 def _sanitize_translation(text: str, language: Language) -> str:
     """
     Last-resort cleanup applied to every non-English advisory: drop any
-    forbidden-script character that survived translation (and any retry), then
-    tidy the whitespace the removal leaves behind. This guards the NLLB path,
-    the Groq path, and the Oromo fix-ups alike.
+    character from a script the language does not use that survived
+    translation (and any retry), then tidy the whitespace the removal leaves
+    behind. Digits are always kept.
     """
     if language == Language.ENGLISH:
         return text
-    cleaned = _FORBIDDEN_SCRIPT.sub("", text)
+    allowed = _allowed_scripts(language)
+    cleaned = text
+    for name, rx in _SCRIPT_RE.items():
+        if name not in allowed:
+            cleaned = rx.sub(lambda m: m.group(0) if _is_shared(m.group(0)) else "", cleaned)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
     cleaned = re.sub(r" +\n", "\n", cleaned)
     return cleaned
@@ -504,7 +715,7 @@ RIVER BEHAVIOUR:
 EXPOSURE (within the {impact.flood_zone_km} km flood zone):
 - {impact.estimated_population_at_risk:,} people, {impact.schools_at_risk} schools, {impact.clinics_at_risk + impact.hospitals_at_risk} health facilities, {impact.markets_at_risk} markets
 
-READER: {ROLE_DESCRIPTIONS[role]}. Write in English.
+READER: {ROLE_DESCRIPTIONS[role]}, living or working near the {river_name}. Write in English.
 RULES:
 1. TITLE — max 10 words, specific to this river and moment, not a generic label.
 2. BODY — 3–5 short sentences. Lead with the single most important fact. Give the danger window primarily as a concrete number of days from today ("within 2 days", "over the next 3 days"), not vague soon-language; you may add the weekday in brackets, but the day-count is the main phrasing (numbers stay accurate in every translation, weekday names often do not). Translate one or two numbers into meaning a non-expert feels (e.g. "the river is already carrying twice its normal water"). Never dump all the statistics. No jargon, no panic, no exclamation marks, no emoji.
@@ -555,16 +766,21 @@ ACTIONS:
                 )
                 final_text = None
 
-        # STEP 2b: Groq translation — the fallback, and the only path for
-        # languages NLLB doesn't cover (Afar, Daasanach, Luhya, Turkana).
+        # STEP 2b: Groq translation — the path every language takes while no
+        # Hugging Face token is configured, and the one the accuracy
+        # evaluation (docs/language-accuracy.md) measured.
         if final_text is None:
             try:
                 final_text = await _translate_with_groq(client, english_text, language)
             except TranslationQualityError as e:
-                # The model cannot write this language (e.g. Daasanach came back
-                # as bare punctuation, Afar as wrong-script gibberish). Deliver
-                # the basin's regional language instead — accurate and readable
-                # beats mother-tongue nonsense in a flood warning.
+                # The written template in the reader's own language (Somali)
+                # beats the English the model wrote for the same situation.
+                if isinstance(e, PrimaryModelUnavailable) and language in TEMPLATE_LANGUAGES:
+                    raise
+                # Unusable after the retry (looping, wrong script), or the only
+                # model that writes this language well is unavailable. Deliver
+                # the second language its readers read instead: accurate and
+                # readable beats mother-tongue nonsense in a flood warning.
                 delivered = FALLBACK_LANGUAGE.get(language, Language.ENGLISH)
                 logger.warning(
                     f"Unusable {language} translation ({e.leaks[:4]}); "
@@ -581,16 +797,7 @@ ACTIONS:
                         delivered = Language.ENGLISH
                         final_text = english_text
 
-        # STEP 3: Oromo safety net — applies to whichever translator ran, so a
-        # catastrophic mistranslation ("dhihaa"=west, "olola"=propaganda) can
-        # never reach the reader. Replaces are no-ops when the tokens are absent.
-        if delivered == Language.OROMO:
-            final_text = (
-                final_text.replace("dhihaa", "lolaa").replace("Dhihaa", "Lolaa")
-                .replace("olola", "namoota").replace("Olola", "Namoota")
-            )
-
-        # STEP 4: Final scrub — strip any forbidden-script glyph that slipped
+        # STEP 3: Final scrub — strip any forbidden-script glyph that slipped
         # through translation and the retry, guarding every path above at once.
         final_text = _sanitize_translation(final_text, delivered)
 
@@ -686,52 +893,50 @@ async def _run_groq_translation(
     """One Groq translation call. `leaked` marks a corrective retry (see caller)."""
     lang_name = LANGUAGE_NAMES[language]
     glossary = FLOOD_GLOSSARY.get(language, "")
-    translate_prompt = f"""You are a professional translator. Translate the following flood advisory into natural, fluent {lang_name}. This is a life-safety message, so accuracy matters more than style.
+    translate_prompt = f"""You are a professional translator. Translate the following hazard advisory into natural, fluent {lang_name}, the way a careful local newspaper or radio station would write it. This is a life-safety message, so accuracy matters more than style.
 RULES:
 1. Translate the MEANING faithfully and completely. Do not add, remove, exaggerate, or change any fact. Do not paraphrase freely — stay true to the source.
 2. Leave NO English word in the output — not one (e.g. "Thursday", "imminent", "evacuate", "river" must all become {lang_name} words).
-3. Keep every number exactly as given, as digits (e.g. 50,000; 126%; 95%). Never spell numbers out, drop them, or change them.
+3. Keep every number exactly as given, as digits (e.g. 50,000; 126%; 95%). Never spell numbers out, drop them, round them, or regroup them into other units (no 万, lakh or crore).
 4. Weekday and month names: use the correct, standard {lang_name} name. If you are not certain of it, instead write the number of days already given in the text — never invent, transliterate, or guess a date word (writing a wrong day is dangerous).
-5. Keep place names and river/basin names as they are; do not translate proper names into unrelated words.
-6. Keep the labels "TITLE:", "BODY:", and "ACTIONS:" in English exactly as shown. Only translate the text after them.
-7. Write ONLY in the {lang_name} script. Never emit a character from any other writing system (no Chinese, Japanese, Korean, Cyrillic, Thai, etc.)."""
+5. Write place names and river/basin names the way they are normally written in {lang_name}; never translate a proper name into an unrelated word.
+6. Keep the labels "TITLE:", "BODY:", and "ACTIONS:" in English exactly as shown, and translate ALL the text after each of them, including the whole title line (it is a headline, not a name).
+7. {_script_instruction(language)} Never emit a character from any other writing system.
+8. Keep every "do not" and "never" as a clear prohibition. A reversed instruction is the most dangerous possible error."""
     if glossary:
         translate_prompt += f"""
-8. Use this exact, life-critical vocabulary (using a wrong word here can cost lives): {glossary}"""
+9. Use this exact, life-critical vocabulary (using a wrong word here can cost lives): {glossary}"""
     translate_prompt += "\n"
     if leaked:
         translate_prompt += f"""
 Your previous attempt was REJECTED: it left these non-{LANGUAGE_NAMES[language]} tokens in the output: {', '.join(leaked[:8])}.
 Re-translate the ENTIRE advisory into {LANGUAGE_NAMES[language]}. Every one of those tokens must be gone. Keep only the digits, units, and the English labels TITLE:/BODY:/ACTIONS:.
 """
-    if language == Language.OROMO:
-        translate_prompt += """
-Example translation for Oromo:
-English:
-TITLE: Flood Warning — Omo River (High Level)
-BODY: Omo River discharge has reached 126% and may cross the flood threshold within one day (Thursday to Saturday). In the danger zone are 50,000 people, 7 schools, 4 health facilities, and 4 markets.
-ACTIONS:
-- Prepare boats and ambulances in advance.
-
-Oromo Translation:
-TITLE: Akeekkachiisa Lolaa — Laga Omoo (Sadarkaa Ol'aanaa)
-BODY: Dhangala'iinsi Laga Omoo %126 gahee, guyyaa tokko keessatti daangaa lolaa darbuu danda'a (Kamisa hanga Sanbataa). Naannoo balaa keessa namoonni 50,000, manneen barnootaa 7, buufataalee fayyaa 4, fi gabaan 4 argamu.
-ACTIONS:
-- Bidiruuwwanii fi ambulaansota dursanii qopheessaa.
-"""
     translate_prompt += f"""
 
 Source Advisory in English:
 {english_text}"""
 
-    return await asyncio.to_thread(
-        llm.complete, client, [{"role": "user", "content": translate_prompt}],
-        max_tokens=1024,
-        # Translation is a faithfulness task, not a creative one, so both passes
-        # run cool — the model sticks to a literal, leak-free rendering instead of
-        # paraphrasing. The corrective retry runs cooler still.
-        temperature=0.1 if leaked else 0.2,
-    )
+    primary_only = language in PRIMARY_MODEL_ONLY
+    try:
+        return await asyncio.to_thread(
+            llm.complete, client, [{"role": "user", "content": translate_prompt}],
+            max_tokens=1024,
+            # Translation is a faithfulness task, not a creative one, so both passes
+            # run cool — the model sticks to a literal, leak-free rendering instead of
+            # paraphrasing. The corrective retry runs cooler still.
+            temperature=0.1 if leaked else 0.2,
+            primary_only=primary_only,
+        )
+    except llm.KeyRejected:
+        raise
+    except Exception as e:
+        # The primary model is unavailable for a language only it writes
+        # safely: never hand it to a weaker model. Callers deliver a second
+        # language, or a human-written template in the language where one exists.
+        if primary_only:
+            raise PrimaryModelUnavailable(language) from e
+        raise
 
 
 def _parse_advisory_response(
@@ -800,9 +1005,9 @@ def _generate_template_advisory(
     Template-based advisory fallback when the LLM is unavailable.
     Supports English, Somali, and Swahili with pre-written templates.
 
-    A language without a template is delivered — and honestly labelled — in the
-    regional lingua franca we do have (Swahili for Luhya/Turkana) or English,
-    rather than English text mislabelled as the requested mother tongue.
+    A language without a template is delivered, and honestly labelled, in a
+    second language that has one, or in English, rather than as English text
+    mislabelled as the requested language.
     """
     language = _delivered_template_language(language)
     days = risk.threshold_exceedance_days or 3

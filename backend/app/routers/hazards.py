@@ -220,6 +220,9 @@ async def hazard_advisory(
         "advisory": advisory.model_dump(mode="json"),
         "risk": risk.model_dump(mode="json"),
         "sms_text": sms_text(advisory),
+        # The languages offered at this place, so a client that has not loaded
+        # the profile (the text-only pages) can offer the same choice.
+        "languages": [lang.value for lang in profile.languages],
     }
 
 

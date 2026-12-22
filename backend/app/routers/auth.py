@@ -26,7 +26,7 @@ from app.models.db_models import (
     ChatMemoryORM, PasswordResetORM, SavedBasinORM, SavedPlaceORM,
     UserCredentialORM, UserPrefsORM, UserProfileORM, UserSessionORM,
 )
-from app.models.schemas import Language, UserRole
+from app.models.schemas import Language, UserRole, canonical_language
 from app.services.auth import (
     create_session, get_current_user, hash_password, token_hash, verify_password,
 )
@@ -82,7 +82,7 @@ def account_view(user: UserProfileORM, email: Optional[str]) -> dict:
         "email": email,
         "display_name": user.display_name,
         "preferred_role": user.preferred_role,
-        "preferred_language": user.preferred_language,
+        "preferred_language": canonical_language(user.preferred_language),
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }
 

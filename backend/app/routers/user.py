@@ -15,6 +15,7 @@ from app.models.db_models import (
 from app.models.schemas import (
     SavedPlaceCreate, SavedPlaceResponse, UserProfile, UserPrefsResponse,
     UserPrefsUpdate, SavedBasinResponse, UserProfileUpdate,
+    canonical_language,
 )
 
 MAX_SAVED_PLACES = 25
@@ -34,7 +35,7 @@ async def get_my_profile(
     cred = await session.get(UserCredentialORM, user.id)
     return UserProfile(
         id=user.id, email=cred.email if cred else None, display_name=user.display_name,
-        preferred_role=user.preferred_role, preferred_language=user.preferred_language,
+        preferred_role=user.preferred_role, preferred_language=canonical_language(user.preferred_language),
         created_at=user.created_at,
     )
 
@@ -60,7 +61,7 @@ async def update_my_profile(
     cred = await session.get(UserCredentialORM, user.id)
     return UserProfile(
         id=user.id, email=cred.email if cred else None, display_name=user.display_name,
-        preferred_role=user.preferred_role, preferred_language=user.preferred_language,
+        preferred_role=user.preferred_role, preferred_language=canonical_language(user.preferred_language),
         created_at=user.created_at,
     )
 

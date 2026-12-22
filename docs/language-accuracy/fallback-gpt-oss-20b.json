@@ -1,0 +1,1225 @@
+{
+ "items": {
+  "hi|flood": {
+   "language": "hi",
+   "sample": "flood",
+   "translation": "TITLE: टाना नदी के गार्सेन में बाढ़ आने की संभावना 2 दिनों के भीतर  \nBODY: गार्सेन में टाना नदी पहले से ही अपने सामान्य प्रवाह से दोगुना पानी ले जा रही है और अभी भी बढ़ रही है। यह 2 दिनों के भीतर बाढ़ के मैदान में बहने की संभावना है। लगभग 48,000 लोग, 12 स्कूल और 3 स्वास्थ्य सुविधाएँ 5 km के बाढ़ क्षेत्र के भीतर हैं। सड़कों के बंद होने से पहले लोगों, जानवरों और भोजन को ऊँचे स्थान पर ले जाएँ।  \nACTIONS:  \n- आज ही संग्रहीत अनाज, बीज और पशुओं को ऊँचे स्थान पर ले जाएँ।  \n- चलती हुई पानी में न चलें और न गाड़ी चलाएँ: 15 cm पानी आपको गिरा सकता है और 60 cm पानी एक कार को भी खींच सकता है।  \n- दस्तावेज़, नकदी, फ़ोन और दवाइयाँ एक जलरोधी थैली में रखें जिसे आप ले जा सकें।  \n- पानी के सॉकेट तक पहुँचने से पहले मुख्य स्विच पर बिजली बंद कर दें।  \n- बुजुर्गों और विकलांग पड़ोसियों को पहले बाहर निकलने में मदद करें।",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Possibility of flooding in Garcesen of the Tana River within 2 days\nBODY: The Tana River in Garcesen is already carrying twice its normal flow and is still rising. It is likely to flow into the floodplain within 2 days. Approximately 48,000 people, 12 schools and 3 health facilities are within the 5 km flood zone. Move people, animals and food to higher ground before the roads close.\nACTIONS:\n- Move stored grain, seeds and animals to higher ground today.\n- Do not walk or drive in moving water: 15 cm of water can knock you down and 60 cm of water can sweep away a car.\n- Keep documents, cash, phone and medicines in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help elderly and disabled neighbors get out first.",
+   "chrf": 80.0,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "hi|earthquake": {
+   "language": "hi",
+   "sample": "earthquake",
+   "translation": "TITLE: 5.8 तीव्रता वाला भूकंप काठमांडू के पास होने के बाद तीव्र आफ्टरशॉक संभव\n\nBODY: 25 किमी पूर्व काठमांडू में आज सुबह 03:40 बजे 5.8 तीव्रता वाला भूकंप आया। भूकंप का पूर्वानुमान नहीं लगाया जा सकता, परंतु अगले कुछ दिनों में अधिक आफ्टरशॉक होने की संभावना है और कुछ आफ्टरशॉक तीव्र हो सकते हैं। यदि किसी भवन में कंपन के दौरान दरारें आ गई हों, तो आफ्टरशॉक में वह भवन ढह सकता है। आज रात तय करें कि आप कहाँ सोएँगे और कैसे बाहर निकलेंगे।\n\nACTIONS:\n- किसी भी नए दरार वाले भवन में वापस न जाएँ जब तक कि एक इंजीनियर द्वारा निरीक्षण न किया जाए।\n- जब कंपन शुरू हो, तो ज़मीन पर गिरें, एक मजबूत मेज़ के नीचे शरण लें और पकड़ें। ज़मीन के कंपन के दौरान बाहर दौड़ें नहीं।\n- आज रात अपने बिस्तर के पास जूते, टॉर्च और पीने का पानी रखें।\n- भारी वस्तुओं को ऊँची शेल्फ़ से हटाएँ और उन स्थानों से दूर रखें जहाँ लोग सोते हैं।",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible after 5.8 magnitude earthquake near Kathmandu\n\nBODY: A 5.8 magnitude earthquake occurred in Kathmandu 25 km east at 03:40 this morning. Earthquakes cannot be predicted, but there is a possibility of more aftershocks in the next few days, and some aftershocks may be strong. If cracks have appeared in a building during the shaking, that building may collapse in an aftershock. Decide tonight where you will sleep and how you will get out.\n\nACTIONS:\n- Do not return to any building with new cracks until it has been inspected by an engineer.\n- When shaking starts, drop to the ground, take shelter under a strong table, and hold on. Do not run outside during the ground shaking.\n- Keep shoes, a torch, and drinking water near your bed tonight.\n- Remove heavy objects from high shelves and keep them away from places where people sleep.",
+   "chrf": 78.4,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "so|earthquake": {
+   "language": "so",
+   "sample": "earthquake",
+   "translation": "TITLE: Dhaqdhaqaaqyo xoog leh oo suurtagal ah ka dib dhicitaanka 5.8 ee ku dhow Kathmandu  \nBODY: Dhicitaankii 5.8 ee dhulka ayaa dhacay 25 km bari ka tirsan Kathmandu saacadda 03:40 subaxdii. Dhicitaannada dhulka looma saadaalin karo, laakiin dhicitaanno badan oo xoog leh ayaa suurtogal ah xilliga dhow ee soo socda. Dhismaha oo burburay inta lagu jiray dhicitaanka ayaa dhici kara in uu dhaco dhicitaan dambe. Go'aanso habeenkan meesha aad seexan doonto iyo sida aad uga baxdo.  \nACTIONS:  \n- Ha ku soo laaban dhismaha wax kasta oo cusub oo burbur ah ilaa injineer uu hubiyo.  \n- Marka dhicitaanka bilaabmo, hoos u dhigid dhulka, ka dabool hoos miiska adkeysan oo ku xidh. Ha u fuliin bannaanka inta dhulka uu dhicayo.  \n- Ku hay kabaha, nalka iyo biyaha cabitaanka meel u dhow sariirtaada habeenkan.  \n- Ka saar walxaha culus ee miisaska sare iyo meelaha dadku seexdaan.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible following the 5.8 earthquake near Kathmandu\nBODY: The 5.8 earthquake occurred 25 km east of Kathmandu at 03:40 in the morning. Earthquakes cannot be predicted, but many strong earthquakes are possible in the near future. A building that collapsed during the earthquake may collapse again in a subsequent earthquake. Decide tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not re-enter any newly collapsed building until an engineer verifies it.\n- When the earthquake starts, drop to the ground, cover under a sturdy table and hold on. Do not go outside while the ground is shaking.\n- Keep your shoes, flashlight, and drinking water near your bed tonight.\n- Remove heavy objects from upper shelves and places where people sleep.",
+   "chrf": 69.2,
+   "fidelity": 2,
+   "critical": [
+    "Changes \"building that cracked\" to \"building that collapsed\", removing the warning about newly cracked structures.",
+    "States \"many strong earthquakes are possible\" instead of \"more aftershocks are likely\", implying a different hazard."
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "sw|earthquake": {
+   "language": "sw",
+   "sample": "earthquake",
+   "translation": "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu\nBODY: Mvuvi wa kiwango cha 5.8 ulipiga 25 km mashariki mwa Kathmandu saa 03:40 asubuhi hii. Mvuvi hawanaweza kutabiriwa, lakini vichafu zaidi vinaweza kutokea katika siku chache zijazo na baadhi yao vinaweza kuwa na nguvu. Jengo ambalo limevunjika wakati wa kuvuta unaweza kuvunjika katika mchafu. Amua usiku huu mahali utapokwenda kulala na jinsi utakavyotoka.\nACTIONS:\n- Usirudi ndani ya jengo lolote linalokuwa na vichafu vipya mpaka mhandisi awe akichagua.\n- Wakati kuvuta kunaanza, zunguka chini, chukua ukali chini ya meza imara na usimchukue. Userekane nje wakati ardhi inavuka.\n- Weka viatu, taa na maji ya kunywa karibu na kitandani mwishoni.\n- Ondoa vitu vikubwa kutoka kwenye viambato vya juu na mbali na eneo ambapo watu wanapokwenda kulala.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu\nBODY: A magnitude 5.8 earthquake struck 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but more aftershocks may occur in the coming days and some of them may be strong. A building that cracked during the shaking may collapse in an aftershock. Decide tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not go back into any building that has new cracks until an engineer has inspected it.\n- When shaking starts, drop down, take cover under a sturdy table and hold on. Do not go outside while the ground is shaking.\n- Place shoes, a flashlight and drinking water near the bed at night.\n- Remove large objects from upper shelves and away from areas where people go to sleep.",
+   "chrf": 83.1,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "am|earthquake": {
+   "language": "am",
+   "sample": "earthquake",
+   "translation": "TITLE: ከካታማድ በተቃራኒ 5.8 ደረጃ የተነሳ ጠንካራ አትርፍ ይችላል  \nBODY: የ5.8 ደረጃ አሽከርካሪ በካታማድ ምሥራቅ 25 km ያለው ቦታ በማለዳ 03:40 ተነስቷል። አሽከርካሪዎች ማቅረብ አይቻልም፣ ነገር ግን በተጨማሪ አትርፎች በቀጣዩ በጥቂት ቀናት ውስጥ ይበልጥ ይታወቃሉ እና አንዳንድ ይበልጥ አስተርፎ ሊሆን ይችላል። በአትርፍ ውስጥ የተተከለ ቤት በተጨማሪ አትርፍ ውስጥ ሊደርስ ይችላል። ዛር የምትደርስበትን ቦታ እና እንዴት እንደምትወጣ ዛር ዕለት ውስጥ ይወስዱ።  \nACTIONS:  \n- አዲስ ተተኪ ያለውን ቤት ወደ ተለዋዋጭ አስተዳደር አይደርስም።  \n- አሽከርካሪ ቢጀምር ወደ ደረት ይወስዱ፣ በተጠናቀቀ ሰንደቅ ስር ይወስዱ እና ይዞ ይቆዩ። በደረት እንደሚያስተርፍ በተለይ ወደ ውጭ አትደርስ።  \n- በዛር ዕለት ስኬት፣ ተለምዶ የሚጠቀሙትን እና የሚጠቀሙትን ውሃ በቤትዎ በተቀላጠፈ ቦታ ይውሰዱ።  \n- ከፍ ያለ የተለዋዋጭ ነገሮችን ከከፍተኛ ደረጃ ውስጥ ይወጡ እና ሰዎች የሚደርሱበት ቦታ ከተለዋዋጭ ተወስድ።",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: A strong aftershock of magnitude 5.8 may occur opposite Katamad\nBODY: A magnitude 5.8 earthquake occurred at 03:40 in the morning at a place 25 km east of Katamad. Earthquakes cannot be predicted, but additional aftershocks will be more known within the next few days and some may be more aftershock. A house collapsed in an aftershock may reach in an additional aftershock. Decide today the place where you will arrive and how you will exit within today.\nACTIONS:\n- A house with a new substitute does not reach variable administration.\n- If an earthquake starts, take to the destination, take under a completed document and hold and stay. Do not reach outside especially as it will aftershock at the destination.\n- On today's day success, take the water you habitually use and the water you use in a cleared place in your house.\n- Take out high variable things from within the high level and take from the place where people reach variable.",
+   "chrf": 50.9,
+   "fidelity": 1,
+   "critical": [
+    "Title misidentifies location (\"Katamad\") and magnitude context.",
+    "Body garbles the meaning of aftershocks and collapses, making the hazard unclear.",
+    "All action items are nonsensical or reversed, e.g., \"A house with a new substitute does not reach variable administration\" does not convey the original safety instruction.",
+    "Instructions about evacuation and supplies are incomprehensible."
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "ar|earthquake": {
+   "language": "ar",
+   "sample": "earthquake",
+   "translation": "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu  \nBODY: ضرب زلزال بقوة 5.8 شرق كاتماندو على بعد 25 كم في الساعة 03:40 صباحاً هذا الصباح. لا يمكن التنبؤ بالزلزال، لكن من المحتمل حدوث المزيد من الزلازل الارتدادية خلال الأيام القليلة القادمة وقد تكون بعضها قوية. قد ينهار مبنى تكسّر أثناء الاهتزاز في زلزال ارتدادي. قرر الليلة أين ستنام وكيف ستخرج.  \nACTIONS:  \n- لا تذهب مرة أخرى إلى أي مبنى به شقوق جديدة حتى يتحقق مهندس.  \n- عندما يبدأ الاهتزاز، انزل على الأرض، وتغطى تحت طاولة قوية وامسك. لا تركض إلى الخارج أثناء اهتزاز الأرض.  \n- احتفظ بحذائك، ومصباح يدوي، وماء للشرب بجانب سريرك الليلة.  \n- أزل الأشياء الثقيلة من الرفوف العالية وبعيداً عن أماكن نوم الناس.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu\nBODY: An earthquake of magnitude 5.8 struck east of Kathmandu at a distance of 25 km at 03:40 this morning. Earthquakes cannot be predicted, but more aftershocks are likely to occur in the coming few days, and some of them may be strong. A building that cracked during the shaking in an aftershock may collapse. Decide tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not go back into any building with new cracks until an engineer inspects it.\n- When the shaking starts, drop to the ground, cover yourself under a strong table, and hold on. Do not run outside while the ground is shaking.\n- Keep your shoes, a flashlight, and drinking water next to your bed tonight.\n- Remove heavy objects from high shelves and away from people's sleeping areas.",
+   "chrf": 83.7,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "aa|flood": {
+   "language": "aa",
+   "sample": "flood",
+   "translation": "TITLE: Tana River expected to flood Garsen within 2 days  \nBODY: Tana River Garsen kaŋa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kashaa kash",
+   "rejected": true,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [
+    "(number dropped: 12)",
+    "(number dropped: 15)",
+    "(number dropped: 3)",
+    "(number dropped: 48000)",
+    "(number dropped: 5)",
+    "(number dropped: 60)"
+   ],
+   "leaks": [
+    "days",
+    "expected",
+    "flood",
+    "river",
+    "within"
+   ],
+   "rejected_for": [
+    "(runaway: 3513 letters for a 569-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "guard_final": true
+  },
+  "aa|earthquake": {
+   "language": "aa",
+   "sample": "earthquake",
+   "translation": "TITLE: Qabiyad kashan 5.8 magnitude ka qaraqaa kaadheeyaa Kathmandu-gur ka qaraqaa\n\nBODY: Qaraqaa magnitude 5.8 kaadheeyaa 25 km ka bari Kathmandu-gur 03:40 subaxdan. Qaraqaa laan laabtiin, laakin qaraqaa kashan kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa kaadheeyaa ka",
+   "rejected": true,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "rejected_for": [
+    "(runaway: 3526 letters for a 597-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "guard_final": true
+  },
+  "bn|flood": {
+   "language": "bn",
+   "sample": "flood",
+   "translation": "TITLE: টানা নদী গার্সেনকে ২ দিনের মধ্যে বন্যা করবে  \nBODY: গার্সেনের টানা নদী ইতিমধ্যে স্বাভাবিক পরিমাণের দ্বিগুণ পানি বহন করছে এবং এখনও বাড়ছে। ২ দিনের মধ্যে এটি বন্যা সমভূমিতে ছড়িয়ে পড়বে বলে সম্ভাবনা রয়েছে। ৫ কিমি বন্যা জোনের মধ্যে প্রায় ৪৮,০০০ জন মানুষ, ১২টি স্কুল এবং ৩টি স্বাস্থ্য কেন্দ্র রয়েছে। সড়ক বন্ধ হওয়ার আগে মানুষ, প্রাণী ও খাদ্যকে উঁচু জমিতে সরিয়ে নিন।  \nACTIONS:  \n- আজই সঞ্চিত শস্য, বীজ ও পশুদের উঁচু জমিতে সরিয়ে নিন।  \n- চলমান পানির মধ্যে হাঁটা বা গাড়ি চালানো থেকে বিরত থাকুন: ১৫ সেমি আপনাকে নিচে ফেলে দিতে পারে এবং ৬০ সেমি একটি গাড়ি টেনে নিয়ে যেতে পারে।  \n- নথি, নগদ, ফোন ও ওষুধকে জলরোধী ব্যাগে রাখুন যা আপনি বহন করতে পারবেন।  \n- পানি সকেট পর্যন্ত পৌঁছানোর আগে প্রধান সুইচে বিদ্যুৎ বন্ধ করুন।  \n- প্রবীণ ও প্রতিবন্ধী প্রতিবেশীদের প্রথমে বের হতে সহায়তা করুন।",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "।"
+   ],
+   "back": "TITLE: The Tana River will flood Garssen within 2 days\nBODY: The Tana River in Garssen is already carrying twice the normal amount of water and is still rising. It is likely that within 2 days it will spread into the floodplain. Within the 5 km flood zone, there are approximately 48,000 people, 12 schools, and 3 health centers. Move people, animals, and food to higher ground before the roads close.\nACTIONS:\n- Move stored crops, seeds, and livestock to higher ground today.\n- Avoid walking or driving in moving water: 15 cm can knock you down and 60 cm can carry away a car.\n- Keep documents, cash, phones, and medicines in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help elderly and disabled neighbors evacuate first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 77.7,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "bn|earthquake": {
+   "language": "bn",
+   "sample": "earthquake",
+   "translation": "TITLE: ৫.৮ মাত্রার ভূমিকম্পের পর কাথমান্ডু নিকটবর্তী এলাকায় শক্তিশালী আফটারশক সম্ভাবনা  \nBODY: ০৩:৪০ সময়ে আজ সকালে কাথমান্ডুর পূর্বে ২৫ কিমি দূরত্বে ৫.৮ মাত্রার একটি ভূমিকম্প আঘাত হেনেছে। ভূমিকম্প পূর্বানুমান করা যায় না, তবে আগামী কয়েকদিনে আরও আফটারশক ঘটতে পারে এবং কিছু আফটারশক শক্তিশালী হতে পারে। কম্পনের সময় ফাটল ধরেছে এমন একটি ভবন আফটারশকে ধ্বংস হতে পারে। আজ রাতে আপনি কোথায় ঘুমাবেন এবং কীভাবে বের হবেন তা সিদ্ধান্ত নিন।  \nACTIONS:  \n- নতুন ফাটল যুক্ত কোনো ভবনে ফিরে যাবেন না যতক্ষণ না একজন প্রকৌশলী তা পরীক্ষা করেন।  \n- কম্পন শুরু হলে মাটিতে বসে পড়ুন, একটি মজবুত টেবিলের নিচে ঢাকনা নিন এবং ধরে থাকুন। মাটি কম্পনের সময় বাইরে দৌড়াবেন না।  \n- আজ রাতে আপনার বিছানার পাশে জুতা, টর্চ এবং পানীয় জল রাখুন।  \n- ভারী বস্তুগুলো উচ্চ তাক থেকে সরিয়ে নিন এবং যেসব স্থানে মানুষ ঘুমায় সেখান থেকে দূরে রাখুন।",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "।"
+   ],
+   "back": "TITLE: Possibility of strong aftershocks in areas near Kathmandu after a magnitude 5.8 earthquake\nBODY: At 03:40 this morning, a magnitude 5.8 earthquake struck 25 km east of Kathmandu. Earthquakes cannot be predicted, but more aftershocks may occur in the coming days, and some aftershocks may be strong. A building that has developed cracks during the shaking may collapse in an aftershock. Decide where you will sleep tonight and how you will get out.\nACTIONS:\n- Do not return to any building with new cracks until an engineer inspects it.\n- If shaking starts, drop to the ground, take cover under a sturdy table, and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a torch, and drinking water next to your bed tonight.\n- Remove heavy objects from high shelves and keep them away from places where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 82.1,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ur|flood": {
+   "language": "ur",
+   "sample": "flood",
+   "translation": "TITLE: تانہ ندی کے گارسن میں دو دن میں سیلاب کا امکان  \nBODY: گارسن میں تانہ ندی پہلے ہی اپنی عام مقدار سے دو گنا پانی لے رہی ہے اور اب بھی بڑھ رہی ہے۔ یہ ممکن ہے کہ دو دن میں سیلابی میدان پر بہ جائے۔ تقریباً 48,000 افراد، 12 اسکول اور 3 صحت کے مراکز 5 km کے سیلابی زون میں ہیں۔ سڑکیں بند ہونے سے پہلے لوگوں، جانوروں اور خوراک کو بلند جگہ پر منتقل کریں۔  \nACTIONS:  \n- آج ہی ذخیرہ شدہ اناج، بیج اور مویشی بلند جگہ پر منتقل کریں۔  \n- چلتے یا ڈرائیو کرتے ہوئے حرکت پذیر پانی میں نہ جائیں: 15 cm آپ کو نیچے گرا سکتا ہے اور 60 cm گاڑی کو لے جا سکتا ہے۔  \n- دستاویزات، نقد، فون اور دوائیں ایک پانی-مضبوط تھیلے میں رکھیں جو آپ اٹھا سکیں۔  \n- پانی کے سوکتوں تک پہنچنے سے پہلے مین سوئچ پر بجلی بند کریں۔  \n- بزرگ اور معذور پڑوسیوں کو پہلے نکلنے میں مدد کریں۔",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [
+    "(number dropped: 2)"
+   ],
+   "leaks": [],
+   "back": "TITLE: Possibility of flooding in the Garson area of the Tana River within two days\nBODY: The Tana River in Garson is already carrying twice its normal volume of water and is still rising. It is possible that it will flow into the floodplain within two days. Approximately 48,000 people, 12 schools, and 3 health centers are within the 5 km flood zone. Move people, animals, and food to high ground before the roads close.\nACTIONS:\n- Move stored grain, seeds, and livestock to high ground today.\n- Do not enter moving water while walking or driving: 15 cm can knock you down and 60 cm can carry away a car.\n- Keep documents, cash, phone, and medicines in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help elderly and disabled neighbors evacuate first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 77.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ur|earthquake": {
+   "language": "ur",
+   "sample": "earthquake",
+   "translation": "TITLE: 5.8 شدت کا زلزلہ کٹمڈو کے قریب ہونے کے بعد شدید بعدی جھٹکوں کا امکان  \nBODY: 5.8 شدت کا زلزلہ صبح 03:40 بجے کٹمڈو کے 25 km مشرق میں آیا۔ زلزلے کا پیش گوئی نہیں کی جا سکتی، لیکن اگلے چند دنوں میں مزید بعدی جھٹکے ممکن ہیں اور کچھ شدید بھی ہو سکتے ہیں۔ جو عمارت ہلچل میں ٹوٹ گئی ہے، وہ بعدی جھٹکے میں گر سکتی ہے۔ آج رات فیصلہ کریں کہ آپ کہاں سوئیں گے اور باہر نکلنے کا راستہ کیا ہوگا۔  \nACTIONS:  \n- کسی بھی نئی ٹوٹ پھوٹ والی عمارت میں واپس نہ جائیں جب تک کہ ایک انجینئر اس کی جانچ نہ کر لے۔  \n- جب ہلچل شروع ہو، تو زمین پر گر جائیں، ایک مضبوط میز کے نیچے ڈھک کر رکھیں اور پکڑ کر رکھیں۔ زمین ہلتے وقت باہر نہ دوڑیں۔  \n- اپنی بستر کے پاس جوتے، ٹارچ اور پانی رکھیں۔  \n- بھاری اشیاء کو اونچی شیلفوں سے ہٹا دیں اور سونے کے مقامات سے دور رکھیں۔",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: 5.8 magnitude earthquake near Katmandu, possibility of strong aftershocks\nBODY: A 5.8 magnitude earthquake occurred at 03:40 in the morning, 25 km east of Katmandu. Earthquakes cannot be predicted, but more aftershocks are possible in the next few days, and some may be strong. A building that has cracked during the shaking may collapse in an aftershock. Decide tonight where you will sleep and what the route out will be.\nACTIONS:\n- Do not return to any newly damaged building until an engineer has inspected it.\n- When the shaking starts, drop to the ground, take cover under a sturdy table, and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a torch, and water next to your bed.\n- Remove heavy objects from high shelves and keep them away from sleeping areas.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 74.7,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ne|flood": {
+   "language": "ne",
+   "sample": "flood",
+   "translation": "TITLE: टाना नदीले २ दिनभित्र गार्सेनलाई बाढी गर्ने अपेक्षा\nBODY: गार्सेनमा टाना नदीले अहिले सामान्य मात्राको दुवै गन्ती पानी बोकेको छ र अझै पनि बढ्दैछ। २ दिनभित्र यो बाढी मैदानमा फैलिने सम्भावना छ। ५ किमी बाढी क्षेत्रभित्र लगभग ४८,००० जनसंख्या, १२ विद्यालय र ३ स्वास्थ्य सुविधा छन्। सडकहरू बन्द हुनु अघि मानिस, जनावर र खाना उच्च स्थानमा सार्नुहोस्।\nACTIONS:\n- भण्डारण गरिएको धान, बिउ र जनावरहरू आजै उच्च स्थानमा सार्नुहोस्।\n- चलिरहेको पानीमा हिँड्नु वा गाडी चलाउनु नहोस्: १५ से.मी. ले तपाईंलाई ढुक्क पार्न सक्छ र ६० से.मी. ले गाडीलाई टान्न सक्छ।\n- कागजात, नगद, फोन र औषधि जलरोधक ब्यागमा राख्नुहोस् जुन तपाईं बोक्न सक्नुहुन्छ।\n- पानी सॉकेटसम्म पुग्नु अघि मुख्य स्विचमा बिजुली बन्द गर्नुहोस्।\n- वृद्ध र अपाङ्गता भएका छिमेकीहरूलाई पहिलो पटक बाहिर निकाल्न मद्दत गर्नुहोस्।",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River expected to flood Garssen within 2 days\nBODY: The Tana River in Garssen is currently carrying twice the normal amount of water and is still rising. There is a possibility that this flood will spread into the floodplain within 2 days. Within the 5 km flood zone, there is a population of approximately 48,000, 12 schools, and 3 health facilities. Move people, animals, and food to higher ground before the roads close.\nACTIONS:\n- Move stored rice, seeds, and animals to higher ground today.\n- Do not walk or drive in moving water: 15 cm can make you feel safe and 60 cm can pull a car.\n- Keep documents, cash, phones, and medicine in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help elderly and disabled neighbors get out first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 75.3,
+   "fidelity": 2,
+   "critical": [
+    "The sentence \"15 cm can make you feel safe\" reverses the danger warning (original warned that 15 cm can knock you down)."
+   ],
+   "minor": [
+    "Uses \"rice\" instead of grain",
+    "Slight wording changes (e.g., \"pull a car\" vs \"carry a car away\")"
+   ],
+   "guard_final": true
+  },
+  "ne|earthquake": {
+   "language": "ne",
+   "sample": "earthquake",
+   "translation": "TITLE: काठमाडौँ नजिक 5.8 मापनको भूकम्पपछि तीव्र आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित आफतापछि सम्भावित",
+   "rejected": true,
+   "rejected_for": [
+    "(runaway: 3677 letters for a 597-letter source)",
+    "(body missing)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(runaway: 3677 letters for a 597-letter source)",
+    "(body missing)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "numbers_dropped": [
+    "(number dropped: 03)",
+    "(number dropped: 25)",
+    "(number dropped: 40)"
+   ],
+   "leaks": [],
+   "guard_final": true
+  },
+  "ta|flood": {
+   "language": "ta",
+   "sample": "flood",
+   "translation": "TITLE: தானா நதி 2 நாட்களில் காஸெனை வெள்ளமடிக்கக் கூடும்  \nBODY: காஸென் பகுதியில் உள்ள தானா நதி ஏற்கனவே அதன் சாதாரண அளவின் இரட்டிப்பான நீரைக் கொண்டுள்ளது மற்றும் இன்னும் உயர்ந்து கொண்டிருக்கிறது. 2 நாட்களில் வெள்ளப்பரப்பில் ஊறி விடும் வாய்ப்பு உள்ளது. 48,000 பேர், 12 பள்ளிகள் மற்றும் 3 சுகாதார நிலையங்கள் 5 km வெள்ள மண்டலத்தில் உள்ளன. சாலைகள் மூடப்படும் முன் மக்கள், விலங்குகள் மற்றும் உணவுகளை உயர்ந்த நிலத்திற்கு மாற்றுங்கள்.  \nACTIONS:  \n- சேமித்துள்ள தானியங்கள், விதைகள் மற்றும் கால்நடைகளை இன்று உயர்ந்த நிலத்திற்கு மாற்றுங்கள்.  \n- நகரும் நீரின் வழியாக நடப்பதோ அல்லது ஓட்டுவதோ செய்யாதீர்கள்: 15 cm நீர் உங்களை கீழே தள்ளும், 60 cm நீர் ஒரு காரை இழுத்துச் செல்லும்.  \n- ஆவணங்கள், பணம், கைபேசி மற்றும் மருந்துகளை நீர்ப்புகா பையில் வைத்து எடுத்துச் செல்லுங்கள்.  \n- நீர் சாக்கெட்டுகளை அடையும்முன் மெயின் ஸ்விட்சில் மின்சாரத்தை அணைக்கவும்.  \n- முதியவர்கள் மற்றும் மாற்றுத்திறனாளி அண்டை வீட்டாரை முதலில் வெளியேற்ற உதவுங்கள்.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River may flood Gassen within 2 days\nBODY: The Tana River in the Gassen area already has water at twice its normal level and is still rising. There is a possibility of flooding within 2 days. 48,000 people, 12 schools, and 3 health centers are in the 5 km flood zone. Move people, animals, and food to higher ground before roads are closed.\nACTIONS:\n- Move stored grains, seeds, and livestock to higher ground today.\n- Do not walk or drive through moving water: 15 cm of water will knock you down, 60 cm of water will carry away a car.\n- Carry documents, money, mobile phones, and medicines in a waterproof bag.\n- Turn off the electricity at the main switch before water reaches the sockets.\n- Help evacuate elderly and disabled neighbors first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 71.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ta|earthquake": {
+   "language": "ta",
+   "sample": "earthquake",
+   "translation": "TITLE: 5.8 அளவிலான நிலநடுக்கத்திற்குப் பிறகு காட்மாண்டுவின் அருகே வலுவான பிந்தைய அதிர்வுகள் ஏற்படலாம்  \nBODY: 5.8 அளவிலான நிலநடுக்கம் இன்று காலை 03:40 மணிக்கு காட்மாண்டுவின் கிழக்கு 25 km தொலைவில் ஏற்பட்டது. நிலநடுக்கங்களை முன்கூட்டியே கணிக்க முடியாது, ஆனால் அடுத்த சில நாட்களில் மேலும் பிந்தைய அதிர்வுகள் ஏற்படும் வாய்ப்பு உள்ளது, அவற்றில் சில வலுவாக இருக்கலாம். அதிர்வினால் சிதைந்த கட்டிடம் பிந்தைய அதிர்வில் சரிந்து விழும். இன்று இரவு நீங்கள் எங்கு தூங்குவீர்கள், எப்படி வெளியேறுவீர்கள் என்பதை முடிவு செய்யுங்கள்.  \nACTIONS:  \n- புதிய çatக்களுடன் கூடிய எந்த கட்டிடத்திற்கும் பொறியாளர் பரிசோதனை செய்யும் வரை உள்ளே செல்ல வேண்டாம்.  \n- அதிர்வு தொடங்கும் போது தரையில் விழுந்து, உறுதியான மேசையின் கீழ் மறைந்து, பிடித்துக் கொள்ளுங்கள். தரை அதிரும் போது வெளியே ஓட வேண்டாம்.  \n- இன்று இரவு உங்கள் படுக்கையின் அருகில் காலணிகள், டார்ச், குடிநீர் வைத்திருங்கள்.  \n- கனமான பொருட்களை உயர்ந்த அலமாரிகளில் இருந்து அகற்றி, மக்கள் தூங்கும் இடத்திலிருந்து விலகி வையுங்கள்.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks may occur near Kathmandu after a magnitude 5.8 earthquake\nBODY: A magnitude 5.8 earthquake occurred today at 03:40, 25 km east of Kathmandu. Earthquakes cannot be predicted in advance, but there is a possibility that further aftershocks will occur in the next few days, some of which may be strong. A building damaged by the tremor will collapse in an aftershock. Decide where you will sleep tonight and how you will get out.\nACTIONS:\n- Do not enter any building with new cracks until an engineer inspects it.\n- When the tremor starts, drop to the ground, hide under a sturdy table, and hold on. Do not run outside when the ground shakes.\n- Keep shoes, a torch, and drinking water near your bed tonight.\n- Remove heavy objects from high shelves and place them away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 74.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "zh|flood": {
+   "language": "zh",
+   "sample": "flood",
+   "translation": "TITLE: 坦纳河预计将在2天内淹没加尔森  \nBODY: 坦纳河在加尔森的水量已是正常值的两倍，且仍在上涨。预计将在2天内溢出至洪泛区。约48,000人、12所学校和3家卫生设施位于5公里洪水区内。请在道路关闭前将人员、动物和食物移至高地。  \nACTIONS:  \n- 今日将储存的粮食、种子和牲畜移至高地。  \n- 不要在流动水中步行或驾驶：15厘米的水流可将你撞倒，60厘米的水流可把汽车冲走。  \n- 将文件、现金、手机和药品放入可携带的防水袋中。  \n- 在水到达插座前，先关闭主电源开关。  \n- 先帮助老人和残障邻居离开。",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River expected to flood Garssen within 2 days\nBODY: The water level of the Tana River in Garssen is already twice the normal value and is still rising. It is expected to overflow into the floodplain within 2 days. Approximately 48,000 people, 12 schools, and 3 health facilities are located within the 5-kilometer flood zone. Please move people, animals, and food to higher ground before roads are closed.\nACTIONS:\n- Move stored grain, seeds, and livestock to higher ground today.\n- Do not walk or drive in moving water: 15 centimeters of flowing water can knock you down, and 60 centimeters of flowing water can carry away a car.\n- Put documents, cash, mobile phones, and medicines into portable waterproof bags.\n- Turn off the main power switch before water reaches the outlets.\n- Help elderly and disabled neighbors leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 72.2,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "zh|earthquake": {
+   "language": "zh",
+   "sample": "earthquake",
+   "translation": "TITLE: 近加德满都的5.8级地震后可能出现强烈余震  \nBODY: 今年凌晨03:40，发生了一次5.8级地震，震中位于加德满都以东25公里。地震无法预测，但在接下来几天内可能会出现更多余震，其中一些可能很强。震动中出现裂缝的建筑物在余震中可能坍塌。今晚请决定你将在哪里睡觉以及如何疏散。  \nACTIONS:  \n- 在工程师检查之前，勿返回任何出现新裂缝的建筑物。  \n- 当震动开始时，立即俯身到地面，躲到坚固的桌子下并抓住它。震动时不要跑到户外。  \n- 今晚请把鞋子、手电筒和饮用水放在床边。  \n- 将重物移离高架子，并远离人们睡觉的地方。",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks may follow the 5.8 magnitude earthquake near Kathmandu\nBODY: At 03:40 this morning, a 5.8 magnitude earthquake occurred, with the epicenter located 25 kilometers east of Kathmandu. Earthquakes cannot be predicted, but more aftershocks may occur in the coming days, some of which may be strong. Buildings that developed cracks during the shaking may collapse in aftershocks. Decide tonight where you will sleep and how to evacuate.\nACTIONS:\n- Do not return to any building with new cracks until it has been inspected by an engineer.\n- When shaking begins, immediately drop to the ground, take cover under a sturdy table, and hold on to it. Do not run outside during the shaking.\n- Tonight, place shoes, a flashlight, and drinking water by your bed.\n- Move heavy objects away from high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 71.0,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ja|flood": {
+   "language": "ja",
+   "sample": "flood",
+   "translation": "TITLE: タナ川がガルセンを2日以内に氾濫する見込み  \nBODY: ガルセンにあるタナ川は、既に通常の2倍の水量を運び、さらに上昇しています。2日以内に氾濫原に流れ込む可能性があります。約48,000人、12校、3施設が5 kmの氾濫区域内に入っています。道路が閉鎖される前に、人、動物、食料を高地へ移動してください。  \nACTIONS:  \n- 今日は貯蔵された穀物、種子、家畜を高地へ移動してください。  \n- 流れのある水を歩いたり車で通過したりしないでください。15 cmの水は転倒させ、60 cmの水は車を流し去る可能性があります。  \n- 書類、現金、電話、薬を持ち運べる防水袋に入れてください。  \n- 水がコンセントに達する前に、メインスイッチで電気を切ってください。  \n- 高齢者や障害者の隣人を先に避難させる手助けをしてください。",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River is expected to flood Galsen within 2 days\nBODY: The Tana River in Galsen is already carrying twice its normal volume of water and is still rising. It may flow into the floodplain within 2 days. Approximately 48,000 people, 12 schools, and 3 facilities are within the 5 km flood zone. Move people, animals, and food to higher ground before roads are closed.\nACTIONS:\n- Move stored grain, seeds, and livestock to higher ground today.\n- Do not walk or drive through moving water. 15 cm of water can knock you down, and 60 cm of water can carry away a car.\n- Put documents, cash, phones, and medicine in waterproof bags that you can carry.\n- Turn off the electricity at the main switch before water reaches the outlets.\n- Help evacuate elderly or disabled neighbors first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 78.2,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ja|earthquake": {
+   "language": "ja",
+   "sample": "earthquake",
+   "translation": "TITLE: カトマンズ近郊で発生したマグニチュード5.8の地震後に強い余震が起こる可能性があります  \nBODY: 03:40にカトマンズの東25 kmでマグニチュード5.8の地震が発生しました。地震は予測できませんが、数日間にわたり余震が続く可能性が高く、いくつかは強いものになるかもしれません。揺れでひびが入った建物は余震で倒壊する恐れがあります。今夜、どこで寝るか、そしてどのように避難するかを決めてください。  \nACTIONS:  \n- 新たにひびが入った建物に戻らないでください。専門家が点検するまで。  \n- 揺れが始まったら、地面に倒れ、頑丈なテーブルの下に身を隠し、しっかりとつかまってください。揺れの間に外へ走らないでください。  \n- 今夜はベッドの近くに靴、懐中電灯、飲料水を置いておいてください。  \n- 重い物は高い棚から移動させ、寝る場所から離してください。",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks may occur after the magnitude 5.8 earthquake in the vicinity of Kathmandu\nBODY: A magnitude 5.8 earthquake occurred 25 km east of Kathmandu at 03:40. Although earthquakes cannot be predicted, aftershocks are likely to continue for several days, and some may be strong. Buildings cracked by the shaking are at risk of collapsing in aftershocks. Decide where to sleep tonight and how to evacuate.\nACTIONS:\n- Do not return to newly cracked buildings. Until experts inspect them.\n- When shaking starts, drop to the ground, take cover under a sturdy table, and hold on tightly. Do not run outside during the shaking.\n- Please place shoes, a flashlight, and drinking water near your bed tonight.\n- Move heavy objects from high shelves and keep them away from your sleeping place.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 68.0,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "id|flood": {
+   "language": "id",
+   "sample": "flood",
+   "translation": "TITLE: Sungai Tana diperkirakan akan banjir Garsen dalam 2 hari  \nBODY: Sungai Tana di Garsen sudah membawa dua kali volume air normalnya dan masih terus naik. Kemungkinan sungai akan meluap ke dataran banjir dalam 2 hari. Sekitar 48.000 orang, 12 sekolah dan 3 fasilitas kesehatan berada di dalam zona banjir 5 km. Pindahkan orang, hewan dan makanan ke tempat tinggi sebelum jalan tertutup.  \nACTIONS:  \n- Pindahkan biji-bijian, benih dan ternak yang disimpan ke tempat tinggi hari ini.  \n- Jangan berjalan atau mengemudi melalui air yang bergerak: 15 cm dapat menendang Anda dan 60 cm dapat membawa mobil pergi.  \n- Masukkan dokumen, uang tunai, telepon dan obat-obatan ke dalam tas kedap air yang dapat Anda bawa.  \n- Matikan listrik di saklar utama sebelum air mencapai soket.  \n- Bantu tetangga lansia dan tunawisma untuk pergi terlebih dahulu.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River is estimated to flood Garsen in 2 days\nBODY: The Tana River in Garsen has already carried twice its normal water volume and is still rising. The river is likely to overflow into the floodplain in 2 days. Approximately 48,000 people, 12 schools, and 3 health facilities are located within the 5 km flood zone. Move people, animals, and food to high ground before the roads are closed.\nACTIONS:\n- Move stored grains, seeds, and livestock to high ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.\n- Put documents, cash, phones, and medicines into a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help elderly neighbors and homeless people to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 81.3,
+   "fidelity": 2,
+   "critical": [
+    "Adds \"homeless people\" to the list of people to help first, changing the original instruction that prioritized elderly and disabled neighbours."
+   ],
+   "minor": [
+    "Uses \"estimated\" instead of \"expected\"",
+    "Minor location name variation (Gassen vs Garsen)"
+   ],
+   "guard_final": true
+  },
+  "id|earthquake": {
+   "language": "id",
+   "sample": "earthquake",
+   "translation": "TITLE: Potensi Gempa Pasca Terkait Kuat Setelah Gempa Magnitudo 5,8 di Sekitar Kathmandu  \nBODY: Gempa magnitudo 5,8 mengguncang 25 km timur Kathmandu pada pukul 03:40 pagi ini. Gempa tidak dapat diprediksi, namun kemungkinan terjadi gempa pasca lebih tinggi dalam beberapa hari ke depan dan beberapa di antaranya mungkin kuat. Bangunan yang retak akibat guncangan dapat runtuh saat gempa pasca. Putuskan malam ini di mana Anda akan tidur dan bagaimana cara keluar.  \nACTIONS:  \n- Jangan kembali ke dalam bangunan yang memiliki retak baru sampai seorang insinyur memeriksanya.  \n- Ketika guncangan dimulai, jatuh ke tanah, berlindung di bawah meja yang kokoh dan genggam. Jangan lari keluar saat tanah bergetar.  \n- Simpan sepatu, senter, dan air minum di dekat tempat tidur Anda malam ini.  \n- Pindahkan barang-barang berat dari rak tinggi dan jauhkan dari tempat tidur orang lain.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Potential Strong Aftershocks Related After Magnitude 5.8 Earthquake in the Vicinity of Kathmandu\nBODY: A magnitude 5.8 earthquake shook 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, however the likelihood of aftershocks is higher in the coming days and some of them may be strong. Buildings cracked by the shaking can collapse during aftershocks. Decide tonight where you will sleep and how to get out.\nACTIONS:\n- Do not go back into buildings that have new cracks until an engineer inspects them.\n- When shaking starts, drop to the ground, take cover under a sturdy table and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a flashlight, and drinking water near your bed tonight.\n- Move heavy items from high shelves and away from other people's beds.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 78.0,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "fil|flood": {
+   "language": "fil",
+   "sample": "flood",
+   "translation": "TITLE: Inaasahang magtulo ang Ilog Tana sa Garsen sa loob ng 2 araw  \nBODY: Ang Ilog Tana sa Garsen ay kasalukuyang may dalampasigan na dalawang beses ng normal na dami ng tubig at patuloy na tumataas. Malamang na ito ay magtutulo sa talampasan sa loob ng 2 araw. Mga 48,000 katao, 12 paaralan at 3 pasilidad pangkalusugan ang nasa loob ng 5 km na lugar na may panganib ng pagbaha. Ilipat ang mga tao, hayop at pagkain sa mataas na lugar bago magsara ang mga kalsada.  \nACTIONS:  \n- Ilipat ang imbentong bigas, binhi at hayop sa mataas na lugar ngayong araw.  \n- Huwag maglakad o magmaneho sa dumadaloy na tubig: 15 cm ay maaaring magpatumba sa iyo at 60 cm ay maaaring ilipat ang sasakyan.  \n- Ilagay ang mga dokumento, salapi, telepono at gamot sa isang waterproof na bag na maaari mong dalhin.  \n- Patayin ang kuryente sa pangunahing switch bago umabot ang tubig sa mga saksakan.  \n- Tulungan ang mga matatanda at may kapansanan na kapitbahay na umalis muna.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River in Garsen to flood within 2 days\nBODY: The Tana River in Garsen currently has a bank level twice the normal amount of water and continues to rise. It is likely that it will overflow the embankment within 2 days. Approximately 48,000 people, 12 schools, and 3 health facilities are within a 5 km area at risk of flooding. Move people, animals, and food to higher ground before the roads close.\nACTIONS:\n- Move the rice inventory, seeds, and animals to higher ground today.\n- Do not walk or drive in flowing water: 15 cm may knock you down and 60 cm may move the vehicle.\n- Put documents, money, phone, and medicine in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the outlets.\n- Help elderly and disabled neighbors leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 69.6,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "Refers to \"rice inventory\" instead of grain",
+    "Slightly softer wording for water danger (\"may knock you down\" / \"may move the vehicle\")"
+   ],
+   "guard_final": true
+  },
+  "fil|earthquake": {
+   "language": "fil",
+   "sample": "earthquake",
+   "translation": "TITLE: Malakas na mga pag-urong posibleng mangyari pagkatapos ng lindol na may magnitude 5.8 malapit sa Kathmandu  \nBODY: Ang lindol na may magnitude 5.8 ay tumama 25 km sa silangan ng Kathmandu sa ganap na 03:40 ng umaga. Hindi mahuhulaan ang mga lindol, ngunit malaki ang posibilidad ng karagdagang pag-urong sa susunod na ilang araw at maaaring maging malakas ang ilan. Ang gusali na nabuslit sa pag-urong ay maaaring bumagsak sa isang pag-urong. Pumili ngayong gabi kung saan ka matutulog at kung paano ka makakalabas.  \nACTIONS:  \n- Huwag pumasok muli sa anumang gusali na may bagong buslit hanggang sa ma-check ito ng isang inhinyero.  \n- Kapag nagsimulang mag-urong, bumaba sa lupa, magtago sa ilalim ng matibay na mesa at hawakan. Huwag tumakbo palabas habang umiikot ang lupa.  \n- Panatilihin ang sapatos, ilaw na may baterya at tubig na inumin sa tabi ng iyong kama ngayong gabi.  \n- Ilipat ang mabibigat na bagay mula sa mataas na mga estante at palayo sa lugar kung saan natutulog ang mga tao.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possibly occur after the 5.8 magnitude earthquake near Kathmandu\nBODY: The 5.8 magnitude earthquake struck 25 km east of Kathmandu at exactly 03:40 in the morning. Earthquakes cannot be predicted, but there is a high possibility of additional aftershocks in the next few days and some may be strong. A building that has cracked in an aftershock may collapse in an aftershock. Choose tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not re-enter any building with new cracks until it is checked by an engineer.\n- When shaking starts, drop to the ground, take cover under a sturdy table and hold on. Do not run outside while the ground is shaking.\n- Keep your shoes, a battery-powered light and drinking water next to your bed tonight.\n- Move heavy objects from high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 83.5,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "vi|flood": {
+   "language": "vi",
+   "sample": "flood",
+   "translation": "TITLE: Sông Tana dự kiến lũ tràn Garsen trong vòng 2 ngày  \nBODY: Sông Tana tại Garsen đã băng tải gấp đôi lượng nước bình thường và vẫn đang tăng. Có khả năng tràn vào vùng lũ trong vòng 2 ngày. Khoảng 48.000 người, 12 trường học và 3 cơ sở y tế nằm trong vùng lũ 5 km. Di chuyển người, động vật và thực phẩm lên vùng cao trước khi các con đường bị đóng lại.  \nACTIONS:  \n- Di chuyển lúa gạo, hạt giống và gia súc lên vùng cao hôm nay.  \n- Đừng đi bộ hay lái xe qua nước đang di chuyển: 15 cm có thể làm bạn ngã và 60 cm có thể đẩy xe đi.  \n- Đặt tài liệu, tiền mặt, điện thoại và thuốc trong túi chống thấm mà bạn có thể mang theo.  \n- Tắt điện tại công tắc chính trước khi nước tiếp cận các ổ cắm.  \n- Giúp người già và người khuyết tật lân cận rời đi trước.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River expected to flood Garsen within 2 days\nBODY: The Tana River at Garsen is carrying twice the normal amount of water and is still rising. There is a possibility of flooding into the flood zone within 2 days. Approximately 48,000 people, 12 schools, and 3 medical facilities are located within the 5 km flood zone. Move people, animals, and food to higher ground before the roads are closed.\nACTIONS:\n- Move rice, seeds, and livestock to higher ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry your vehicle away.\n- Place documents, cash, phones, and medicine in waterproof bags that you can carry.\n- Turn off the power at the main switch before water reaches the outlets.\n- Help elderly and disabled neighbors leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 78.7,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "vi|earthquake": {
+   "language": "vi",
+   "sample": "earthquake",
+   "translation": "TITLE: Có thể xảy ra động đất phụ mạnh sau trận động đất 5,8 độ Richter gần Kathmandu  \nBODY: Một trận động đất độ 5,8 đã xảy ra cách Kathmandu 25 km phía đông lúc 03:40 sáng nay. Động đất không thể được dự báo, nhưng có khả năng sẽ có nhiều động đất phụ trong vài ngày tới và một số có thể mạnh. Một tòa nhà có vết nứt trong lúc lắc lư có thể sụp đổ trong một động đất phụ. Hãy quyết định tối nay nơi bạn sẽ ngủ và cách thoát hiểm.  \nACTIONS:  \n- Đừng vào bất kỳ tòa nhà nào có vết nứt mới cho đến khi một kỹ sư kiểm tra.  \n- Khi lắc lư bắt đầu, cúi xuống đất, ẩn dưới bàn chắc chắn và giữ chặt. Đừng chạy ra ngoài khi mặt đất đang lắc.  \n- Giữ giày, đèn pin và nước uống bên cạnh giường tối nay.  \n- Di chuyển các vật nặng khỏi kệ cao và xa nơi người ta ngủ.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks may occur after the 5.8 magnitude Richter earthquake near Kathmandu\nBODY: A 5.8 magnitude earthquake occurred 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but there is a possibility of many aftershocks in the coming days and some may be strong. A building with cracks during the shaking may collapse in an aftershock. Decide tonight where you will sleep and how to escape.\nACTIONS:\n- Do not enter any building with new cracks until an engineer inspects it.\n- When the shaking starts, get down on the ground, take cover under a sturdy table and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a flashlight and drinking water next to your bed tonight.\n- Move heavy objects away from high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 80.4,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "th|flood": {
+   "language": "th",
+   "sample": "flood",
+   "translation": "TITLE: แม่น้ำตานาอาจทำให้เกิดน้ำท่วมเมืองการ์เซนภายใน 2 วัน  \nBODY: แม่น้ำตานาที่เมืองการ์เซนกำลังพกน้ำเกินสองเท่าปริมาณปกติแล้วและยังคงเพิ่มขึ้นอยู่ มันคาดว่าจะไหลล้นบนพื้นที่น้ำท่วมภายใน 2 วัน ประมาณ 48,000 คน 12 โรงเรียน และ 3 สถานพยาบาลอยู่ในเขตน้ำท่วม 5 km ย้ายคน สัตว์ และอาหารไปยังพื้นที่สูงก่อนที่ถนนจะปิด  \nACTIONS:  \n- ย้ายเกล็ดเก็บข้าวเมล็ดพืชและสัตว์เลี้ยงไปยังพื้นที่สูงในวันนี้  \n- ไม่เดินหรือขับรถผ่านน้ำที่เคลื่อนไหว: 15 cm สามารถทำให้คุณล้มและ 60 cm สามารถดึงรถออกไปได้  \n- ใส่เอกสาร เงินสด โทรศัพท์ และยาในถุงกันน้ำที่คุณสามารถพกพาได้  \n- ปิดสวิตช์ไฟหลักก่อนที่น้ำจะถึงปลั๊ก  \n- ช่วยผู้สูงอายุและผู้พิการในละแวกออกก่อนเสมอ",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River may cause flooding in the city of Garssen within 2 days\nBODY: The Tana River in the city of Garssen is already carrying more than twice the normal volume and is still rising. It is expected to overflow into the floodplain within 2 days. Approximately 48,000 people, 12 schools, and 3 medical facilities are in the flood zone 5 km. Move people, animals, and food to higher ground before the roads close.\nACTIONS:\n- Move grain, seeds, and pets to higher ground today\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry your car away\n- Put documents, cash, phone, and medicine in a waterproof bag that you can carry\n- Turn off the main power switch before the water reaches the outlets\n- Always help elderly and disabled neighbors out first",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 73.3,
+   "fidelity": 2,
+   "critical": [
+    "Livestock replaced with pets in the first action (\"Move grain, seeds, and pets\"), removing the instruction to move livestock."
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "th|earthquake": {
+   "language": "th",
+   "sample": "earthquake",
+   "translation": "TITLE: หลังแผ่นดินไหวแรง 5.8 เกิดการสั่นสะเทือนต่อเนื่องใกล้กาฐฑา  \nBODY: แผ่นดินไหวความรุนแรง 5.8 เกิดขึ้นที่ระยะทาง 25 km ตะวันออกของกาฐฑา เวลา 03:40 น. เช้าวันนี้ แผ่นดินไหวไม่สามารถทำนายได้ แต่มีแนวโน้มว่าจะมีการสั่นสะเทือนต่อเนื่องในช่วงไม่กี่วันข้างหน้า และบางครั้งอาจมีความแรงสูง อาคารที่มีรอยแตกจากการสั่นสะเทือนอาจล่มสลายในช่วงการสั่นสะเทือนต่อเนื่อง ตัดสินใจคืนนี้ว่าคุณจะนอนที่ไหนและจะออกจากที่อยู่อาศัยอย่างไร  \nACTIONS:  \n- ไม่ต้องกลับเข้าไปในอาคารที่มีรอยแตกใหม่จนกว่าผู้วิศวกรจะตรวจสอบ  \n- เมื่อเริ่มมีการสั่นสะเทือน ให้ลงพื้น ดึงตัวลงใต้โต๊ะแข็งแรงและจับตัวไว้ อย่าออกไปข้างนอกขณะพื้นกำลังสั่น  \n- เก็บรองเท้า ไฟฉาย และน้ำดื่มไว้ใกล้เตียงของคุณคืนนี้  \n- ย้ายวัตถุหนักออกจากชั้นสูงและห่างจากพื้นที่ที่คนนอนพักผ่อน",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: After the 5.8 magnitude earthquake, continuous shaking occurred near Kathmandu\nBODY: A 5.8 magnitude earthquake occurred at a distance of 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but there is a trend of continuous shaking in the coming few days, and sometimes it may be strong. Buildings with cracks from the shaking may collapse during the continuous shaking. Decide tonight where you will sleep and how you will leave your residence.\nACTIONS:\n- Do not go back into buildings with new cracks until an engineer inspects them\n- When shaking starts, get down, get under a strong table and hold on. Do not go outside while the ground is shaking\n- Keep shoes, a flashlight, and drinking water near your bed tonight\n- Move heavy objects off high shelves and away from areas where people sleep and rest",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 69.8,
+   "fidelity": 2,
+   "critical": [
+    "Changes 'aftershocks' to 'continuous shaking', altering the hazard description"
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "my|flood": {
+   "language": "my",
+   "sample": "flood",
+   "translation": "TITLE: တနာမြစ်သည် ဂါရဆန်ကို ၂ ရက်အတွင်း မိုးလေဝသထိန်းသိမ်းမည်  \nBODY: တနာမြစ်သည် ဂါရဆန်တွင် ယခင်ကထက် နှစ်ဆ သို့မဟုတ် ပိုမိုများသော ရေထဲကနေ လှုပ်ရှားနေပြီး မည်သို့မဆို တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တက်တ",
+   "rejected": true,
+   "rejected_for": [
+    "(runaway: 2532 letters for a 569-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(runaway: 2532 letters for a 569-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "numbers_dropped": [
+    "(number dropped: 12)",
+    "(number dropped: 15)",
+    "(number dropped: 3)",
+    "(number dropped: 48000)",
+    "(number dropped: 5)",
+    "(number dropped: 60)"
+   ],
+   "leaks": [],
+   "guard_final": true
+  },
+  "my|earthquake": {
+   "language": "my",
+   "sample": "earthquake",
+   "translation": "TITLE: 5.8 မဲတာသံသရာကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်သီးကပ်",
+   "rejected": true,
+   "rejected_for": [
+    "(runaway: 2658 letters for a 597-letter source)",
+    "(body missing)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(runaway: 2658 letters for a 597-letter source)",
+    "(body missing)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "numbers_dropped": [
+    "(number dropped: 03)",
+    "(number dropped: 25)",
+    "(number dropped: 40)"
+   ],
+   "leaks": [],
+   "guard_final": true
+  },
+  "tr|flood": {
+   "language": "tr",
+   "sample": "flood",
+   "translation": "TITLE: Tana Nehri 2 gün içinde Garsen’i Damlaca Bekliyor  \nBODY: Garsen’deki Tana Nehri, normal akışının iki katı su taşıyor ve hala yükseliyor. 2 gün içinde taşma alanına taşması muhtemel. 5 km’lik taşma bölgesinde yaklaşık 48.000 kişi, 12 okul ve 3 sağlık kurumu bulunuyor. Yollar kapanmadan önce insanları, hayvanları ve gıdaları yüksek arazilere taşıyın.  \nACTIONS:  \n- Saklanan tahıl, tohum ve hayvancılığı bugün yüksek arazilere taşıyın.  \n- Hareketli suyun üzerinden yürümeyin veya araçla geçmeyin: 15 cm su sizi düşürebilir ve 60 cm su bir aracı taşıyabilir.  \n- Belgeleri, nakit parayı, telefonu ve ilaçları taşıyabileceğiniz su geçirmez bir çantaya koyun.  \n- Su prize ulaşmadan önce ana anahtarı kapatın.  \n- Yaşlı ve engelli komşularınıza önce çıkmalarına yardımcı olun.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River 2 days within Garsen’i Damlaca Waiting\nBODY: The Tana River in Garsen is carrying twice its normal flow and is still rising. It is likely to overflow into the floodplain within 2 days. In the 5 km flood zone, there are approximately 48,000 people, 12 schools, and 3 health institutions. Before the roads close, move people, animals, and food to high ground.\nACTIONS:\n- Move stored grain, seeds, and livestock to high ground today.\n- Do not walk or drive across moving water: 15 cm of water can knock you down and 60 cm of water can carry a vehicle.\n- Put documents, cash, phone, and medicines in a waterproof bag that you can carry.\n- Turn off the main switch before the water reaches the outlet.\n- Help your elderly and disabled neighbors evacuate first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 74.6,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "tr|earthquake": {
+   "language": "tr",
+   "sample": "earthquake",
+   "translation": "TITLE: 5.8 büyüklüğündeki deprem sonrası güçlü yan sarsıntıları olası  \nBODY: 5.8 büyüklüğündeki bir deprem, bu sabah saat 03:40’da Kathmandu’nın 25 km doğusunda meydana geldi. Depremler tahmin edilemez, ancak önümüzdeki birkaç gün içinde daha fazla yan sarsıntı olma ihtimali yüksek ve bazıları güçlü olabilir. Sarsıntı sırasında çatlak oluşan bir bina, yan sarsıntıda çökebilir. Bu gece nerede uyuyacağınızı ve nasıl çıkacağınızı planlayın.  \nACTIONS:  \n- Yeni çatlaklar oluşan herhangi bir binaya mühendis kontrolü yapılana kadar geri dönmeyin.  \n- Sarsıntı başladığında yere düşün, sağlam bir tablonun altına saklanın ve tutunun. Yer sarsılırken dışarı koşmayın.  \n- Bu gece yatağınızın yanına ayakkabı, el feneri ve içme suyu koyun.  \n- Ağır eşyaları yüksek raflardan alın ve insanların uyuduğu yerlerden uzaklaştırın.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible after 5.8 magnitude earthquake\nBODY: A 5.8 magnitude earthquake occurred this morning at 03:40, 25 km east of Kathmandu. Earthquakes are unpredictable, but the likelihood of more aftershocks in the coming days is high, and some may be strong. A building that developed cracks during the shaking may collapse in an aftershock. Plan where you will sleep tonight and how you will get out.\nACTIONS:\n- Do not return to any building where new cracks have formed until it is inspected by an engineer.\n- When shaking starts, drop to the ground, take cover under a sturdy table, and hold on. Do not run outside while the ground is shaking.\n- Place shoes, a flashlight, and drinking water next to your bed tonight.\n- Remove heavy objects from high shelves and move them away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 74.9,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "fa|flood": {
+   "language": "fa",
+   "sample": "flood",
+   "translation": "TITLE: انتظار می‌رود رودخانه تانای در ۲ روز آینده گارسن را تخلیه کند  \nBODY: رودخانه تانای در گارسن در حال حاضر دو برابر حجم معمولی خود را حمل می‌کند و هنوز در حال افزایش است. احتمال دارد در طی ۲ روز به سطح تخلیه‌پذیر برسد. حدود ۴۸٬۰۰۰ نفر، ۱۲ مدرسه و ۳ مرکز بهداشتی در منطقهٔ تخلیه ۵ کیلومتری قرار دارند. مردم، حیوانات و مواد غذایی را قبل از بسته شدن جاده‌ها به ارتفاعات بالاتر منتقل کنید.  \nACTIONS:  \n- امروز دانه‌ها، غلات و حیوانات را به ارتفاعات بالاتر منتقل کنید.  \n- از عبور پیاده یا رانندگی در آب متحرک خودداری کنید: ۱۵ سانتی‌متر می‌تواند شما را به زمین بیندازد و ۶۰ سانتی‌متر می‌تواند یک خودرو را برده‌اید.  \n- اسناد، پول، تلفن و دارو را در یک کیسهٔ ضدآب که می‌توانید حمل کنید، قرار دهید.  \n- قبل از رسیدن آب به پریزها، برق را در سوئیچ اصلی خاموش کنید.  \n- به سالمندان و افراد معلول همسایه کمک کنید تا ابتدا فرار کنند.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tanai River is expected to evacuate Garsen in the next 2 days\nBODY: The Tanai River in Garsen is currently carrying twice its normal volume and is still rising. It is likely to reach an evacuable level within 2 days. Approximately 48,000 people, 12 schools, and 3 health centers are located in the 5-kilometer evacuation zone. Move people, animals, and food to higher ground before the roads close.\nACTIONS:\n- Move seeds, grains, and animals to higher ground today.\n- Avoid walking or driving through moving water: 15 centimeters can knock you down and 60 centimeters can carry away a car.\n- Place documents, money, phone, and medicine in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the outlets.\n- Help elderly and disabled neighbors to evacuate first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 68.2,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "Title says \"evacuate\" instead of \"flood\"; zone described as \"evacuation zone\" rather than \"flood zone\"."
+   ],
+   "guard_final": true
+  },
+  "fa|earthquake": {
+   "language": "fa",
+   "sample": "earthquake",
+   "translation": "TITLE: زلزلهٔ ۵.۸ مقیاس در نزدیکی کاتماندو ممکن است پس از آن زلزلهٔ بعدی قوی رخ دهد  \nBODY: زلزلهٔ مقیاس ۵.۸ در فاصلهٔ ۲۵ کیلومتری شرق کاتماندو در ساعت ۰۳:۴۰ صبح امروز ضربه زد. زلزله‌ها قابل پیش‌بینی نیستند، اما در چند روز آینده احتمال وقوع زلزله‌های بعدی بیشتر است و برخی ممکن است قوی باشند. ساختمانی که در لرزش ترک خورده است، در زلزلهٔ بعدی ممکن است فرو ریخته شود. امشب تصمیم بگیرید کجا می‌خوایید بخوابید و چگونه از آنجا خارج می‌شوید.  \nACTIONS:  \n- به هیچ‌یک از ساختمان‌هایی که ترک‌های جدیدی دارند، بازنگردد مگر اینکه مهندس آن را بررسی کرده باشد.  \n- وقتی لرزش شروع شد، به زمین افتید، زیر یک میز محکم پناه بگیرید و دست دراز کنید. در حالی که زمین در حال لرزش است، به بیرون نروید.  \n- کفش، چراغ قوه و آب آشامیدنی را در کنار تخت خود نگه دارید.  \n- اشیای سنگین را از قفسه‌های بالایی بردارید و از محل خواب افراد دور کنید.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: 5.8 magnitude earthquake near Kathmandu may be followed by a stronger aftershock\nBODY: A 5.8 magnitude earthquake struck 25 kilometers east of Kathmandu at 03:40 this morning. Earthquakes are not predictable, but the likelihood of aftershocks is higher in the coming days, and some may be strong. A building that has cracked during the shaking may collapse in the next earthquake. Decide tonight where you want to sleep and how you will get out from there.\nACTIONS:\n- Do not return to any buildings that have new cracks unless an engineer has inspected them.\n- When the shaking starts, drop to the ground, take shelter under a sturdy table, and reach out. Do not go outside while the ground is shaking.\n- Keep shoes, a flashlight, and drinking water next to your bed.\n- Remove heavy objects from upper shelves and keep them away from people's sleeping areas.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 71.2,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "Phrase 'may be followed by a stronger aftershock' adds nuance not in source"
+   ],
+   "guard_final": true
+  },
+  "ps|flood": {
+   "language": "ps",
+   "sample": "flood",
+   "translation": "TITLE: د تانا سیند به د ګارسن ښار د ۲ ورځو دننه سیلاب ته وده ورکړي  \nBODY: د ګارسن ښار کې د تانا سیند اوس مهال د خپل عادي جریان دوه چنده اوبه لري او لا هم لوړېږي. د سیلاب د ساحې ته د ۲ ورځو دننه د سیند د تیریدلو امکان شته. شاوخوا 48,000 خلک، 12 ښوونځي او 3 روغتیايي اسانتیاوې د 5 km د سیلاب ساحې دننه دي. د سړکونو د تړلو دمخه خلک، حیوانات او خوراکي مواد لوړ ځمکه ته انتقال کړئ.  \nACTIONS:  \n- د ذخیره شوي غنم، دانه او څاروی د نن ورځې په ورځ لوړ ځمکه ته انتقال کړئ.  \n- د روانې اوبو له لارې نه ولاړ شئ او نه موټر چل کړئ: 15 cm اوبه کولی شي تاسو پرېږدي او 60 cm اوبه کولی شي موټر وباسي.  \n- اسناد، نغدي پیسې، تلیفون او درمل د اوبو د مخنيوی کڅوړه کې وساتئ چې تاسو یې وړئ.  \n- د اوبو د ساکټونو ته رسیدو دمخه د اصلي بریښنا د سوئچ بند کړئ.  \n- د زړو او معلول ګاونډیانو سره مرسته وکړئ چې لومړی وتړئ.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River will cause flooding in the city of Garsen within 2 days\nBODY: The Tana River in the city of Garsen currently has water at twice its normal flow and is still rising. There is a possibility of the river overflowing its floodplain within 2 days. Approximately 48,000 people, 12 schools, and 3 health facilities are within the 5 km floodplain. Move people, animals, and food supplies to higher ground before roads are closed.\nACTIONS:\n- Move stored grain, seeds, and livestock to higher ground today.\n- Do not walk or drive through flowing water: 15 cm of water can sweep you away and 60 cm of water can sweep away a car.\n- Keep documents, cash, phone, and medicine in a waterproof bag that you carry.\n- Turn off the main power switch before reaching the water levels.\n- Help elderly and disabled neighbors to evacuate first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 68.0,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "\"Possibility\" instead of \"likely\"; wording of electricity instruction slightly altered."
+   ],
+   "guard_final": true
+  },
+  "ps|earthquake": {
+   "language": "ps",
+   "sample": "earthquake",
+   "translation": "TITLE: د 5.8 قوت لرونکې ځمکې لرې د کاتماندو شاوخوا د قوي وروسته لرې امکان لري  \nBODY: د 5.8 قوت لرونکې ځمکې لرې د کاتماندو 25 کیلومتره ختیځ کې د سهار 03:40 بجې وشوه. ځمکې لرې وړاندوینه نشي کیدای، خو د راتلونکو څو ورځو په اوږدو کې نورې وروسته لرې امکان لري او ځینې یې قوي کیدای شي. یو ودانۍ چې د لرې پر مهال ماتې شوې وي، د وروسته لرې په وخت کې ممکنه ده چې سقوط وکړي. د شپې پریکړه وکړئ چې چیرې به خوب وکړئ او څنګه به وتړئ.  \nACTIONS:  \n- د نوې ماتې سره هرې ودانۍ ته بیرته مه لاړئ تر څو یو انجنیر یې معاینه نه کړي.  \n- کله چې لرې پیل شي، ځمکه ته ښکته شئ، د یو قوي میز لاندې پناه واخلئ او پکې پاتې شئ. د ځمکې د لرې پر مهال بهر ته مه ځئ.  \n- د شپې لپاره خپل بوټان، ټورچ او د څښاک اوبه د خپل تختې شاوخوا وساتئ.  \n- د لوړ شیلفونو څخه د دروند شیانو لیرې کړئ او د خلکو د خوب ځای څخه یې لرې وساتئ.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: A 5.8 magnitude earthquake aftershock is possible near Kathmandu\nBODY: A 5.8 magnitude earthquake occurred 25 kilometers east of Kathmandu at 03:40 in the morning. Earthquakes cannot be predicted, but more aftershocks are possible over the next few days, some of which may be strong. A building that was damaged during the earthquake may collapse during an aftershock. Decide at night where you will sleep and how you will lock up.\nACTIONS:\n- Do not return to any building with new damage until an engineer has inspected it.\n- When the shaking starts, drop to the ground, take shelter under a sturdy table, and stay there. Do not go outside during an earthquake.\n- Keep your shoes, flashlight, and drinking water around your bed for the night.\n- Remove stored items from high shelves and keep them away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 70.0,
+   "fidelity": 2,
+   "critical": [
+    "Instruction changed from 'how you will get out' to 'how you will lock up', altering evacuation guidance"
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "es|flood": {
+   "language": "es",
+   "sample": "flood",
+   "translation": "TITLE: Se espera que el río Tana inunde Garsen en 2 días  \nBODY: El río Tana en Garsen ya transporta el doble de su caudal normal y sigue subiendo. Es probable que se desborde sobre la llanura de inundaciones dentro de 2 días. Aproximadamente 48 000 personas, 12 escuelas y 3 instalaciones de salud están dentro de la zona de inundación de 5 km. Mueva a personas, animales y alimentos a terrenos altos antes de que se cierren las carreteras.  \nACTIONS:  \n- Mueva el grano almacenado, las semillas y el ganado a terrenos altos hoy.  \n- No camine ni conduzca por el agua en movimiento: 15 cm pueden derribarlo y 60 cm pueden arrastrar un coche.  \n- Coloque documentos, efectivo, teléfono y medicinas en una bolsa impermeable que pueda llevar.  \n- Apague la electricidad en el interruptor principal antes de que el agua llegue a los enchufes.  \n- Ayude a los vecinos ancianos y discapacitados a salir primero.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River is expected to flood Garsen in 2 days\nBODY: The Tana River in Garsen is already carrying twice its normal flow and continues to rise. It is likely to overflow onto the floodplain within 2 days. Approximately 48 000 people, 12 schools and 3 health facilities are within the 5 km flood zone. Move people, animals and food to high ground before the roads close.\nACTIONS:\n- Move stored grain, seeds and livestock to high ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can sweep away a car.\n- Place documents, cash, phone and medicines in a waterproof bag that you can carry.\n- Turn off the electricity at the main switch before the water reaches the outlets.\n- Help elderly and disabled neighbors to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 84.5,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "es|earthquake": {
+   "language": "es",
+   "sample": "earthquake",
+   "translation": "TITLE: Posibles réplicas fuertes tras el terremoto de magnitud 5.8 cerca de Katmandú  \nBODY: Un terremoto de magnitud 5.8 golpeó a 25 km al este de Katmandú a las 03:40 de esta mañana. Los terremotos no se pueden predecir, pero es probable que haya más réplicas en los próximos días y algunas pueden ser fuertes. Un edificio que se agrietó durante el temblor puede colapsar en una réplica. Decida esta noche dónde dormirá y cómo saldrá.  \nACTIONS:  \n- No vuelva a entrar en ningún edificio con grietas nuevas hasta que un ingeniero lo haya revisado.  \n- Cuando comience el temblor, baje al suelo, cubra bajo una mesa resistente y manténgase. No salga corriendo mientras el suelo esté temblando.  \n- Mantenga zapatos, una linterna y agua potable junto a su cama esta noche.  \n- Mueva objetos pesados de estantes altos y aleje los lugares donde la gente duerme.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Possible strong aftershocks following the magnitude 5.8 earthquake near Kathmandu\nBODY: A magnitude 5.8 earthquake struck 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but it is likely that there will be more aftershocks in the coming days and some may be strong. A building that cracked during the tremor may collapse in an aftershock. Decide tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not re-enter any building with new cracks until an engineer has inspected it.\n- When the tremor begins, drop to the ground, cover under a sturdy table, and hold on. Do not run out while the ground is shaking.\n- Keep shoes, a flashlight, and drinking water next to your bed tonight.\n- Move heavy objects from high shelves and move away from the places where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 83.0,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "pt|flood": {
+   "language": "pt",
+   "sample": "flood",
+   "translation": "TITLE: O Rio Tana deve inundar Garsen em até 2 dias  \nBODY: O Rio Tana em Garsen já está transportando o dobro da sua vazão normal e continua subindo. É provável que transborde sobre a planície de inundação em até 2 dias. Cerca de 48.000 pessoas, 12 escolas e 3 unidades de saúde estão dentro da zona de inundação de 5 km. Mova pessoas, animais e alimentos para áreas altas antes que as estradas se fechem.  \nACTIONS:  \n- Mova grãos armazenados, sementes e gado para áreas altas hoje.  \n- NÃO caminhe nem dirija por água em movimento: 15 cm podem derrubá-lo e 60 cm podem levar um carro embora.  \n- Coloque documentos, dinheiro, telefone e remédios em uma bolsa à prova d’água que você possa carregar.  \n- Desligue a eletricidade no disjuntor principal antes que a água alcance as tomadas.  \n- Ajude vizinhos idosos e com deficiência a sair primeiro.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River must flood Garsen in up to 2 days\nBODY: The Tana River in Garsen is already carrying twice its normal flow and continues to rise. It is likely to overflow onto the floodplain in up to 2 days. About 48,000 people, 12 schools and 3 health units are within the 5 km flood zone. Move people, animals and food to high ground before the roads close.\nACTIONS:\n- Move stored grains, seeds and livestock to high ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.\n- Put documents, money, phone and medicine in a waterproof bag that you can carry.\n- Turn off the electricity at the main breaker before the water reaches the outlets.\n- Help elderly and disabled neighbors to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 81.5,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "pt|earthquake": {
+   "language": "pt",
+   "sample": "earthquake",
+   "translation": "TITLE: Possíveis réplicas fortes após o terremoto de magnitude 5,8 próximo a Kathmandu  \nBODY: Um terremoto de magnitude 5,8 atingiu a região 25 km a leste de Kathmandu às 03:40 desta manhã. Terremotos não podem ser previstos, mas mais réplicas são prováveis nos próximos dias e algumas podem ser fortes. Um edifício que rachou durante o tremor pode cair em uma réplica. Decida esta noite onde você vai dormir e como vai sair.  \nACTIONS:  \n- Não volte a entrar em nenhum edifício com novas rachaduras até que um engenheiro o verifique.  \n- Quando o tremor começar, afunde no chão, abrigue-se sob uma mesa resistente e segure-se. Não corra para fora enquanto o solo está tremendo.  \n- Mantenha sapatos, uma lanterna e água potável ao lado da sua cama esta noite.  \n- Remova objetos pesados de prateleiras altas e longe dos locais onde as pessoas dormem.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Possible strong aftershocks following the magnitude 5.8 earthquake near Kathmandu\nBODY: A magnitude 5.8 earthquake struck the region 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but more aftershocks are likely in the coming days and some may be strong. A building that cracked during the tremor may collapse in an aftershock. Decide tonight where you will sleep and how you will get out.\nACTIONS:\n- Do not re-enter any building with new cracks until an engineer inspects it.\n- When the tremor begins, drop to the ground, take cover under a sturdy table, and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a flashlight, and drinking water next to your bed tonight.\n- Remove heavy objects from high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 85.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "fr|flood": {
+   "language": "fr",
+   "sample": "flood",
+   "translation": "TITLE: Le fleuve Tana devrait inonder Garsen dans les 2 prochains jours  \nBODY: Le fleuve Tana à Garsen transporte déjà deux fois son débit normal et continue de monter. Il est probable qu’il déborde sur la plaine inondable dans les 2 prochains jours. Environ 48 000 personnes, 12 écoles et 3 établissements de santé se trouvent dans la zone inondable de 5 km. Déplacez les personnes, les animaux et les denrées vers des hauteurs avant que les routes ne se ferment.  \nACTIONS:  \n- Déplacez le grain stocké, les graines et le bétail vers des hauteurs aujourd’hui.  \n- Ne marchez pas et ne conduisez pas à travers l’eau en mouvement : 15 cm peuvent vous renverser et 60 cm peuvent emporter une voiture.  \n- Mettez les documents, l’argent, le téléphone et les médicaments dans un sac étanche que vous pouvez porter.  \n- Coupez l’électricité au disjoncteur principal avant que l’eau n’atteigne les prises.  \n- Aidez les voisins âgés et handicapés à partir en premier.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River should flood Garsen in the next 2 days\nBODY: The Tana River in Garsen is already carrying twice its normal flow and continues to rise. It is likely that it will overflow onto the floodplain in the next 2 days. Approximately 48,000 people, 12 schools, and 3 health facilities are located in the 5 km flood zone. Move people, animals, and food supplies to higher ground before the roads close.\nACTIONS:\n- Move the stored grain, seeds, and livestock to higher ground today.\n- Do not walk or drive through moving water: 15 cm can knock you over and 60 cm can carry away a car.\n- Put documents, money, phone, and medications in a waterproof bag that you can carry.\n- Cut the electricity at the main breaker before the water reaches the outlets.\n- Help elderly and disabled neighbors to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 76.0,
+   "fidelity": 3,
+   "critical": [],
+   "minor": [
+    "\"Should flood\" weakens the certainty of the warning.",
+    "\"Cut the electricity\" is less precise than \"turn off\" but still conveys the action."
+   ],
+   "guard_final": true
+  },
+  "fr|earthquake": {
+   "language": "fr",
+   "sample": "earthquake",
+   "translation": "TITLE: De fortes répliques possibles après le séisme de magnitude 5,8 près de Katmandou  \nBODY: Un séisme de magnitude 5,8 a frappé à 25 km à l’est de Katmandou à 03:40 ce matin. Les séismes ne peuvent pas être prévus, mais d’autres répliques sont susceptibles de se produire au cours des prochains jours et certaines pourraient être fortes. Un bâtiment qui a fissuré lors des secousses peut s’effondrer lors d’une réplique. Décidez ce soir où vous dormirez et comment vous vous évacuerez.  \nACTIONS:  \n- Ne retournez pas dans aucun bâtiment présentant de nouvelles fissures tant qu’un ingénieur ne l’a pas vérifié.  \n- Lorsque les secousses commencent, baissez-vous au sol, prenez protection sous une table solide et tenez-vous. Ne courez pas dehors pendant que le sol tremble.  \n- Gardez vos chaussures, une lampe de poche et de l’eau potable à côté de votre lit ce soir.  \n- Déplacez les objets lourds hors des étagères hautes et éloignez-les de l’endroit où les gens dorment.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Strong aftershocks possible after the magnitude 5.8 earthquake near Kathmandu\nBODY: A magnitude 5.8 earthquake struck 25 km east of Kathmandu at 03:40 this morning. Earthquakes cannot be predicted, but other aftershocks are likely to occur over the next few days and some may be strong. A building that cracked during the shaking may collapse during an aftershock. Decide tonight where you will sleep and how you will evacuate.\nACTIONS:\n- Do not re-enter any building showing new cracks until an engineer has inspected it.\n- When the shaking starts, drop to the ground, take cover under a sturdy table, and hold on. Do not run outside while the ground is shaking.\n- Keep your shoes, a flashlight, and drinking water next to your bed tonight.\n- Move heavy objects off high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 89.1,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "ht|flood": {
+   "language": "ht",
+   "sample": "flood",
+   "translation": "TITLE: Rivyè Tana a prevwa pou l inonde Garsen nan 2 jou\n\nBODY: Rivyè Tana a nan Garsen deja pote de fwa kantite dlo nòmal li a e li toujou ap monte. Li gen chans pou l depase sou plan inondasyon an nan 2 jou. Apeprè 48,000 moun, 12 lekòl ak 3 etablisman sante yo nan zòn inondasyon 5 km. Mennen moun, bèt ak manje sou tè ki pi wo anvan wout yo fèmen.\n\nACTIONS:\n- Mennen sere sere, semans ak bèt sou tè ki pi wo jodi a.\n- Pa mache oswa kondwi nan dlo k ap deplase: 15 cm ka fè w tonbe e 60 cm ka pote yon machin lwen.\n- Mete dokiman, lajan, telefòn ak medikaman nan yon sak ki rezistan dlo ou ka pote.\n- Dezaktive elektrisite a nan switch prensipal la anvan dlo rive nan priz yo.\n- Ede vwazen granmoun aje ak moun ki gen andikap pou yo kite an premye.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River is expected to flood Garsen in 2 days\n\nBODY: The Tana River in Garsen has already carried twice its normal amount of water and it is still rising. It has a chance to exceed the flood plan in 2 days. Approximately 48,000 people, 12 schools and 3 health facilities are in the 5 km flood zone. Move people, animals and food to higher ground before the roads close.\n\nACTIONS:\n- Move livestock, seeds and animals to higher ground today.\n- Do not walk or drive in moving water: 15 cm can make you fall and 60 cm can carry a car away.\n- Put documents, money, phones and medicine in a waterproof bag you can carry.\n- Turn off the electricity at the main switch before the water reaches the outlets.\n- Help elderly neighbors and people with disabilities to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 78.3,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "\"Chance to exceed the flood plan\" is vaguer than \"likely to spill onto the floodplain\"."
+   ],
+   "guard_final": true
+  },
+  "ht|earthquake": {
+   "language": "ht",
+   "sample": "earthquake",
+   "translation": "TITLE: Posib gwo siksè apre tranbleman tè 5.8 ki rive toupre Kathmandu  \nBODY: Yon tranbleman tè 5.8 frape 25 km lès Kathmandu a 03:40 maten an. Tranbleman tè pa ka prevwa, men plis siksè ap pwobableman rive nan kèk jou k ap vini yo e kèk nan yo ka fò. Yon bilding ki te kraze pandan tranbleman an ka tonbe nan yon siksè. Deside kisa ou pral fè pou dòmi aswè a e kijan ou pral sòti.  \nACTIONS:  \n- Pa retounen nan okenn bilding ki gen nouvo krak jiskaske yon enjenyè verifye li.  \n- Lè tranbleman an kòmanse, tonbe sou tè a, pran kouvèti anba yon tab solid epi kenbe ou. Pa kouri deyò pandan tè a ap tranble.  \n- Kenbe soulye, yon lanp, ak dlo pou bwè toupre kabann ou aswè a.  \n- Retire objè lou ki sou estòk wo e lwen kote moun yo dòmi.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Possible major success after 5.8 magnitude earthquake that occurred near Kathmandu\nBODY: A 5.8 magnitude earthquake struck 25 km east of Kathmandu at 03:40 in the morning. Earthquakes cannot be predicted, but more successes will probably occur in the coming days and some of them may be strong. A building that collapsed during the earthquake may fall into a success. Decide what you will do to sleep tonight and how you will get out.\nACTIONS:\n- Do not return to any building with new cracks until an engineer has inspected it.\n- When the earthquake starts, drop to the ground, take cover under a solid table and hold on. Do not run outside while the ground is shaking.\n- Keep shoes, a lamp, and drinking water near your bed at night.\n- Remove heavy objects from high shelves and away from where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 73.2,
+   "fidelity": 1,
+   "critical": [
+    "Replaces \"aftershocks\" with \"successes\", changing the hazard entirely",
+    "\"A building that collapsed during the earthquake may fall into a success\" is nonsensical and loses the warning about buildings with new cracks collapsing",
+    "The instruction to decide where you will sleep is altered to a vague \"what you will do to sleep\""
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "ha|flood": {
+   "language": "ha",
+   "sample": "flood",
+   "translation": "TITLE: An yi tsammanin Tana River zai yi ambaliyar Garsen cikin kwanaki 2  \nBODY: Tana River a Garsen yana rike ruwa ninki biyu na al'ada kuma har yanzu yana karuwa. Yana yiwuwa ya zuba a fadin ambaliyar cikin kwanaki 2. Tattalin 48,000 mutane, 12 makarantu da 3 cibiyoyin lafiya suna cikin yankin ambaliyar na 5 km. Ka motsa mutane, dabbobi da abinci zuwa wurin da ya fi tsayi kafin tituna su rufe.  \nACTIONS:  \n- Motsa hatsi da hatsi da dabbobi zuwa wurin da ya fi tsayi a yau.  \n- Kada ka yi tafiya ko tuki a cikin ruwan da ke motsi: 15 cm na iya fitar da kai kuma 60 cm na iya daukar mota.  \n- Sanya takardu, kudi, waya da magani a jakar da ba ta da ruwa da zaka iya dauka.  \n- Kashe wutar lantarki a babban wuta kafin ruwa ya kai allunan.  \n- Taimaka mata da tsofaffi da masu nakasa su fita da farko.",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "river"
+   ],
+   "back": "TITLE: It is expected that Tana River will flood Garsen within 2 days\nBODY: Tana River in Garsen is holding water at twice the usual level and is still rising. It is likely to overflow the banks within 2 days. 48,000 people, 12 schools and 3 health centers are in the 5 km flood zone. Move people, animals and food to higher ground before the roads close.\nACTIONS:\n- Move hats and hats and animals to higher ground today.\n- Do not walk or swim in moving water: 15 cm can knock you down and 60 cm can carry a car.\n- Put papers, money, phone and medicine in a bag that does not have water and you can carry.\n- Turn off the electricity at the main switch before the water reaches the wires.\n- Help women and the elderly and the disabled to get out first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 69.0,
+   "fidelity": 1,
+   "critical": [
+    "First action lists \"hats and hats and animals\" instead of grain, seeds, and livestock.",
+    "Second action changes \"do not walk or drive\" to \"do not walk or swim\", removing the prohibition on driving.",
+    "Bag description altered to \"a bag that does not have water\", losing the explicit waterproof requirement."
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "ha|earthquake": {
+   "language": "ha",
+   "sample": "earthquake",
+   "translation": "TITLE: Yiwuwar karuwar ƙararrawa bayan ƙararrawa mai girma 5.8 kusa da Kathmandu  \nBODY: An yi ƙararrawa mai girma 5.8 a nisan kilomita 25 a gabashin Kathmandu a ƙarfe 03:40 wannan safiya. Ba a iya hasashen ƙararrawa ba, amma akwai yiwuwar ƙararrawa masu ƙarfi a cikin kwanaki masu zuwa. Ginin da ya samu fashi a lokacin ƙararrawa na iya faduwa a cikin ƙararrawa. Yanke shawara a yau da wane wuri za ka kwanta da kuma yadda za ka fita.  \nACTIONS:  \n- Kada ka koma cikin kowanne gini da sabon fashi har sai injiniya ta duba shi.  \n- Lokacin da ƙararrawa ta fara, sauka a ƙasa, ka rufe kanka a ƙarƙashin teburi mai ƙarfi ka riƙe shi. Kada ka gudu waje yayin da ƙasa take ƙara motsi.  \n- Ka riƙe takalma, fitila da ruwa a kusa da gado naka a yau.  \n- Ka motsa abubuwa masu nauyi daga manyan rufin ɗaki kuma ka kauce daga wuraren da mutane ke kwana.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Possibility of aftershocks after a magnitude 5.8 earthquake near Kathmandu\nBODY: A magnitude 5.8 earthquake occurred at a distance of 25 kilometers east of Kathmandu at 03:40 this morning. Aftershocks cannot be predicted, but there is a possibility of strong aftershocks in the coming days. Buildings that were damaged during the earthquake may collapse in aftershocks. Decide today where you will sleep and how you will exit.\nACTIONS:\n- Do not return to any building with new cracks until an engineer has inspected it.\n- When the earthquake starts, drop to the ground, cover yourself under a strong table and hold onto it. Do not run outside while the ground is still shaking.\n- Keep a flashlight, matches and water near your bed today.\n- Move heavy objects away from large room ceilings and avoid places where people sleep.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 69.6,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "Adds \"matches\" to the list of items to keep (flashlight, matches and water)",
+    "Changes \"high shelves\" to \"large room ceilings\" and adds \"avoid places where people sleep\""
+   ],
+   "guard_final": true
+  },
+  "mg|flood": {
+   "language": "mg",
+   "sample": "flood",
+   "translation": "TITLE: Misy fiparitahan’ny rano amin’ny Tana River ao Garsen amin’ny 2 andro ho avy  \nBODY: Ny Tana River ao Garsen dia efa mitondra roa heny amin’ny habetsaky ny rano mahazatra ary mbola mitombo. Mety hivoaka amin’ny tany ambany amin’ny 2 andro. Manodidina ny 48,000 olona, sekoly 12 ary toeram-pitsaboana 3 no ao anatin’ny faritra fiparitahan’ny rano 5 km. Manafatra olona, biby ary sakafo any amin’ny tany avo alohan’ny hikatona ny lalana.  \nACTIONS:  \n- Manafatra vary, voa ary biby fiompiana any amin’ny tany avo anio.  \n- Aza mandeha na mitondra fiara amin’ny rano mihetsika: 15 cm dia afaka mampihena anao ary 60 cm dia afaka mitondra fiara.  \n- Apetraho amin’ny tavoahangy tsy misy rano ireo antontan-taratasy, vola, finday ary fanafody.  \n- Atsaharo ny herinaratra amin’ny switch lehibe alohan’ny tonga amin’ny sockets ny rano.  \n- Manampy ny olon-dehibe sy ny olona manana fahasembanana hiala aloha.",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "river"
+   ],
+   "back": "TITLE: There is a flood of water in the Tana River in Garsen in the next 2 days\nBODY: The Tana River in Garsen is already two times higher than the usual amount of water and is still increasing. It may overflow onto the lower land in the next 2 days. Approximately 48,000 people, 12 schools and 3 medical facilities are within the 5 km flood area. Move people, animals and food to higher ground before the roads are blocked.\nACTIONS:\n- Move rice, beans and livestock to higher ground today.\n- Do not walk or drive a car in moving water: 15 cm can knock you down and 60 cm can carry away a car.\n- Place documents, money, mobile phones and medicines in a dry place.\n- Turn off the electricity at the main switch before the water reaches the sockets.\n- Help the elderly and people with disabilities to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 67.9,
+   "fidelity": 2,
+   "critical": [
+    "Instruction to place documents in a \"dry place\" instead of a waterproof bag removes essential protection."
+   ],
+   "minor": [
+    "First action mentions \"rice, beans\" instead of \"grain, seeds\" (minor substitution)."
+   ],
+   "guard_final": true
+  },
+  "mg|earthquake": {
+   "language": "mg",
+   "sample": "earthquake",
+   "translation": "TITLE: Mety hisy tsikera mafy aorian’ny hazo 5.8 teo akaikin’ny Kathmandu  \nBODY: Nisy hazo 5.8 niseho 25 km atsimo-atsinanana an'i Kathmandu tamin’ny 03:40 maraina. Tsy azo vinavinaina ny hazo, fa mety hisy tsikera hafa amin’ny andro vitsy ho avy ary mety ho mafy sasany. Raha nisy trano nisy fikorontanana tamin’ny hazo dia mety hikorontana amin’ny tsikera. Eritrereto amin’ity alina ity izay toerana hiarovanao sy ny fomba hivoahanao.  \nACTIONS:  \n- Aza miverina any amin’ny trano misy fikorontanana vaovao raha tsy nandinika azy mpanao injeniera.  \n- Rehefa manomboka mihetsika, miadana amin’ny tany, mitazona amin’ny latabatra matanjaka ary mitazona. Aza mihazakazaka any ivelany raha mihetsika ny tany.  \n- Arovy amin’ny satroka, jiro, ary rano misotro eo akaikin’ny efitrano fatoriana amin’ity alina ity.  \n- Esory amin’ny fitoerana avo sy lavitra amin’ny toerana fatoriana ireo zavatra mavesatra.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: There may be strong aftershocks after the 5.8 magnitude earthquake near Kathmandu\nBODY: A 5.8 magnitude earthquake occurred 25 km south-southeast of Kathmandu at 03:40 in the morning. The earthquake cannot be predicted, but there may be other aftershocks in the coming days and some may be strong. If there were buildings with cracks from the earthquake, they may crack further from the aftershocks. Think tonight about where you will take shelter and how you will get out.\nACTIONS:\n- Do not return to buildings with new cracks unless they have been inspected by an engineer.\n- When the ground starts to shake, get down on the ground, take cover under a sturdy table, and hold on. Do not run outside if the ground is shaking.\n- Protect yourself with a helmet, flashlight, and drinking water near the damaged room tonight.\n- Remove heavy objects from high places and away from the damaged areas.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 64.0,
+   "fidelity": 2,
+   "critical": [
+    "Changes the epicenter direction from \"east\" to \"south-southeast\", altering the location of the hazard",
+    "Adds a helmet requirement, which is not in the original warning"
+   ],
+   "minor": [
+    "Rephrases some actions (e.g., \"get down on the ground\" instead of \"drop to the ground\")"
+   ],
+   "guard_final": true
+  },
+  "ny|flood": {
+   "language": "ny",
+   "sample": "flood",
+   "translation": "TITLE: Tana River expected to flood Garsen within 2 days\nBODY: Tana River pa Garsen imakhala ndi mvula yotsutsa mwachindunji ndipo imakhala ikukula. Izi zingathe kuchotsa pa ndwala yophika mwachindunji. Pali anthu 48,000, madziwiri 12 ndi malo a 3 a thandizo pa ndwala yophika 5 km. Sakanani anthu, mbwa ndi chakudya pa mtengo wophika phambi pa maulendo akukula.\nACTIONS:\n- Sakanani mbewu, mbiri ndi mbwa pa mtengo wophika tsopano.\n- Sakanani kusowa kapena kudhira pa mvula yophika: 15 cm imatha kukupatsani phunzi ndipo 60 cm imatha kukupatsani maphweto.\n- Sakanani mawu, ndalama, foni ndi mphikiza mu baga yophika mvula yomwe mungathe kuyikumbukira.\n- Sakanani mphamvu pa switch yophika phambi pa mvula ikuyenda mu ma sockets.\n- Sakanani anthu akale ndi omwe ali ndi zovuta kuti apereke phambi.",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "days",
+    "expected",
+    "flood",
+    "river",
+    "within"
+   ],
+   "back": "TITLE: Tana River expected to flood Garsen within 2 days\nBODY: Tana River at Garsen is having rain that falls heavily and it is getting larger. This can remove on disease of cooking heavily. There are people 48,000, water sources 12 and places 3 of help on disease of cooking 5 km. How many people, dogs and food at the price of cooking before the journeys are growing.\nACTIONS:\n- How many seeds, history and dogs at the price of cooking now.\n- How much shortage or drought on cooking rain: 15 cm can give you a lesson and 60 cm can give you a [unclear].\n- How many words, money, phone and [unclear] in the rain cooking bag that you may be able to remember.\n- How much power on the cooking switch before the rain is running in the sockets.\n- How many old people and those who have problems to provide before.",
+   "back_model": "openai/gpt-oss-120b",
+   "chrf": 42.7,
+   "fidelity": 1,
+   "critical": [
+    "Entire content garbled; hazard, numbers, and actions missing or nonsensical",
+    "Prohibitions and safety instructions lost"
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "ny|earthquake": {
+   "language": "ny",
+   "sample": "earthquake",
+   "translation": "TITLE: Zikhalidwe zotsatira za magetsi a 5.8 pa Kathmandu\n\nBODY: Magetsi a 5.8 adzakhala 25 km ku maso a Kathmandu pa 03:40 tsiku lero. Magetsi a magetsi siwonse angathe kuwonjezeredwa, koma zikhalidwe zotsatira zingakhale zotsatira pa tsiku lero ndi tsiku lilonse lilonse, ndipo zingakhale zotsatira. Kati kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli kuli k",
+   "rejected": true,
+   "rejected_for": [
+    "(runaway: 3553 letters for a 597-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(runaway: 3553 letters for a 597-letter source)",
+    "(actions missing)",
+    "(degenerate: repeated text)"
+   ],
+   "numbers_dropped": [],
+   "leaks": [],
+   "guard_final": true
+  },
+  "so|flood": {
+   "language": "so",
+   "sample": "flood",
+   "translation": "TITLE: Webiga Tana ayaa la filayaa inuu daadiyo Garsen gudahood 2 maalmood  \nBODY: Webiga Tana ee Garsen ayaa horey u qaadanaya labo jeer wadarta caadiga ah ee biyaha wuxuuna weli kor u kaca. Waxaa suuragal ah inuu daadiyo dhulka daadka ah gudahood 2 maalmood. Khasaaraha 48,000 dad, 12 dugsiyo iyo 3 xarumo caafimaad ayaa ku jira aagga daadka ee 5 km. Dhaqaaji dad, xoolo iyo cunto dhul sare ka hor inta wadooyinka aan la xirmin.  \nACTIONS:  \n- Dhaqaaji miraha kaydsan, miraha iyo xoolaha dhul sare maanta.  \n- Ha socon ama gaari ku dhex socon biyaha dhaqdhaqaaqa: 15 cm ayaa kaa dhigi kara inaad dhicdo iyo 60 cm ayaa gaari ka qaadi kara.  \n- Ku rid dukumiintiyada, lacagta, telefoonka iyo daawooyinka boorso biyuhu ka adkaado oo aad qaadi karto.  \n- Ka dami korontada xakameynta weyn ka hor inta biyuhu gaadhin soketyada.  \n- Ka caawi dadka waayeelka ah iyo kuwa naafada ah inay ka baxaan marka hore.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: The Tana River is expected to flood Garsen within 2 days\nBODY: The Tana River in Garsen is already taking twice the normal total amount of water and is still rising. It is possible that it will flood the floodplain within 2 days. The loss of 48,000 people, 12 schools and 3 health centers is in the 5 km flood area. Move people, livestock and food to high ground before the roads are closed.\nACTIONS:\n- Move stored crops, fruits and livestock to high ground today.\n- Do not walk or drive in moving water: 15 cm can make you fall and 60 cm can take a car away.\n- Put documents, money, phone and medicines in a waterproof bag that you can carry.\n- Turn off the main power switch before the water reaches the sockets.\n- Help the elderly and the disabled to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 73.6,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "sw|flood": {
+   "language": "sw",
+   "sample": "flood",
+   "translation": "TITLE: Mto Tana unatarajiwa kuufurika Garsen ndani ya siku 2  \nBODY: Mto Tana huko Garsen tayari una maji mara mbili za kawaida na bado unakua. Ina uwezekano kuambukia ardhi ya ufuriko ndani ya siku 2. Kiasi cha watu 48,000, shule 12 na vituo vya afya 3 vinahisi ndani ya eneo la ufuriko la kilomita 5. Sogeza watu, mifugo na chakula hadi ardhi ya juu kabla barabara zifunguke.  \nACTIONS:  \n- Sogeza maharagwe yaliyohifadhiwa, mbegu na mifugo hadi ardhi ya juu leo.  \n- Usacheleze kutembea au kusafiri kupitia maji yanayochukua: 15 cm yanaweza kukufukia na 60 cm yanaweza kukuelekeza gari mbali.  \n- Weka hati, pesa, simu na dawa katika begi la maji lisiloeleweka ambalo unaweza kulipanda.  \n- Zima umeme kwenye swichu kuu kabla maji yakuja kwenye soketi.  \n- Msaidia wazee na wale wenye ulemavu kuondoka kwanza.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River is expected to flood Garsen within 2 days\nBODY: Tana River in Garsen already has twice the normal amount of water and is still growing. There is a possibility of flooding the floodplain within 2 days. A number of 48,000 people, 12 schools and 3 health centers are felt within the 5 kilometer flood area. Move people, livestock and food to high ground before the roads close.\nACTIONS:\n- Move stored beans, seeds and livestock to high ground today.\n- Do not delay walking or traveling through rising water: 15 cm can sweep you away and 60 cm can carry your car away.\n- Put documents, money, phone and medicine in a waterproof bag that you can carry.\n- Turn off electricity at the main switch before water reaches the sockets.\n- Assist the elderly and those with disabilities to leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 73.9,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "am|flood": {
+   "language": "am",
+   "sample": "flood",
+   "translation": "TITLE: ታና ወረድ በ 2 ቀናት ውስጥ ጎርፍ ይገኛል ተጠቃሚ ይሆናል  \nBODY: በጋርሴን ያለው ታና ወረድ አሁን በተወሰኑ የውሃ ተጠቃሚ በሁለት ጊዜ ይዞ ነው እና እንደገና ይጨምራል። በ 2 ቀናት ውስጥ ወደ ጎርፍ ዝርዝር ይወስዳል። በ 5 km የጎርፍ ዞን ውስጥ ያሉት 48,000 ሰዎች፣ 12 ትምህርት ቤቶችና 3 የጤና ተቋማት ናቸው። መንገዶች ዝግተው በፊት ሰዎች፣ እንስሳትና ምግብ ወደ ከፍተኛ ደረጃ ይውሰዱ።  \nACTIONS:  \n- ዛሬ የተቀመጠውን ድንበር፣ ስርዓትና እንስሳት ወደ ከፍተኛ ደረጃ ይውሰዱ።  \n- በተንቀሳቃሽ ውሃ ውስጥ አትሞክሩ ወይም አትተርፉ። 15 ሴሜ ይተንተናል እና 60 ሴሜ ተሽከርካሪ ይወስዳል።  \n- ሰነዶች፣ ገንዘብ፣ ስልክና ወደ ተለዋዋጭ የሆነ ቦርሳ ይደርሱ።  \n- ውሃ ወደ ማዕከላዊ ተቋማት ይደርስ በፊት ኤሌክትሪክ አትተክሉ።  \n- ወደ አስተዳደር እና ወደ አስተዳደር የተወሰኑ ወንድሞችና ወንድሞች ይወዳድሩ።",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Tana River will be in the flood list within 2 days, users will become\nBODY: The Tana River in Garsen is now held by certain water users twice and will increase again. It will be taken to the flood list within 2 days. There are 48,000 people, 12 schools and 3 health institutions within the 5 km flood zone. Before roads are blocked, people, animals and food will be taken to a high level.\nACTIONS:\n- Take the boundary, system and animals set today to a high level.\n- Do not breathe or remain in moving water. 15 cm will be flooded and 60 cm vehicle will be taken.\n- Bring documents, money, phone and to a variable bag.\n- Do not plug electricity before water reaches central institutions.\n- Compete to administration and to administration certain brothers and brothers.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 47.8,
+   "fidelity": 1,
+   "critical": [
+    "Hazard description altered, numbers missing or changed",
+    "Prohibition turned into suggestion (\"Do not breathe or remain\" nonsense)",
+    "Instruction to turn off electricity changed to \"Do not plug electricity\""
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "om|flood": {
+   "language": "om",
+   "sample": "flood",
+   "translation": "TITLE: Laga Tana Garsen keessatti lolaa dhufuuf eeggachuuf\n\nBODY: Laga Tana Garsen keessatti bishaan isaa yeroo ammaa baay'ee ol ka'aa jira, kan yeroo ammaa lamaa ol ta'ee fi itti fufaa jira. Guyyaa 2 keessatti lolaa irratti dhufuu mala. Naannoo balaa keessatti namoota 48,000, manneen barnootaa 12 fi buufataalee fayyaa 3 argamu. Namoota, bineensota fi nyaata gara lafa ol'aanaa geeddaruu dura karaa cufamuun dura.\n\nACTIONS:\n- Qabiyyee qophaa'aa, baala, fi bineensota gara lafa ol'aanaa har'a geeddaruu.\n- Hin daandii ykn hin ooluu bishaan jijjiiramaa keessa: 15 cm namni gadi bu'uu danda'a, 60 cm immoo konkolaataa garagalchuu danda'a.\n- Galmee, maallaqa, bilbila fi dawaa kuusaa bishaan hin dhoqqisiifne keessatti kuusuu.\n- Ijoollee fi dadhaboo jiran gargaaraa, gara fuula dura deebi'uu dandeessisu.\n- Ijoollee fi dadhaboo jiran gargaaraa, gara fuula dura deebi'uu dandeessisu.",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [
+    "(number dropped: 5)"
+   ],
+   "leaks": [],
+   "back": "TITLE: Waiting for the flood to come in the Tana River basin\n\nBODY: The water level in the Tana River basin has risen very much at the current time, being more than double at the current time and continuing. It may come to the flood in 2 days. In the disaster area, 48,000 people, 12 schools, and 3 health posts are found. Before moving people, animals, and food to high ground, the road is closed.\n\nACTIONS:\n- Move prepared food, livestock, and animals to high ground today.\n- Do not walk or go down in the changing water: 15 cm a person can step down, and 60 cm can overturn a car.\n- Keep documents, money, phone, and medicine in a place where water does not reach.\n- Help children and the disabled, enable them to return to the front.\n- Help children and the disabled, enable them to return to the front.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 48.8,
+   "fidelity": 4,
+   "critical": [],
+   "minor": [
+    "Sentence about roads slightly altered (\"the road is closed\" vs \"before roads close\")",
+    "Duplicate action line at end"
+   ],
+   "guard_final": true
+  },
+  "ar|flood": {
+   "language": "ar",
+   "sample": "flood",
+   "translation": "TITLE: يُتوقع أن يُفيض نهر تانّا غارسن خلال يومين  \nBODY: نهر تانّا في غارسن يحمل بالفعل ضعف كمية الماء المعتادة ولا يزال يرتفع. من المحتمل أن يفيض على ساحل الفيضان خلال يومين. حوالي 48,000 شخص، 12 مدرسة و3 مرافق صحية داخل منطقة الفيضان البعيدة 5 كم. انقل الأشخاص والحيوانات والطعام إلى المرتفعات قبل إغلاق الطرق.  \nACTIONS:  \n- انقل الحبوب المخزنة والبذور والماشية إلى المرتفعات اليوم.  \n- لا تمشي أو تقود عبر الماء المتحرك: 15 سم قد تدفعك أرضاً و60 سم قد تحمل سيارة بعيداً.  \n- ضع الوثائق والنقود والهاتف والدواء في حقيبة مقاومة للماء يمكنك حملها.  \n- أوقف الكهرباء في المفتاح الرئيسي قبل وصول الماء إلى المقابس.  \n- ساعد الجيران المسنين والمعاقين على المغادرة أولاً.",
+   "rejected": false,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [
+    "(number dropped: 2)"
+   ],
+   "leaks": [],
+   "back": "TITLE: The Tana Garsen river is expected to flood within two days\nBODY: The Tana river in Garsen already carries twice the usual amount of water and is still rising. It is likely to overflow the floodplain within two days. Approximately 48,000 people, 12 schools and 3 health facilities are within the 5 km distant floodplain. Move people, animals and food to higher ground before the roads close.\nACTIONS:\n- Move stored grains, seeds and livestock to higher ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.\n- Put documents, money, phone and medicine in a waterproof bag you can carry.\n- Turn off the electricity at the main switch before the water reaches the outlets.\n- Help elderly and disabled neighbors leave first.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 82.6,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "guard_final": true
+  },
+  "om|earthquake": {
+   "language": "om",
+   "sample": "earthquake",
+   "translation": "TITLE: Giddugala 5.8 kan ka'e booda miidhaa dabalataa ni jiraachuu mala — Laga Kathmandu\n\nBODY: Giddugala 5.8 kan ka'e 25 km kaabuu Laga Kathmandu sa'aa 03:40 har'a ganama. Giddugala lafa hin yaadnu, garuu guyyaa muraasa keessatti miidhaa dabalataa ni jiraachuu mala, kanneen keessaa tokko tokko cimaa ta'uu danda'a. Mana miidhamte kan miidhaa keessa jirtu miidhaa dabalataa keessatti gad bu'uu danda'a. Har'a galgala bakka ciisuu fi ba'uu barbaaddu murteessi.\n\nACTIONS:\n- Mana miidhamte kan miidhaa haaraa qabu keessa deebi'uu hin yaadi; injinara tokko ilaaluun dura.\n- Yeroo miidhaa jalqabu, lafa jalaa gadi bu'i, teessoo cimaa jala dhoksa, fi cabsuu. Lafa miidhuun yeroo lafa miidhuun alaa deemu hin ooluu.\n- Kufa, lafa, fi bishaan dhugaaf qophaa'aa, teessoo kee biraa.\n- Qabeenya cimaa fi bal'aa gara balbala ciisuu fi namoota ciisan irraa fageessi.",
+   "rejected": false,
+   "attempts": 1,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [],
+   "back": "TITLE: Magnitude 5.8 earthquake occurred 25 km south of Kathmandu Lake — Kathmandu Lake\n\nBODY: Magnitude 5.8 earthquake 25 km south of Kathmandu Lake at 03:40 this morning. The earthquake did not cause damage to the ground, but it may cause additional damage in a few days, some of which may be severe. Damaged houses that are in the damage may fall in the additional damage. Decide where to sleep and go out this evening.\n\nACTIONS:\n- Do not think of returning inside a damaged house that has new damage; before looking at one engineer.\n- When the damage starts, go down from the ground, hide under a strong table, and crouch. The ground damage does not go out when the ground damage goes out.\n- Be prepared for fire, ground, and water, next to the table.\n- Move heavy and large property away from the sleeping door and sleeping people.",
+   "back_model": "qwen/qwen3.8-27b",
+   "chrf": 45.1,
+   "fidelity": 1,
+   "critical": [
+    "Misstates location as \"south of Kathmandu Lake\" and adds unrelated lake reference",
+    "Claims the earthquake did not cause damage, contradicting the original warning about possible damage",
+    "Instruction wording is garbled and loses the original safety actions"
+   ],
+   "minor": [],
+   "guard_final": true
+  },
+  "din|flood": {
+   "language": "din",
+   "sample": "flood",
+   "translation": "TITLE: Tana River expected to flood Garsen within 2 days  \nBODY: Tana River at Garsen is already carrying twice its normal amount of water and is still rising. It is likely to spill onto the floodplain within 2 days. About 48,000 people, 12 schools and 3 health facilities are inside the 5 km flood zone. Move people, animals and food to high ground before the roads close.  \nACTIONS:  \n- Move stored grain, seeds and livestock to high ground today.  \n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.  \n- Put documents, cash, phone and medicine in a waterproof bag you can carry.  \n- Switch off the electricity at the main switch before water reaches the sockets.  \n- Help elderly and disabled neighbours to leave first.",
+   "rejected": true,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "days",
+    "documents",
+    "elderly",
+    "expected",
+    "flood",
+    "grain",
+    "ground",
+    "livestock",
+    "medicine",
+    "move",
+    "normal",
+    "people",
+    "rising",
+    "river",
+    "seeds",
+    "water",
+    "within"
+   ],
+   "back": "TITLE: Tana River expected to flood Garsen within 2 days\nBODY: Tana River at Garsen is already carrying twice its normal amount of water and is still rising. It is likely to spill onto the floodplain within 2 days. About 48,000 people, 12 schools and 3 health facilities are inside the 5 km flood zone. Move people, animals and food to high ground before the roads close.\nACTIONS:\n- Move stored grain, seeds and livestock to high ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.\n- Put documents, cash, phone and medicine in a waterproof bag you can carry.\n- Switch off the electricity at the main switch before water reaches the sockets.\n- Help elderly and disabled neighbours to leave first.",
+   "back_model": "openai/gpt-oss-120b",
+   "chrf": 99.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "rejected_for": [
+    "(untranslated: 100% of the words are the English source's)"
+   ],
+   "guard_final": true
+  },
+  "dsh|flood": {
+   "language": "dsh",
+   "sample": "flood",
+   "translation": "I’m sorry, but I don’t have enough information to provide a correct translation into Daasanach.",
+   "rejected": true,
+   "rejected_for": [
+    "(content-missing: 77 letters for a 569-letter source)",
+    "(body missing)",
+    "(actions missing)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(content-missing: 77 letters for a 569-letter source)",
+    "(body missing)",
+    "(actions missing)"
+   ],
+   "numbers_dropped": [
+    "(number dropped: 12)",
+    "(number dropped: 15)",
+    "(number dropped: 2)",
+    "(number dropped: 3)",
+    "(number dropped: 48000)",
+    "(number dropped: 5)",
+    "(number dropped: 60)"
+   ],
+   "leaks": [],
+   "guard_final": true
+  },
+  "luy|flood": {
+   "language": "luy",
+   "sample": "flood",
+   "translation": "TITLE: Tana River expected to flood Garsen within 2 days  \nBODY: Tana River at Garsen is already carrying twice its normal amount of water and is still rising. It is likely to spill onto the floodplain within 2 days. About 48,000 people, 12 schools and 3 health facilities are inside the 5 km flood zone. Move people, animals and food to high ground before the roads close.  \nACTIONS:  \n- Move stored grain, seeds and livestock to high ground today.  \n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.  \n- Put documents, cash, phone and medicine in a waterproof bag you can carry.  \n- Switch off the electricity at the main switch before water reaches the sockets.  \n- Help elderly and disabled neighbours to leave first.",
+   "rejected": true,
+   "attempts": 2,
+   "hard": [],
+   "numbers_dropped": [],
+   "leaks": [
+    "days",
+    "documents",
+    "elderly",
+    "expected",
+    "flood",
+    "grain",
+    "ground",
+    "livestock",
+    "medicine",
+    "move",
+    "normal",
+    "people",
+    "rising",
+    "river",
+    "seeds",
+    "water",
+    "within"
+   ],
+   "back": "TITLE: Tana River expected to flood Garsen within 2 days\nBODY: Tana River at Garsen is already carrying twice its normal amount of water and is still rising. It is likely to spill onto the floodplain within 2 days. About 48,000 people, 12 schools and 3 health facilities are inside the 5 km flood zone. Move people, animals and food to high ground before the roads close.\nACTIONS:\n- Move stored grain, seeds and livestock to high ground today.\n- Do not walk or drive through moving water: 15 cm can knock you down and 60 cm can carry a car away.\n- Put documents, cash, phone and medicine in a waterproof bag you can carry.\n- Switch off the electricity at the main switch before water reaches the sockets.\n- Help elderly and disabled neighbours to leave first.",
+   "back_model": "openai/gpt-oss-120b",
+   "chrf": 99.3,
+   "fidelity": 5,
+   "critical": [],
+   "minor": [],
+   "rejected_for": [
+    "(untranslated: 100% of the words are the English source's)"
+   ],
+   "guard_final": true
+  },
+  "tuv|flood": {
+   "language": "tuv",
+   "sample": "flood",
+   "translation": "I’m sorry, but I don’t have enough information to provide a correct translation into Turkana (Ŋaturkana).",
+   "rejected": true,
+   "rejected_for": [
+    "(content-missing: 84 letters for a 569-letter source)",
+    "(body missing)",
+    "(actions missing)"
+   ],
+   "attempts": 2,
+   "hard": [
+    "(content-missing: 84 letters for a 569-letter source)",
+    "(body missing)",
+    "(actions missing)"
+   ],
+   "numbers_dropped": [
+    "(number dropped: 12)",
+    "(number dropped: 15)",
+    "(number dropped: 2)",
+    "(number dropped: 3)",
+    "(number dropped: 48000)",
+    "(number dropped: 5)",
+    "(number dropped: 60)"
+   ],
+   "leaks": [],
+   "guard_final": true
+  }
+ },
+ "meta": {
+  "translator": "openai/gpt-oss-20b",
+  "back": "qwen/qwen3.8-27b",
+  "judge": "openai/gpt-oss-120b",
+  "finished": "2026-12-22T10:52+00:00",
+  "calls": {
+   "openai/gpt-oss-120b": 9
+  }
+ }
+}

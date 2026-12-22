@@ -47,7 +47,13 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
     _role = prefs.role;
     // Only languages actually spoken here; otherwise English, rather than a
     // saved Somali preference producing nothing useful in Peru.
-    _language = widget.languages.contains(prefs.language) ? prefs.language : 'en';
+    // The saved language if this place offers it; else the phone's own
+    // language if it does (a Swahili reader's phone set to Bengali, visiting
+    // Bangladesh); else English.
+    final device = deviceLanguage();
+    _language = widget.languages.contains(prefs.language)
+        ? prefs.language
+        : (widget.languages.contains(device) ? device : 'en');
     _fetch();
   }
 
@@ -203,7 +209,7 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
             children: [
               for (final code in langs)
                 ChoiceChip(
-                  label: Text(_languageLabel(code)),
+                  label: Text(_nativeLabel(code)),
                   selected: _language == code,
                   onSelected: (_) {
                     if (_language == code) return;
@@ -238,7 +244,7 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
 
     final color = AppColors.risk(level);
     final actions = List<String>.from(advisory['actions'] as List? ?? const []);
-    final rtl = advisory['language'] == 'ar';
+    final rtl = kRtlLanguages.contains(advisory['language']);
     return Opacity(
       opacity: _loading ? 0.5 : 1,
       child: Directionality(
@@ -352,4 +358,7 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
 
   static String _languageLabel(String code) =>
       kLanguageOptions.where((l) => l.value == code).map((l) => l.label).firstOrNull ?? code;
+
+  static String _nativeLabel(String code) =>
+      kLanguageOptions.where((l) => l.value == code).map((l) => l.native).firstOrNull ?? code;
 }

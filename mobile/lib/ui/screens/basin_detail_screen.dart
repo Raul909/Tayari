@@ -31,8 +31,8 @@ class _BasinDetailScreenState extends ConsumerState<BasinDetailScreen> {
     // is already tailored to them without any extra taps.
     final prefs = ref.read(userPrefsProvider);
     selectedRole = prefs.role;
-    // Snap to a language this basin actually speaks — the lower Omo is
-    // Daasanach, not the owner's saved Oromo/other default.
+    // Snap to a language this basin actually speaks: the owner's saved
+    // language may not be one of them.
     final basinLangs = languageOptionsForBasin(widget.basin.basinId)
         .map((o) => o.value)
         .toList();
@@ -149,9 +149,8 @@ class _BasinDetailScreenState extends ConsumerState<BasinDetailScreen> {
                       .withValues(alpha: 0.4),
                   // Arabic advisories read right-to-left. Detect the script in
                   // the text itself rather than trusting selectedLanguage: the
-                  // backend can deliver Arabic as the fallback for a language
-                  // it can't write (e.g. Dinka), and cached text carries no
-                  // language metadata.
+                  // backend can deliver a fallback language, and cached text
+                  // carries no language metadata.
                   child: Directionality(
                     textDirection: advisory != null &&
                             RegExp(r'[؀-ۿ]').hasMatch(advisory)
@@ -304,7 +303,7 @@ class _BasinDetailScreenState extends ConsumerState<BasinDetailScreen> {
       ),
       items: [
         for (final l in languageOptionsForBasin(widget.basin.basinId))
-          DropdownMenuItem(value: l.value, child: Text(l.label)),
+          DropdownMenuItem(value: l.value, child: Text(l.optionLabel)),
       ],
       onChanged: (val) {
         if (val == null) return;

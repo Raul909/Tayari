@@ -32,7 +32,7 @@ class Forecast {
 
   // The language the backend actually delivered for each cache key, parallel to
   // advisoryKeys. The backend can fall back to a regional language or English
-  // when it can't write the requested one (e.g. Daasanach) — this lets the app
+  // when it can't write the requested one reliably — this lets the app
   // tell the reader why the advisory isn't in their language. Empty string means
   // "unknown" (e.g. an entry cached before this field existed).
   List<String> advisoryLangValues = [];

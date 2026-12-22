@@ -10,6 +10,7 @@ import {
   MAP_STYLE_URL,
   ROLES,
   LANGUAGE_LABELS,
+  LANGUAGE_NATIVE,
   REPORT_STATUSES,
 } from '@/lib/constants';
 import { getDeviceTier, mapOptionsForTier, loadMapLibrary, onIdle, TIERS } from '@/lib/perf';
@@ -605,9 +606,11 @@ export default function BasinsDashboard() {
                       <button
                         key={code}
                         className={`lang-btn ${language === code ? 'active' : ''}`}
+                        lang={code}
+                        title={LANGUAGE_LABELS[code] || code}
                         onClick={() => setLanguage(code)}
                       >
-                        {LANGUAGE_LABELS[code] || code}
+                        {LANGUAGE_NATIVE[code] || LANGUAGE_LABELS[code] || code}
                       </button>
                     ))}
                   </div>
