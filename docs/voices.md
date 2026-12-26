@@ -8,13 +8,14 @@ in their language and, where we have one, in the accent of their country.
 1. **Tayari's own voice**, when there is a tested one for the language. It runs on
    our server ([`voice/`](../voice)) and is sent as short clips, about 200 KB a minute.
 2. **Your device's voice** when that one is from your country and sounds natural,
-   when you are offline or saving data, when our server is busy, and for languages
+   when you are offline or your browser is saving data, when our server is busy, and for languages
    we have no tested voice for.
 
 If a language has neither, there is no Listen button. Advice in Somali read by an
 English voice would be worse than none.
 
-Clips you have listened to stay on your device, so you can hear them again offline.
+On the web, clips you have listened to stay on your device, so you can hear them again
+offline.
 
 ## Tested voices
 
@@ -39,7 +40,7 @@ the letters that differed. Zero is perfect. A few points are place names and spe
 | Portuguese | Brazil | 0.5% |
 | Spanish | Latin America | 0.2% |
 | Thai | Thailand | 2.1% |
-| Turkish | Turkey | 1.2% |
+| Turkish | Türkiye | 1.2% |
 | Urdu | Pakistan | 3.8% |
 | Vietnamese | Vietnam | 1.1% |
 
@@ -68,6 +69,8 @@ recordings of Bangladeshi and Indian speakers: 1 is Bangladeshi, 0 is Indian.
 
 The real speakers were reading different sentences. The classifier is a guide and not
 a verdict: it placed 12 of 15 speakers it had never heard in the right country.
+On 26 December 2026 we graded eight clips from the live app the same way, compressed as
+people receive them: 0.4% misheard, accent 0.83.
 
 ### Numbers
 
@@ -77,10 +80,17 @@ numbers, times and units are written out as words before the voice sees them
 
 ## Help us get your language right
 
-These tests show that the words are clear. Only a person can say whether a voice
-sounds like home. If yours sounds wrong, please
+These tests show that the words are clear. We measured the accent only for Bengali; the
+other voices come from recordings of people from those places. Only a person can say
+whether a voice sounds like home. If yours sounds wrong, please
 [tell us](https://github.com/Raul909/Tayari/issues): the language, the country, and what
 was off.
+
+## Limits
+
+Our server speaks about as fast as you listen, one line at a time. It prepares the first
+lines when you open the advice and keeps what it has said for the next person, so Listen
+usually starts at once. When many people listen to new advice at once, some hear their device's voice.
 
 ## Credits
 
