@@ -92,7 +92,7 @@ The best time to prepare is when nothing is happening. Open each hazard for your
 
 <div align="center">
 
-<img src="docs/screenshots/advice.jpg" alt="Step-by-step advice for extreme heat in Nairobi" width="55%"> <img src="docs/screenshots/bengali.jpg" alt="Earthquake advice for Dhaka in Bengali, being read aloud" width="19%"> <img src="docs/screenshots/lite.jpg" alt="The text-only version showing Beledweyne, Somalia" width="23%">
+<img src="docs/screenshots/advice.jpg" alt="Step-by-step advice for extreme heat in Nairobi" width="48%"> <img src="docs/screenshots/bengali.jpg" alt="Earthquake advice for Dhaka in Bengali, being read aloud" width="26%"> <img src="docs/screenshots/lite.jpg" alt="The text-only version showing Beledweyne, Somalia" width="23%">
 
 *Left: advice for one hazard. Middle: advice for Dhaka in Bengali, being read aloud. Right: the text-only version.*
 
