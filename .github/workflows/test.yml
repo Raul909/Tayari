@@ -25,3 +25,30 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -t . -v
+
+  # What the voice says for every number, time and unit.
+  voice:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./voice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install num2words==0.5.14
+      - run: python -m unittest -v
+
+  # Which of a device's voices the web app picks.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test

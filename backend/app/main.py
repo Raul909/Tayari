@@ -176,6 +176,8 @@ _CACHE_POLICY = [
     # Community reports: shared, but people expect a new one to show up quickly.
     # The edge also drops this entry whenever a report is posted through it.
     (re.compile(r"^/api/reports$"), "public, max-age=0, s-maxage=15, stale-while-revalidate=15, stale-if-error=3600"),
+    # A clip's address is made from its words and voice, so it never changes.
+    (re.compile(r"^/api/speech/"), "public, max-age=604800, s-maxage=2592000, immutable"),
     # Uploaded photos and voice notes get a new name for every file.
     (re.compile(r"^/(uploads|static/audio)/"), "public, max-age=604800, s-maxage=2592000, immutable"),
 ]
@@ -379,6 +381,18 @@ async def health_ai():
         "error": llm.status["error"],
     }
     return JSONResponse(body, status_code=200 if llm.status["ok"] else 503)
+
+
+@app.get("/health/voice")
+async def health_voice():
+    """
+    Whether advice can be read aloud by our own voice, and how fast it speaks.
+    Always 200: without it the apps use the phone's voices, so it being off is
+    information and not an outage.
+    """
+    from app.services import speech
+
+    return await speech.health()
 
 
 @app.get("/health/feeds")

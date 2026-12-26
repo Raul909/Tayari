@@ -84,6 +84,11 @@ async def _prune() -> None:
     removed = await snapshots.prune(max_age_days=30)
     if removed:
         logger.info(f"Pruned {removed} stale snapshots")
+    from app.services import speech
+
+    clips = await asyncio.to_thread(speech.prune)
+    if clips:
+        logger.info(f"Pruned {clips} old speech clips")
 
 
 async def maintenance_loop() -> None:

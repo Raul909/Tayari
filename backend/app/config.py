@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     # it is set; sending starts once it is.
     fcm_service_account: Optional[str] = None
 
+    # Tayari's voice service (voice/ in this repository), on the internal
+    # network. Unset, the apps read advice with the phone's own voices.
+    voice_url: Optional[str] = None
+
     @property
     def smtp_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.smtp_from)

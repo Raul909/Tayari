@@ -16,7 +16,7 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
 from app.hazards import feeds
@@ -33,7 +33,7 @@ from app.models.hazards import (
     PlaceResult,
 )
 from app.models.schemas import Language, UserRole
-from app.services import snapshots
+from app.services import snapshots, speech
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -223,7 +223,27 @@ async def hazard_advisory(
         # The languages offered at this place, so a client that has not loaded
         # the profile (the text-only pages) can offer the same choice.
         "languages": [lang.value for lang in profile.languages],
+        # The advisory read aloud in the accent of this country, as a list of
+        # clips; null when there is no tested voice for the language.
+        "speech": speech.offer(advisory, country_code),
     }
+
+
+@router.get("/speech/{speech_id}/{number}.mp3")
+@limiter.limit("120/minute")
+async def speech_clip(
+    request: Request,
+    speech_id: str = Path(pattern="^[0-9a-f]{32}$"),
+    number: int = Path(ge=0, le=99),
+):
+    """One line of an advisory, spoken. The ids come from the advisory's `speech`."""
+    try:
+        audio = await speech.clip(speech_id, number)
+    except speech.SpeechUnavailable:
+        raise HTTPException(status_code=503, detail="The voice is unavailable right now.")
+    if audio is None:
+        raise HTTPException(status_code=404, detail="No such clip")
+    return Response(content=audio, media_type="audio/mpeg")
 
 
 # ─── Higher ground ────────────────────────────────────────────────────────────

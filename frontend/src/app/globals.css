@@ -2849,6 +2849,7 @@ tr:hover td { background: var(--surface-sunken); }
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 10px;
 }
 /* The title keeps at least ~14 characters per line; when Listen and Share
    don't fit beside that, they move below it instead of squeezing it. */

@@ -40,6 +40,7 @@ export default function HazardDetail({ risk, location, onClose }) {
   }
   const [advisory, setAdvisory] = useState(null);
   const [smsText, setSmsText] = useState('');
+  const [speech, setSpeech] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -59,6 +60,7 @@ export default function HazardDetail({ risk, location, onClose }) {
         if (id === requestId.current) {
           setAdvisory(data.advisory);
           setSmsText(data.sms_text || '');
+          setSpeech(data.speech || null);
           setError(null);
         }
       })
@@ -186,7 +188,9 @@ export default function HazardDetail({ risk, location, onClose }) {
               <div className="advisory-tools">
                 <ListenButton
                   language={advisory.language}
-                  text={[advisory.title, advisory.body, ...advisory.actions].join('. ')}
+                  country={location.country_code}
+                  parts={[advisory.title, advisory.body, ...advisory.actions]}
+                  speech={speech}
                 />
                 <ShareButton title={advisory.title} text={shareText(smsText, location)} />
               </div>

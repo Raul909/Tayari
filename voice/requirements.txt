@@ -1,0 +1,8 @@
+# Tayari's voice service. Pokka pulls in only what it needs to run on a CPU:
+# no PyTorch, no GPU libraries.
+pokka-tts[cjk]==1.0.5
+num2words==0.5.14
+soundfile==0.14.0
+numpy>=2.0,<3
+fastapi>=0.115.2
+uvicorn>=0.30.0

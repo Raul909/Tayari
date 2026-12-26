@@ -6,6 +6,8 @@
  *   /_next     cache first (file names are content hashes, so never stale)
  *   /api data  network first; offline or very slow, the last copy, marked with
  *              an `x-tayari-offline` header holding the time it was saved
+ *   speech     advice that has been listened to, kept so it can be heard again
+ *              offline; apart from the data, which it would otherwise push out
  *   map tiles  served from the device when present, refreshed in the background
  *
  * Never stored: anything signed in (accounts, saved places, the assistant),
@@ -18,13 +20,16 @@ var VERSION = 'v3';
 var SHELL = 'tayari-shell-' + VERSION;
 var DATA = 'tayari-data-' + VERSION;
 var TILES = 'tayari-tiles-' + VERSION;
+var VOICE = 'tayari-voice-' + VERSION;
 var PAGES = ['/', '/hazards', '/alerts', '/report', '/basins'];
 var DATA_LIMIT = 80;
 var TILE_LIMIT = 600;
+var VOICE_LIMIT = 80; // about six advisories, 1.5 MB
 var API_WAIT_MS = 7000;
 var PAGE_WAIT_MS = 4000;
 
 var PRIVATE_API = /^\/api\/(auth|user|assistant|alerts\/history|chat)(\/|$)/;
+var SPEECH_API = /^\/api\/speech\//;
 var TILE_HOSTS = ['tiles.openfreemap.org'];
 // The API's own address, called directly by the Firebase-hosted copy (which
 // has no same-origin /api); its reads are kept the same way.
@@ -75,7 +80,7 @@ self.addEventListener('activate', function (event) {
     caches.keys().then(function (keys) {
       return Promise.all(
         keys.map(function (key) {
-          if (key.indexOf('tayari-') === 0 && [SHELL, DATA, TILES].indexOf(key) === -1) {
+          if (key.indexOf('tayari-') === 0 && [SHELL, DATA, TILES, VOICE].indexOf(key) === -1) {
             return caches.delete(key);
           }
           return null;
@@ -141,6 +146,22 @@ function apiData(event, request) {
     return Promise.race([network.catch(function () { return null; }), timeout(API_WAIT_MS)]).then(function (res) {
       if (res && res.status < 500) return res;
       return markOffline(stored);
+    });
+  });
+}
+
+/** A spoken clip never changes, so the device's copy is as good as a new one. */
+function speechClip(event, request) {
+  return caches.open(VOICE).then(function (cache) {
+    return cache.match(request).then(function (hit) {
+      return hit || fetch(request).then(function (res) {
+        if (res.status === 200) {
+          event.waitUntil(cache.put(request, res.clone()).then(function () {
+            return trim(VOICE, VOICE_LIMIT);
+          }).catch(function () {}));
+        }
+        return res;
+      });
     });
   });
 }
@@ -228,7 +249,7 @@ self.addEventListener('fetch', function (event) {
     }
     if (url.pathname.indexOf('/api/') === 0) {
       if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return;
-      event.respondWith(apiData(event, request));
+      event.respondWith(SPEECH_API.test(url.pathname) ? speechClip(event, request) : apiData(event, request));
       return;
     }
     if (url.pathname === '/sw.js' || url.pathname.indexOf('/lite') === 0) return;
@@ -238,7 +259,7 @@ self.addEventListener('fetch', function (event) {
 
   if (API_HOSTS.indexOf(url.hostname) !== -1 && url.pathname.indexOf('/api/') === 0) {
     if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return;
-    event.respondWith(apiData(event, request));
+    event.respondWith(SPEECH_API.test(url.pathname) ? speechClip(event, request) : apiData(event, request));
     return;
   }
 

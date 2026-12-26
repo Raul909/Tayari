@@ -9,6 +9,7 @@ backend/tayari.db
 frontend
 mobile
 pinger
+voice
 docs
 .wrangler
 .serena
