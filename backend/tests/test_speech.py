@@ -134,6 +134,28 @@ class Clips(unittest.TestCase):
         self.assertEqual((response.status_code, response.headers["cache-control"]), (503, "no-store"))
         self.assertFalse(speech.AUDIO_DIR.exists())
 
+    def prepared(self, **changes):
+        async def run():
+            speech.prepare(speech.offer(advisory(**changes), "bd"))
+            await asyncio.gather(*speech._preparing)
+
+        asyncio.run(run())
+        return [a["text"] for a in self.asked]
+
+    def test_the_first_two_lines_are_ready_before_listen_is_pressed(self):
+        self.service()
+        self.assertEqual(self.prepared(), speech.lines_of(advisory())[:2])
+
+    def test_nothing_is_prepared_while_someone_is_listening(self):
+        self.service()
+        with mock.patch.object(speech, "_speaking", 1):
+            self.assertEqual(self.prepared(), [])
+
+    def test_a_broken_voice_does_not_break_preparing(self):
+        self.service(status=503)
+        self.assertEqual(len(self.prepared()), 1)
+        self.assertEqual(speech._speaking, 0)
+
     def test_no_service_means_no_offer(self):
         with mock.patch.object(settings, "voice_url", None):
             self.assertIsNone(speech.offer(advisory(), "bd"))

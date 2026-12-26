@@ -62,6 +62,9 @@ MAX_LINE = 600
 KEEP_DAYS = 30
 KEEP_BYTES = 400 * 1024 * 1024
 
+_speaking = 0  # lines being spoken, or waiting to be, right now
+_preparing: set[asyncio.Future] = set()  # keeps tasks alive until they finish
+
 
 class SpeechUnavailable(Exception):
     """The voice service is off, busy or unreachable."""
@@ -126,7 +129,10 @@ async def clip(speech_id: str, number: int) -> Optional[bytes]:
     speech = json.loads(stored[0])
     if number >= len(speech["lines"]):
         return None
-    voice, line = speech["voice"], speech["lines"][number]
+    return await _audio(speech["voice"], speech["lines"][number])
+
+
+async def _audio(voice: str, line: str) -> bytes:
     path = AUDIO_DIR / f"{_digest(voice, line)}.mp3"
     try:
         audio = await asyncio.to_thread(path.read_bytes)
@@ -136,7 +142,31 @@ async def clip(speech_id: str, number: int) -> Optional[bytes]:
         return await coalesce(f"speech:{path.name}", lambda: _speak(voice, line, path))
 
 
+def prepare(offered: Optional[dict]) -> None:
+    """
+    Start on the title and first sentence as soon as the advice is opened. Our
+    server speaks about as fast as people listen, so with these two ready
+    Listen starts at once and the rest keeps ahead. Someone who has already
+    pressed Listen comes first: while the voice is in use, nothing is prepared.
+    """
+    if not offered or _speaking:
+        return
+    task = asyncio.ensure_future(_prepare(offered["locale"], [c["text"] for c in offered["clips"][:2]]))
+    _preparing.add(task)
+    task.add_done_callback(_preparing.discard)
+
+
+async def _prepare(voice: str, lines: list[str]) -> None:
+    try:
+        for line in lines:
+            await _audio(voice, line)
+    except SpeechUnavailable:
+        pass  # already logged; the listener's phone will read it
+
+
 async def _speak(voice: str, line: str, path: Path) -> bytes:
+    global _speaking
+    _speaking += 1
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(45, connect=3)) as client:
             response = await client.post(f"{settings.voice_url.rstrip('/')}/speak", json={"text": line, "voice": voice})
@@ -144,6 +174,8 @@ async def _speak(voice: str, line: str, path: Path) -> bytes:
     except httpx.HTTPError as e:
         logger.warning(f"Voice service failed for {voice} ({type(e).__name__}: {e})")
         raise SpeechUnavailable from e
+    finally:
+        _speaking -= 1
     await asyncio.to_thread(_store, path, response.content)
     return response.content
 

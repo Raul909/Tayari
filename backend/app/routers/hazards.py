@@ -216,6 +216,8 @@ async def hazard_advisory(
     advisory = await generate_hazard_advisory(
         risk=risk, location=profile.location, role=role, language=language
     )
+    offered = speech.offer(advisory, country_code)
+    speech.prepare(offered)
     return {
         "advisory": advisory.model_dump(mode="json"),
         "risk": risk.model_dump(mode="json"),
@@ -225,7 +227,7 @@ async def hazard_advisory(
         "languages": [lang.value for lang in profile.languages],
         # The advisory read aloud in the accent of this country, as a list of
         # clips; null when there is no tested voice for the language.
-        "speech": speech.offer(advisory, country_code),
+        "speech": offered,
     }
 
 

@@ -20,7 +20,8 @@ RUN pip install -r requirements.txt
 
 # The model goes into the image, at a fixed revision: a restart must not depend
 # on another site being up, and an update must be somebody's decision.
-RUN python -c "import os; from huggingface_hub import snapshot_download; snapshot_download('bgub/pokka', revision=os.environ['POKKA_REVISION'], allow_patterns=['pokka-q8/*'])"
+RUN python -c "import os; from huggingface_hub import snapshot_download; snapshot_download('bgub/pokka', revision=os.environ['POKKA_REVISION'], allow_patterns=['pokka-q8/*'])" \
+ && chmod -R a+rX /app/models
 ENV HF_HUB_OFFLINE=1
 
 COPY spoken.py server.py ./
