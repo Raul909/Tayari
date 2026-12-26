@@ -35,6 +35,10 @@ const STALE_WAIT_MS = 6000;
 // a new place makes seven upstream calls (several seconds); the origin itself
 // gives up at 45 s, so waiting a little longer than that is never wasted.
 const COLD_WAIT_MS = 50000;
+// Each new version of the API replaces the running one, and for a second or two
+// the server's proxy has nobody to pass a request to. Asking again after these
+// waits gets the real answer.
+const HANDOVER_WAITS_MS = [1000, 2000];
 
 // Report writes that change the shared report list.
 const REPORT_WRITE = /^\/api\/reports(\/|$)/;
@@ -147,7 +151,14 @@ async function fetchOrigin(ctx, request, path, timeoutMs) {
  * store runs in the background so the reader is not kept waiting on it.
  */
 async function refresh(ctx, request, path, cache, key, timeoutMs) {
-  const response = await fetchOrigin(ctx, request, path, timeoutMs);
+  let response = await fetchOrigin(ctx, request, path, timeoutMs);
+  for (const wait of HANDOVER_WAITS_MS) {
+    // The API's own 502 ("data feeds are unavailable") is JSON, and final.
+    const fromProxy = response.status === 502 && !/json/.test(response.headers.get('content-type') || '');
+    if (!fromProxy) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    response = await fetchOrigin(ctx, request, path, timeoutMs);
+  }
   const policy = policyOf(response.headers.get('cache-control'));
   if (response.status === 200 && policy.shared && policy.fresh > 0) {
     ctx.waitUntil(store(cache, key, response.clone(), policy).catch(() => {}));
