@@ -62,8 +62,9 @@ MAX_LINE = 600
 KEEP_DAYS = 30
 KEEP_BYTES = 400 * 1024 * 1024
 
-_speaking = 0  # lines being spoken, or waiting to be, right now
-_preparing: set[asyncio.Future] = set()  # keeps tasks alive until they finish
+_listening = 0  # clips someone is waiting for right now
+_opened: Optional[dict] = None  # the advice opened last, if not yet prepared
+_preparing: Optional[asyncio.Future] = None
 
 
 class SpeechUnavailable(Exception):
@@ -129,7 +130,12 @@ async def clip(speech_id: str, number: int) -> Optional[bytes]:
     speech = json.loads(stored[0])
     if number >= len(speech["lines"]):
         return None
-    return await _audio(speech["voice"], speech["lines"][number])
+    global _listening
+    _listening += 1
+    try:
+        return await _audio(speech["voice"], speech["lines"][number])
+    finally:
+        _listening -= 1
 
 
 async def _audio(voice: str, line: str) -> bytes:
@@ -146,27 +152,34 @@ def prepare(offered: Optional[dict]) -> None:
     """
     Start on the title and first sentence as soon as the advice is opened. Our
     server speaks about as fast as people listen, so with these two ready
-    Listen starts at once and the rest keeps ahead. Someone who has already
-    pressed Listen comes first: while the voice is in use, nothing is prepared.
+    Listen starts at once and the rest keeps ahead.
+
+    One line at a time, and only for the advice opened last: people often open
+    it in English and then switch to their own language.
     """
-    if not offered or _speaking:
+    global _opened, _preparing
+    if not offered:
         return
-    task = asyncio.ensure_future(_prepare(offered["locale"], [c["text"] for c in offered["clips"][:2]]))
-    _preparing.add(task)
-    task.add_done_callback(_preparing.discard)
+    _opened = offered
+    if _preparing is None or _preparing.done():
+        _preparing = asyncio.ensure_future(_prepare())
 
 
-async def _prepare(voice: str, lines: list[str]) -> None:
-    try:
-        for line in lines:
-            await _audio(voice, line)
-    except SpeechUnavailable:
-        pass  # already logged; the listener's phone will read it
+async def _prepare() -> None:
+    global _opened
+    while _opened:
+        offered, _opened = _opened, None
+        for line in offered["clips"][:2]:
+            # Someone who has pressed Listen comes first.
+            if _opened or _listening:
+                break
+            try:
+                await _audio(offered["locale"], line["text"])
+            except SpeechUnavailable:
+                break  # already logged; the listener's phone will read it
 
 
 async def _speak(voice: str, line: str, path: Path) -> bytes:
-    global _speaking
-    _speaking += 1
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(45, connect=3)) as client:
             response = await client.post(f"{settings.voice_url.rstrip('/')}/speak", json={"text": line, "voice": voice})
@@ -174,8 +187,6 @@ async def _speak(voice: str, line: str, path: Path) -> bytes:
     except httpx.HTTPError as e:
         logger.warning(f"Voice service failed for {voice} ({type(e).__name__}: {e})")
         raise SpeechUnavailable from e
-    finally:
-        _speaking -= 1
     await asyncio.to_thread(_store, path, response.content)
     return response.content
 

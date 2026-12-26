@@ -36,6 +36,7 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
   late String _role;
   late String _language;
   Map<String, dynamic>? _advisory;
+  Object? _speech;
   bool _loading = true;
   String? _error;
   int _requestId = 0;
@@ -71,7 +72,10 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
             language: _language,
           );
       if (!mounted || id != _requestId) return;
-      setState(() => _advisory = Map<String, dynamic>.from(data['advisory'] as Map));
+      setState(() {
+        _advisory = Map<String, dynamic>.from(data['advisory'] as Map);
+        _speech = data['speech'];
+      });
     } catch (e) {
       if (!mounted || id != _requestId) return;
       setState(() => _error = 'The advice could not be loaded. The readings below are still current.');
@@ -269,11 +273,13 @@ class _HazardDetailScreenState extends ConsumerState<HazardDetailScreen> {
                   const SizedBox(width: 8),
                   ListenButton(
                     language: advisory['language'] as String? ?? 'en',
-                    text: [
-                      advisory['title'] ?? '',
-                      advisory['body'] ?? '',
+                    country: widget.place.countryCode,
+                    speech: _speech,
+                    parts: [
+                      advisory['title'] as String? ?? '',
+                      advisory['body'] as String? ?? '',
                       ...actions,
-                    ].join('. '),
+                    ],
                   ),
                 ],
               ),

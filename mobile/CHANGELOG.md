@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.16.0] - 2026-12-26
+### Changed
+- **Listen now has the accent of the country the advice is for.** Bengali for
+  Bangladesh sounds Bangladeshi, and Hindi, Urdu, Arabic, Spanish and others
+  have tested, natural voices too. They are open source and run on Tayari's own
+  server. The full list is in docs/voices.md.
+- With no signal, or for a language without a tested voice, your phone's voice
+  reads the advice. It is now chosen for the country and for how natural it is.
+- Numbers, times and units are read out in full.
+
 ## [1.15.0] - 2026-12-22
 ### Added
 - **21 languages besides English, each tested before it is offered:** Somali,

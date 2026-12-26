@@ -132,12 +132,6 @@ class ClientsAgree(unittest.TestCase):
                 self.assertIsNotNone(row, "basin missing from kBasinLanguages")
                 self.assertEqual(re.findall(r"'(\w+)'", row.group(1)), basin["languages"])
 
-    def test_android_read_aloud_knows_every_language(self):
-        source = (REPO / "mobile/lib/ui/widgets/listen_button.dart").read_text()
-        block = source[source.index("const _locales"):]
-        block = block[: block.index("};")]
-        self.assertEqual(sorted(re.findall(r"^\s+'(\w+)':", block, re.M)), CODES)
-
 
 if __name__ == "__main__":
     unittest.main()

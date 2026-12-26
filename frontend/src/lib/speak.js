@@ -57,6 +57,13 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
     return waiting.get(index);
   }
 
+  // One after another: the server speaks one line at a time, so asking for two
+  // at once could get the later one first.
+  function loadAhead(index, count) {
+    const clip = load(index);
+    if (clip && count > 1) clip.then(() => finished || loadAhead(index + 1, count - 1), () => {});
+  }
+
   async function play(index) {
     if (index >= clips.length) {
       close();
@@ -75,7 +82,7 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
       audio.src = src;
       await audio.play();
       if (index === 0 && !finished) onStart?.();
-      for (let n = 1; n <= AHEAD; n += 1) load(index + n);
+      loadAhead(index + 1, AHEAD);
     } catch {
       fail(index);
     } finally {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,13 @@ class HazardApi {
       'language': language,
     });
     return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  /// One line of an advisory read aloud, as an MP3. [url] is from its `speech`.
+  Future<Uint8List> clip(String url) async {
+    final res = await _dio.get<List<int>>('${ApiClient.assetBaseUrl}$url',
+        options: Options(responseType: ResponseType.bytes));
+    return Uint8List.fromList(res.data!);
   }
 
   /// Search for a place by name.
