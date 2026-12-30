@@ -53,8 +53,9 @@ back when it passes.
 | Language | Voice from |
 |---|---|
 | Bengali | Bangladesh, India |
-| English | Britain, the United States, Australia |
-| Spanish, Portuguese | Latin America, Brazil |
+| English | Britain, the United States, Australia, India, Nigeria, South Africa |
+| Spanish | Argentina, Chile, Colombia, Peru, Puerto Rico, Venezuela; one for the rest of Latin America |
+| Portuguese | Brazil |
 | Arabic | Modern Standard, as on the news |
 | French, Turkish, Persian | France, Türkiye, Iran |
 | Hindi, Urdu | India, Pakistan |

@@ -8,7 +8,16 @@ cd voice
 pip install -r requirements.txt
 uvicorn server:app --port 8090     # downloads the model (500 MB) the first time
 VOICE_URL=http://localhost:8090    # set this for the backend
-python -m unittest                 # numbers, times and units
+python -m unittest                 # needs no model
+```
+
+```
+server.py     the two requests it answers, one line at a time
+speaker.py    a line of text into an MP3, with every word in it
+accents.py    the accents it has, and the voice behind each
+spoken.py     figures written out: "03:40" is not a word
+words.py      the words that takes, for each language
+voices/       voices made from recordings of local speakers, with credits
 ```
 
 It needs about 700 MB of memory and no graphics card. If the server has less than
@@ -16,5 +25,6 @@ It needs about 700 MB of memory and no graphics card. If the server has less tha
 people hear their phone's voice instead. `GET /health` on it, or `/health/voice` on the
 API, says how it is doing.
 
-**Adding a voice:** add it to `VOICES` in `server.py`, test it, then offer it for its
-countries in `VOICES` in `backend/app/services/speech.py`.
+**Adding a voice:** add it to `accents.py`, test it, then offer it for its countries in
+`VOICES` in `backend/app/services/speech.py`. After changing how a voice sounds, raise
+`VERSION` there too, or people keep hearing the clips already made.

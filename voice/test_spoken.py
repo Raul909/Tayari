@@ -2,7 +2,8 @@
 
 import unittest
 
-from spoken import _TO_99, CLOCK, MINUS, POINT, READS_DIGITS, TO, UNITS, spoken
+from spoken import spoken
+from words import CLOCK, MINUS, POINT, READS_DIGITS, TO, TO_99, UNITS
 
 
 class Spoken(unittest.TestCase):
@@ -48,7 +49,7 @@ class Spoken(unittest.TestCase):
         self.assertEqual(spoken("COVID-19", "en"), "COVID-19")
 
     def test_hindi_and_urdu_numbers(self):
-        for lang, words in _TO_99.items():
+        for lang, words in TO_99.items():
             self.assertEqual((len(words), len(set(words))), (100, 100), lang)
         self.assertEqual(spoken("48,000", "hi"), "अड़तालीस हज़ार")
         self.assertEqual(spoken("2026", "hi"), "दो हज़ार छब्बीस")

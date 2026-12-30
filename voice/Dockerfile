@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HF_HOME=/app/models \
     HF_HUB_DISABLE_TELEMETRY=1 \
-    POKKA_REVISION=b446ce463298e0b45565b8885c6ab5d74b5e141e
+    POKKA_REVISION=1d01f1defb43f71f35869675f0dd00be3a366ed1
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl \
@@ -24,7 +24,7 @@ RUN python -c "import os; from huggingface_hub import snapshot_download; snapsho
  && chmod -R a+rX /app/models
 ENV HF_HUB_OFFLINE=1
 
-COPY spoken.py server.py ./
+COPY accents.py server.py speaker.py spoken.py words.py ./
 COPY voices ./voices
 
 RUN useradd --system --uid 10001 --home-dir /app tayari

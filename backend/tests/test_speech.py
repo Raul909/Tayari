@@ -49,12 +49,12 @@ class Voices(unittest.TestCase):
         self.assertIsNone(speech.voice_for("so", "so"))
 
     def test_every_voice_exists_in_the_voice_service(self):
-        source = (REPO / "voice/server.py").read_text()
+        source = (REPO / "voice/accents.py").read_text()
         for language, voices in speech.VOICES.items():
             Language(language)
             for voice in filter(None, voices.values()):
                 with self.subTest(voice=voice):
-                    self.assertIn(f'"{voice}": ("{language}"', source)
+                    self.assertIn(f'"{voice}": Accent("{language}"', source)
 
 
 class Lines(unittest.TestCase):

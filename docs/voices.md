@@ -23,33 +23,51 @@ The model is [Pokka](https://huggingface.co/bgub/pokka), open source (Apache-2.0
 and light enough to run on an ordinary server without a graphics card.
 
 Each voice read Tayari's [reviewed test advisories](language-accuracy/translations.md)
-in its language. A speech recogniser then wrote down what it heard, and we counted
-the letters that differed. Zero is perfect. A few points are place names and spelling.
+and one real advisory in its language, 26 to 40 lines. English was one advisory of seven.
+A speech recogniser then wrote down what it heard, and we counted the letters that
+differed. Zero is perfect. A few points are place names and spelling.
 
 | Language | Accent | Letters misheard |
 |---|---|---|
-| Arabic | Modern Standard, as on the news | 1.2% |
-| Bengali | Bangladesh, India | 1.3%, 1.9% |
-| Chinese | Mainland China | 4.6% |
-| English | British, American, Australian | 2.6%, 1.6%, 2.6% |
-| French | France | 1.2% |
-| Hindi | India | 5.8% |
-| Indonesian | Indonesia | 0.4% |
-| Japanese | Japan | 4.0% |
-| Persian | Iran | 3.5% |
-| Portuguese | Brazil | 0.5% |
+| Arabic | Modern Standard, as on the news | 1.9% |
+| Bengali | Bangladesh, India | 1.3%, 1.9% * |
+| Chinese | Mainland China | 4.3% |
+| English | Britain, United States, Australia | 2.5%, 1.9%, 2.3% |
+| English | India, Nigeria, South Africa | 2.5%, 2.5%, 2.3% |
+| French | France | 0.9% |
+| Hindi | India | 8.9% |
+| Indonesian | Indonesia | 0.3% |
+| Japanese | Japan | 2.1% |
+| Persian | Iran | 3.8% |
+| Portuguese | Brazil | 0.2% |
 | Spanish | Latin America | 0.2% |
-| Thai | Thailand | 2.1% |
-| Turkish | Türkiye | 1.2% |
-| Urdu | Pakistan | 3.8% |
-| Vietnamese | Vietnam | 1.1% |
+| Spanish | Argentina, Chile, Peru | 0.2%, 0.2%, 0.2% |
+| Spanish | Colombia, Puerto Rico, Venezuela | 0.4%, 1.8%, 1.5% |
+| Thai | Thailand | 2.1% * |
+| Turkish | Türkiye | 0.7% |
+| Urdu | Pakistan | 2.3% |
+| Vietnamese | Vietnam | 2.3% |
 
-Bengali was graded by a recogniser
-[trained on Bangladeshi speech](https://huggingface.co/bengaliAI/tugstugi_bengaliai-asr_whisper-medium),
-the rest by Whisper large-v3. English was graded on one flood advisory, the others on two.
+Measured on 30 December 2026 with Pokka 1.1 and Whisper large-v3-turbo. That recogniser
+is poor at Bengali and Thai: it scored our old and new voices about the same, at 20% and 10%.
+So the two marked * are from Pokka 1.0, by a recogniser
+[trained on Bangladeshi speech](https://huggingface.co/bengaliAI/tugstugi_bengaliai-asr_whisper-medium)
+and by Whisper large-v3.
 
 Filipino, Haitian Creole, Nepali, Pashto, Somali, Swahili and Tamil use the device's
 voice: Pokka does not speak them. So does Portuguese outside Brazil, and Spanish in Spain.
+
+Where a country has no voice of its own it gets the nearest: Uruguay hears the
+Argentinian one, Bolivia the Peruvian, Ghana the Nigerian. The list is in
+[`speech.py`](../backend/app/services/speech.py).
+
+### No line is skipped
+
+The model sometimes skips a sentence and gives back a tenth of a second of silence. It
+did this to 5 of 26 Hindi lines, one of them the step about a family's emergency plan, and to no
+other language. So every clip is now checked: if it is too short to hold its words, the line
+is read again without its last full stop, which worked each time. If that failed too, your
+device's voice would read the line.
 
 ### Bengali, in detail
 
@@ -82,15 +100,16 @@ numbers, times and units are written out as words before the voice sees them
 
 These tests show that the words are clear. We measured the accent only for Bengali; the
 other voices come from recordings of people from those places. Only a person can say
-whether a voice sounds like home. If yours sounds wrong, please
+whether a voice sounds like home, or like a machine. If yours sounds wrong, please
 [tell us](https://github.com/Raul909/Tayari/issues): the language, the country, and what
 was off.
 
 ## Limits
 
-Our server speaks about as fast as you listen, one line at a time. It prepares the first
-lines when you open the advice and keeps what it has said for the next person, so Listen
-usually starts at once. When many people listen to new advice at once, some hear their device's voice.
+Our server speaks about as fast as you listen, one line at a time. It starts on the advice
+when you open it and keeps what it has said for the next person. If you press Listen at once on
+advice nobody has heard, it waits until the title and first sentence are ready, so there is no
+silence between them. When many people listen to new advice at once, some hear their device's voice.
 
 ## Credits
 
@@ -99,6 +118,9 @@ usually starts at once. When many people listen to new advice at once, some hear
   [High quality TTS data for Bengali languages](https://www.openslr.org/37/)
   (Sodimana et al., SLTU 2018), CC BY-SA 4.0. Our voice file,
   [`voice/voices/bn-BD.npy`](../voice/voices), is shared under the same licence.
+- **Spanish for Argentina, Chile, Colombia, Peru, Puerto Rico and Venezuela, and English for
+  India, Nigeria and South Africa**: made from recordings of one speaker from each, in Google's
+  open data sets and the CSTR VCTK Corpus. [Which speakers, and the licences](../voice/voices/README.md).
 - **The other voices** come with Pokka, from openly licensed recordings:
   AI4Bharat Rasa (Bengali, India), CSTR VCTK (British and Australian English), Kyutai voice
   donations (American English), Google FLEURS-R (Arabic, Indonesian, Portuguese, Spanish,
