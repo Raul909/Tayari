@@ -1,4 +1,4 @@
-/** What people see on the ground, and the advice others give them (backend/app/routers/alerts.py). */
+/** What people see on the ground, and the advice others give them (backend/app/routers/reports.py). */
 
 import { apiJson } from '@/lib/http';
 

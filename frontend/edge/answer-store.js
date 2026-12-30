@@ -2,7 +2,7 @@
  * The edge's copies of the API's answers.
  *
  * The origin decides every route's lifetimes in its Cache-Control header
- * (backend/app/main.py `_CACHE_POLICY`). A copy is kept for the longest of them,
+ * (backend/app/cache_policy.py). A copy is kept for the longest of them,
  * with the lifetimes written beside it so a later reader knows how old is too old.
  */
 

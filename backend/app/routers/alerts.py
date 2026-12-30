@@ -1,37 +1,32 @@
 """
-Alert and community report API routers.
+Alert API router.
 
-Community reports, their advice threads, and sent-alert history are persisted
-to the shared database (Neon Postgres in production, SQLite locally) so they
-survive restarts and are visible to both the web dashboard and the mobile app.
+Sent-alert history is persisted to the shared database so it survives restarts
+and is visible to both the web dashboard and the mobile app.
 """
 
 import asyncio
 import logging
-import os
-import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 from fastapi import (
-    APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, Request
+    APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 )
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.limiter import limiter
 
 from app.db import get_optional_session, get_session
-from app.models.db_models import AdviceORM, AlertORM, ReportORM, UserProfileORM
+from app.models.db_models import AlertORM, UserProfileORM
 from app.models.hazards import HazardAlertRequest, alert_subject
 from app.models.schemas import (
-    AdviceSubmission, AlertRecord, AlertRequest, AlertResponse,
-    CommunityReport, ReportAdvice, ReportEdit, ReportStatus, ReportSubmission,
-    RiskLevel,
+    AlertRecord, AlertRequest, AlertResponse, RiskLevel,
 )
 from app.services.advisory import generate_advisory
 from app.services.alerts import send_sms_alert
-from app.services.auth import get_current_user, get_optional_user
+from app.services.auth import get_optional_user
 from app.services.flood_data import fetch_river_discharge
 from app.services.flood_model import compute_flood_risk
 from app.services.impact import compute_impact
@@ -47,13 +42,6 @@ router = APIRouter()
 _phone_send_history: dict[str, float] = {}
 PHONE_COOLDOWN_SECONDS = 300  # 5 minutes cooldown per phone number
 
-
-# Upload directory for report photos.
-# NOTE: on ephemeral hosts (e.g. Render/Koyeb free tier) this disk is wiped on
-# redeploy. The report *record* below is durable in the database; for durable
-# photo binaries, point photo storage at object storage (Cloudflare R2 / S3).
-UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads" / "reports"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 _basins_path = Path(__file__).parent.parent / "data" / "basins.json"
 
@@ -83,33 +71,6 @@ def _get_basin_config(basin_id: str):
         if b["id"] == basin_id:
             return BasinConfig(**b)
     raise HTTPException(status_code=404, detail=f"Basin '{basin_id}' not found")
-
-
-# ─── ORM → Pydantic mappers ──────────────────────────────────────────────────
-
-def _to_report_schema(row: ReportORM) -> CommunityReport:
-    """Convert a ReportORM row (with its advice) to the API schema."""
-    return CommunityReport(
-        id=row.id,
-        basin_id=row.basin_id,
-        status=ReportStatus(row.status),
-        latitude=row.latitude,
-        longitude=row.longitude,
-        description=row.description,
-        reporter_name=row.reporter_name,
-        photo_url=row.photo_url,
-        submitted_at=row.submitted_at,
-        advice=[
-            ReportAdvice(
-                id=a.id,
-                message=a.message,
-                author_name=a.author_name,
-                author_role=a.author_role,
-                created_at=a.created_at,
-            )
-            for a in row.advice
-        ],
-    )
 
 
 # ─── Alert Endpoints ─────────────────────────────────────────────────────────
@@ -474,228 +435,3 @@ async def get_alert_history(
         )
         for r in rows
     ]
-
-
-# ─── Community Report Endpoints ──────────────────────────────────────────────
-
-@router.post("/reports", response_model=CommunityReport)
-@limiter.limit("5/minute")
-async def submit_report(
-    request: Request,
-    report: ReportSubmission,
-    session: AsyncSession = Depends(get_session),
-):
-    """
-    Submit a community report from the field.
-
-    Community members can report ground conditions via the app or SMS reply.
-    Reports appear as pins on the map and serve as ground truth
-    for model validation. Persisted to the shared database.
-    """
-    row = ReportORM(
-        basin_id=report.basin_id,
-        status=report.status.value,
-        latitude=report.latitude,
-        longitude=report.longitude,
-        description=report.description,
-        reporter_name=report.reporter_name,
-        photo_url=report.photo_url,
-    )
-    session.add(row)
-    await session.commit()
-    await session.refresh(row)
-    logger.info(f"Community report #{row.id} submitted for {report.basin_id}")
-
-    return _to_report_schema(row)
-
-
-@router.post("/reports/upload", response_model=CommunityReport)
-@limiter.limit("5/minute")
-async def submit_report_with_photo(
-    request: Request,
-    basin_id: str = Form(...),
-    status: str = Form(...),
-    latitude: float = Form(...),
-    longitude: float = Form(...),
-    description: Optional[str] = Form(None),
-    reporter_name: Optional[str] = Form(None),
-    photo: Optional[UploadFile] = File(None),
-    session: AsyncSession = Depends(get_session),
-):
-    """
-    Submit a community report with an optional photo upload.
-
-    Accepts multipart/form-data so the mobile app can send the compressed
-    JPEG binary alongside the report fields in a single request.
-    """
-    # Validate status before we touch the disk or database.
-    try:
-        status_enum = ReportStatus(status)
-    except ValueError:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Invalid status '{status}'. Must be one of: {[s.value for s in ReportStatus]}",
-        )
-
-    row = ReportORM(
-        basin_id=basin_id,
-        status=status_enum.value,
-        latitude=latitude,
-        longitude=longitude,
-        description=description,
-        reporter_name=reporter_name,
-    )
-    session.add(row)
-    await session.commit()
-    await session.refresh(row)
-
-    if photo and photo.filename:
-        # Generate a unique filename to avoid collisions
-        ext = os.path.splitext(photo.filename)[1] or ".jpg"
-        filename = f"{row.id}_{uuid.uuid4().hex[:8]}{ext}"
-        filepath = UPLOAD_DIR / filename
-
-        contents = await photo.read()
-        with open(filepath, "wb") as f:
-            f.write(contents)
-
-        row.photo_url = f"/uploads/reports/{filename}"
-        await session.commit()
-        await session.refresh(row)
-        logger.info(f"Saved report photo: {filepath} ({len(contents)} bytes)")
-
-    logger.info(f"Community report #{row.id} (with photo) submitted for {basin_id}")
-    return _to_report_schema(row)
-
-
-@router.get("/reports", response_model=list[CommunityReport])
-async def get_reports(
-    basin_id: str = Query(None, description="Filter by basin ID"),
-    limit: int = Query(50, description="Max number of records"),
-    session: AsyncSession = Depends(get_session),
-):
-    """Get community reports (most recent last), optionally filtered by basin."""
-    stmt = select(ReportORM)
-    if basin_id:
-        stmt = stmt.where(ReportORM.basin_id == basin_id)
-    stmt = stmt.order_by(ReportORM.id.desc()).limit(limit)
-
-    rows = list(reversed((await session.scalars(stmt)).all()))
-    return [_to_report_schema(r) for r in rows]
-
-
-@router.patch("/reports/{report_id}", response_model=CommunityReport)
-@limiter.limit("10/minute")
-async def edit_report(
-    request: Request,
-    report_id: int,
-    edit: ReportEdit,
-    session: AsyncSession = Depends(get_session),
-):
-    """
-    Edit a community report's status, description, or reporter name.
-
-    Open to anyone using the app or the mobile app — Tayari is a shared,
-    community-owned board, so a reporter can correct their own report and a
-    coordinator can update a stale status (e.g. from `water_rising` to
-    `all_clear`). Only the fields provided in the request are changed.
-    """
-    row = await session.get(ReportORM, report_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"Report #{report_id} not found")
-
-    if edit.status is not None:
-        row.status = edit.status.value
-    if edit.description is not None:
-        row.description = edit.description
-    if edit.reporter_name is not None:
-        row.reporter_name = edit.reporter_name
-
-    await session.commit()
-    await session.refresh(row)
-    logger.info(f"Report #{report_id} edited")
-    return _to_report_schema(row)
-
-
-@router.delete("/reports/{report_id}", status_code=204)
-@limiter.limit("10/minute")
-async def delete_report(
-    request: Request,
-    report_id: int,
-    session: AsyncSession = Depends(get_session),
-):
-    """
-    Delete a community report and its advice thread.
-
-    Also removes the uploaded photo from disk if present. Cascade on the advice
-    relationship clears the thread automatically.
-    """
-    row = await session.get(ReportORM, report_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"Report #{report_id} not found")
-
-    # Best-effort cleanup of the on-disk photo.
-    if row.photo_url:
-        photo_path = Path(__file__).parent.parent.parent / row.photo_url.lstrip("/")
-        try:
-            photo_path.unlink(missing_ok=True)
-        except OSError:
-            logger.warning(f"Could not delete photo for report #{report_id}")
-
-    await session.delete(row)
-    await session.commit()
-    logger.info(f"Report #{report_id} deleted")
-
-
-@router.delete("/reports/{report_id}/advice/{advice_id}", response_model=CommunityReport)
-@limiter.limit("10/minute")
-async def delete_report_advice(
-    request: Request,
-    report_id: int,
-    advice_id: int,
-    session: AsyncSession = Depends(get_session),
-):
-    """Delete a single piece of advice from a report's thread."""
-    advice_row = await session.get(AdviceORM, advice_id)
-    if advice_row is None or advice_row.report_id != report_id:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Advice #{advice_id} not found on report #{report_id}",
-        )
-    await session.delete(advice_row)
-    await session.commit()
-
-    row = await session.get(ReportORM, report_id)
-    return _to_report_schema(row)
-
-
-@router.post("/reports/{report_id}/advice", response_model=CommunityReport)
-@limiter.limit("10/minute")
-async def add_report_advice(
-    request: Request,
-    report_id: int,
-    advice: AdviceSubmission,
-    session: AsyncSession = Depends(get_session),
-):
-    """
-    Attach advice or guidance to a community report.
-
-    Coordinators, responders, and fellow community members can respond to a
-    field report with concrete guidance — where to evacuate, which road is
-    passable, who to contact. The advice thread is returned with the report.
-    """
-    row = await session.get(ReportORM, report_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"Report #{report_id} not found")
-
-    session.add(AdviceORM(
-        report_id=report_id,
-        message=advice.message.strip(),
-        author_name=advice.author_name,
-        author_role=advice.author_role,
-    ))
-    await session.commit()
-    await session.refresh(row)
-    logger.info(f"Advice added to report #{report_id}")
-
-    return _to_report_schema(row)
