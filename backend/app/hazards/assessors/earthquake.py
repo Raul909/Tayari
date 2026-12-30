@@ -1,21 +1,10 @@
 """
-Earthquake assessment.
+Earthquakes: how shaky this ground is, and what has just shaken it.
 
-This is the hazard that forced the design of `HazardRisk` to keep susceptibility
-and live score apart. Earthquakes cannot be predicted — not by Tayari, not by
-anyone — so a card that behaves like a forecast would be a lie told at the
-worst possible moment.
-
-What can be stated truthfully is two things. First, how often and how hard this
-ground has shaken in the instrumental record, which is what actually determines
-whether the building someone is sitting in will survive. Second, what has
-happened nearby in the last month, because a recent significant rupture raises
-aftershock probability for a real and knowable window.
-
-The live score therefore never claims to anticipate a rupture. It carries a
-readiness floor proportional to long-run seismicity — capped below HIGH, since
-nothing is imminent — and rises above that only in response to earthquakes that
-have already occurred.
+Nobody can predict an earthquake, so this never claims to. Two things can be said truthfully:
+how often and how hard the ground here has shaken before, which decides whether buildings will
+stand, and what happened nearby in the last weeks, because a large earthquake brings
+aftershocks. The score rises above everyday readiness only for one that has already happened.
 """
 
 import math
@@ -25,14 +14,12 @@ from typing import Optional
 from app.hazards.assessors.base import SUSCEPTIBILITY_FLOOR, build_risk
 from app.hazards.context import HazardContext
 from app.hazards.scoring import clamp01, indicator, ramp
-from app.models.hazards import HazardRisk, HazardType
+from app.models.hazards import HazardEvent, HazardRisk, HazardType
 
 hazard = HazardType.EARTHQUAKE
 
-# A seismically active region never drops to "nothing to see here", but neither
-# is it an emergency on a quiet Tuesday. Capping the readiness floor here keeps
-# Tokyo permanently at MODERATE — which is exactly right — while leaving HIGH
-# and EXTREME to mean something has actually happened.
+# The most a place scores on an ordinary day. It keeps Tokyo at MODERATE, and leaves HIGH and
+# EXTREME to mean that something has happened.
 READINESS_CAP = 0.34
 
 AFTERSHOCK_WINDOW_DAYS = 14
@@ -40,45 +27,18 @@ AFTERSHOCK_WINDOW_DAYS = 14
 
 def _shaking_intensity(magnitude: float, distance_km: float, depth_km: Optional[float]) -> float:
     """
-    Roughly how strongly a given earthquake was felt at the query point, 0-1.
-
-    A crude distance-attenuation relation, not a ShakeMap: magnitude sets the
-    energy, distance and depth take it away. It is used only for ranking and
-    phrasing, never presented to the reader as an intensity value.
+    Roughly how strongly an earthquake was felt here, 0 to 1. Only good for telling which
+    mattered most, so it is never shown to anyone.
     """
     hypo = math.sqrt(distance_km**2 + ((depth_km or 10.0) ** 2))
-    # Felt radius grows roughly exponentially with magnitude.
     reach_km = 10.0 * (10 ** (0.5 * (magnitude - 4.0)))
     attenuation = 1.0 / (1.0 + (hypo / max(reach_km, 5.0)) ** 1.6)
     return clamp01(ramp(magnitude, 3.0, 7.5) * attenuation)
 
 
-def assess(ctx: HazardContext) -> Optional[HazardRisk]:
-    history = ctx.seismic
-    quakes = ctx.recent_quakes or []
-
-    if history is None and not quakes:
-        return None
-
-    # ── Susceptibility: what the instrumental record says about this ground ──
-    susceptibility = 0.0
-    rate = 0.0
-    if history is not None:
-        rate = history.annual_rate_m45
-        # Log scale: 0.02 events/yr (one per 50 years) to 5/yr spans the range
-        # from "stable craton" to "subduction margin", and only a log axis puts
-        # those two on the same 0-1 line without one of them saturating.
-        rate_score = ramp(math.log10(rate + 1e-3), -1.7, 0.7)
-        magnitude_score = ramp(history.max_magnitude or 0.0, 5.0, 8.0)
-        susceptibility = clamp01(0.55 * rate_score + 0.45 * magnitude_score)
-
-    if susceptibility < SUSCEPTIBILITY_FLOOR and not quakes:
-        return None
-
-    # ── Live score: only what has already happened ───────────────────────────
-    now = datetime.now(timezone.utc)
-    recent_score = 0.0
-    strongest = None
+def _most_felt(quakes: list[HazardEvent], now: datetime) -> tuple[float, Optional[HazardEvent]]:
+    """The recent earthquake that matters most here, and its score."""
+    best_score, best = 0.0, None
     for quake in quakes:
         if quake.magnitude is None:
             continue
@@ -88,24 +48,44 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             if quake.occurred_at
             else AFTERSHOCK_WINDOW_DAYS
         )
-        # Aftershock sequences decay fast. Two weeks out, a mainshock is history
-        # rather than an active elevation of risk.
+        # Aftershocks fade fast: after two weeks the earthquake is history.
         recency = clamp01(1.0 - (age_days / AFTERSHOCK_WINDOW_DAYS))
-        weighted = felt * (0.45 + 0.55 * recency)
-        if weighted > recent_score:
-            recent_score, strongest = weighted, quake
+        score = felt * (0.45 + 0.55 * recency)
+        if score > best_score:
+            best_score, best = score, quake
+    return best_score, best
 
-    readiness_floor = susceptibility * READINESS_CAP
-    score = max(readiness_floor, recent_score)
-    # Whether this card is about something that happened or about the standing
-    # readiness of a seismic region. The distinction drives which safety actions
-    # are shown: post-event advice ("treat cracked buildings as unsafe") is
-    # alarming nonsense on an ordinary day, and every seismic city sits at the
-    # readiness floor permanently. Presence of *any* recent tremor is not the
-    # test — a distant M2.6 changes nothing.
-    event_driven = recent_score > readiness_floor
 
-    # ── Wording ──────────────────────────────────────────────────────────────
+def assess(ctx: HazardContext) -> Optional[HazardRisk]:
+    history = ctx.seismic
+    quakes = ctx.recent_quakes or []
+
+    if history is None and not quakes:
+        return None
+
+    # What the record says about this ground.
+    susceptibility = 0.0
+    rate = 0.0
+    if history is not None:
+        rate = history.annual_rate_m45
+        # On a log scale, because the range is vast: one in 50 years on old, stable ground, and
+        # five a year where plates meet.
+        rate_score = ramp(math.log10(rate + 1e-3), -1.7, 0.7)
+        magnitude_score = ramp(history.max_magnitude or 0.0, 5.0, 8.0)
+        susceptibility = clamp01(0.55 * rate_score + 0.45 * magnitude_score)
+
+    if susceptibility < SUSCEPTIBILITY_FLOOR and not quakes:
+        return None
+
+    now = datetime.now(timezone.utc)
+    recent_score, strongest = _most_felt(quakes, now)
+    readiness = susceptibility * READINESS_CAP
+    score = max(readiness, recent_score)
+    # Whether the card is about something that happened. It decides which advice is shown:
+    # "treat cracked buildings as unsafe" is alarming nonsense on an ordinary day. A tremor
+    # alone is not enough, because a distant M2.6 changes nothing.
+    event_driven = recent_score > readiness
+
     felt_recently = [q for q in quakes if (q.magnitude or 0) >= 4.0]
     if strongest is not None and recent_score >= 0.25:
         when = _relative_time(strongest.occurred_at, now)
@@ -137,7 +117,6 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             "risk here."
         )
 
-    # ── Indicators ───────────────────────────────────────────────────────────
     indicators = []
     if history is not None:
         indicators.append(
@@ -174,9 +153,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         summary=summary,
         indicators=indicators,
         events=quakes[:5],
-        # High confidence in the *observations*: USGS is authoritative and these
-        # are recorded events, not model output. The confidence figure says
-        # nothing about predicting the next one, which remains impossible.
+        # Sure of what was recorded, which says nothing about the next one.
         confidence=0.9 if history is not None else 0.6,
         event_driven=event_driven,
         lead_time="No forecast is possible — this is a readiness score",

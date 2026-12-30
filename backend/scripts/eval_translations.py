@@ -9,7 +9,7 @@ meaning:
 
   1. TRANSLATE  Fixed English advisories (a flood and an earthquake, with the
                 numbers, day counts and prohibitions real advisories carry) go
-                through the production translator, `_translate_with_groq`, with
+                through the production translator, `app/advice/translator.py`, with
                 its leak detection, stricter retry and hard-failure checks.
   2. CHECK      Deterministic checks on the result: did the pipeline reject it
                 (wrong script, empty, left in English)? Were all numbers kept?
@@ -58,11 +58,16 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from groq import RateLimitError
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.advice import llm  # noqa: E402
+from app.advice.languages import LANGUAGE_NAMES  # noqa: E402
+from app.advice.translation_checks import find_problems, without_foreign_letters  # noqa: E402
+from app.advice.translator import UnusableTranslation, translate  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.models.schemas import Language  # noqa: E402
-from app.services import advisory, llm  # noqa: E402
 
 SAMPLES = {
     "flood": """TITLE: Tana River expected to flood Garsen within 2 days
@@ -121,15 +126,11 @@ Reply with JSON only, a list with one object per back-translation, in order:
 [{{"id": "A", "fidelity": 5, "critical": [], "minor": ["..."]}}]"""
 
 
-# ─── Model calls ──────────────────────────────────────────────────────────────
-
 CALLS: Counter = Counter()
 
 
 def _call(model: str, messages: list[dict], max_tokens: int, temperature: float) -> str:
     """One completion on one model, waiting out rate limits instead of failing."""
-    from groq import RateLimitError
-
     client = llm.client()
     for attempt in range(8):
         try:
@@ -162,16 +163,13 @@ def _patch_translator(model: str) -> list[str]:
     """
     outputs: list[str] = []
 
-    def complete(_client, messages, *, max_tokens, temperature):
+    async def complete(messages, *, max_tokens, temperature, only=None):
         text = _call(model, messages, max_tokens, temperature)
         outputs.append(text)
         return text
 
     llm.complete = complete
     return outputs
-
-
-# ─── Metrics ──────────────────────────────────────────────────────────────────
 
 
 def chrf(hypothesis: str, reference: str, n: int = 6, beta: float = 2.0) -> float:
@@ -192,9 +190,6 @@ def chrf(hypothesis: str, reference: str, n: int = 6, beta: float = 2.0) -> floa
     if p + r == 0:
         return 0.0
     return 100 * (1 + beta**2) * p * r / (beta**2 * p + r)
-
-
-# ─── Run ──────────────────────────────────────────────────────────────────────
 
 
 def _load(path: Path) -> dict:
@@ -239,13 +234,15 @@ async def run(
                 print(f"{key}: translating with {translator}", file=sys.stderr)
                 outputs.clear()
                 try:
-                    text = await advisory._translate_with_groq(None, source, language)
-                    item.update(translation=text, rejected=False)
-                except advisory.TranslationQualityError as e:
+                    await translate(source, language)
+                    # What the model wrote, not what was returned: that has the stray letters
+                    # removed already, and they are counted below.
+                    item.update(translation=outputs[-1], rejected=False)
+                except UnusableTranslation as e:
                     item.update(translation=outputs[-1] if outputs else "", rejected=True,
-                                rejected_for=e.leaks[:4])
+                                rejected_for=e.problems[:4])
                 item["attempts"] = len(outputs)
-                hard, soft = advisory._translation_leaks(item["translation"], language, source)
+                hard, soft = find_problems(item["translation"], language, source)
                 item.update(
                     hard=hard,
                     numbers_dropped=[s for s in soft if s.startswith("(number dropped")],
@@ -255,7 +252,7 @@ async def run(
 
             if "back" not in item and not item["rejected"]:
                 print(f"{key}: back-translating with {BACK_MODEL}", file=sys.stderr)
-                clean = advisory._sanitize_translation(item["translation"], language)
+                clean = without_foreign_letters(item["translation"], language)
                 prompt = [{"role": "user", "content": BACK_PROMPT.format(text=clean)}]
                 item["back"] = _call(BACK_MODEL, prompt, max_tokens=900, temperature=0.0)
                 item["back_model"] = BACK_MODEL
@@ -302,9 +299,6 @@ async def run(
     print(f"done; calls: {dict(CALLS)}", file=sys.stderr)
 
 
-# ─── Report ───────────────────────────────────────────────────────────────────
-
-
 # Languages measured and retired; Language() now maps their codes elsewhere.
 RETIRED_NAMES = {
     "aa": "Afar (Qafar af)", "am": "Amharic (አማርኛ)", "om": "Afaan Oromoo (Oromo)",
@@ -329,7 +323,7 @@ def summarize(data: dict) -> list[dict]:
             # Re-check stored text with the current guard, so every row is
             # judged by the same rules even if the guard improved mid-run.
             if language is not None and not it["rejected"]:
-                hard, soft = advisory._translation_leaks(
+                hard, soft = find_problems(
                     it["translation"], language, SAMPLES[it["sample"]])
                 if hard:
                     it.update(rejected=True, rejected_for=hard[:4])
@@ -351,7 +345,7 @@ def summarize(data: dict) -> list[dict]:
                   and len(scores) == len(its) and fidelity >= PASS_FIDELITY)
         rows.append({
             "language": code,
-            "name": advisory.LANGUAGE_NAMES[language] if language else RETIRED_NAMES.get(code, code),
+            "name": LANGUAGE_NAMES[language] if language else RETIRED_NAMES.get(code, code),
             "samples": len(its),
             "fidelity": round(fidelity, 2),
             "chrf": round(sum(chrfs) / len(chrfs), 1) if chrfs else None,
@@ -520,7 +514,7 @@ def review(paths: list[Path]) -> str:
             verdicts[(d["meta"]["translator"], r["language"])] = r
 
     def name(code: str) -> str:
-        return advisory.LANGUAGE_NAMES[Language(code)] if code in served else RETIRED_NAMES.get(code, code)
+        return LANGUAGE_NAMES[Language(code)] if code in served else RETIRED_NAMES.get(code, code)
 
     def block(text: str, limit: int = 1800) -> list[str]:
         text = text.strip()

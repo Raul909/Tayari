@@ -1,16 +1,14 @@
 """
-SQLAlchemy ORM models — the durable, database-backed side of Tayari.
+The tables of the database.
 
-These mirror the Pydantic API schemas in ``schemas.py`` but represent rows in
-Tayari's own database (Postgres on Coolify in production, SQLite locally). The routers
-convert between the two so the HTTP contract the web and mobile apps depend on
-never changes.
+A new table is created at the next start. A new column in an existing table is not: add it to
+the lists in app/db.py as well.
 """
 
 from datetime import datetime
 
 from sqlalchemy import (
-    DateTime, Float, ForeignKey, Integer, String, Text, func, UniqueConstraint
+    DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,7 +36,7 @@ class ReportORM(Base):
         back_populates="report",
         cascade="all, delete-orphan",
         order_by="AdviceORM.created_at",
-        lazy="selectin",  # eager-load advice threads without N+1 queries
+        lazy="selectin",  # one query for the advice on all reports, not one for each
     )
 
 
@@ -62,7 +60,7 @@ class AdviceORM(Base):
 
 
 class AlertORM(Base):
-    """A record of an SMS alert that was sent."""
+    """An alert sent by SMS, or being sent. `basin_id` is a basin, or `alert_subject()` in hazards.py."""
 
     __tablename__ = "alert_history"
 
@@ -79,11 +77,10 @@ class AlertORM(Base):
 
 
 class UserProfileORM(Base):
-    """User profile data linked to Supabase Auth UUID."""
+    """An account, without its email and password (UserCredentialORM)."""
 
     __tablename__ = "user_profiles"
 
-    # Supabase uses UUIDs for auth.users.id, which we store as a 36-char string.
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     display_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     preferred_role: Mapped[str] = mapped_column(String(32), default="general")
@@ -138,7 +135,10 @@ class UserPrefsORM(Base):
 
 
 class ChatMemoryORM(Base):
-    """Stores conversation history for the Groq AI."""
+    """
+    What people asked while signed in, and what they were told. `basin_id` is a basin,
+    "loc:lat,lon" for questions about a place, or "guest" for a chat from before the account.
+    """
 
     __tablename__ = "chat_memories"
 
@@ -154,16 +154,9 @@ class ChatMemoryORM(Base):
 
 class AdvisoryCacheORM(Base):
     """
-    A generated advisory, persisted so the cache survives restarts.
-
-    The in-memory cache in ``advisory.py`` is wiped every time the process
-    restarts — which on the free Render tier is at least daily (overnight
-    spin-down). Persisting the AI-generated advisories means a cold-started
-    backend can serve the last known good advisory instantly instead of paying
-    the full two-step LLM pipeline again, and can fall back to a stale-but-sane
-    advisory if the LLM is unreachable. Keyed by the same
-    ``basin_riskLevel_role_language`` string as the in-memory cache, so an
-    entry is only ever reused for the risk level it was written for.
+    Advice for a basin that the model wrote, so that it survives a restart and can stand in when
+    the model is down. The key contains the risk level: advice is only used for the level that
+    it was written for.
     """
 
     __tablename__ = "advisory_cache"
@@ -172,8 +165,10 @@ class AdvisoryCacheORM(Base):
     advisory_json: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+
 class FeedbackORM(Base):
-    """User feedback submitted via the Feedback modal."""
+    """What people sent with the feedback dialog."""
+
     __tablename__ = "feedback"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -192,23 +187,15 @@ class FeedbackORM(Base):
     )
 
 
-# ─── Accounts ────────────────────────────────────────────────────────────────
-#
-# Tayari runs its own sign-in against its own database. It used to delegate to
-# Supabase Auth, and the day that free project was paused every account went
-# with it — sign-in, saved places and SMS settings all at once. Owning the three
-# tables below is what makes an account as durable as the rest of the data.
-
-
 class UserCredentialORM(Base):
-    """Email and password hash for one user profile (1:1 with user_profiles)."""
+    """The email and the password hash of one account."""
 
     __tablename__ = "user_credentials"
 
     user_id: Mapped[str] = mapped_column(
         ForeignKey("user_profiles.id", ondelete="CASCADE"), primary_key=True,
     )
-    # Stored lowercased and trimmed, so uniqueness is case-insensitive.
+    # In lower case and trimmed, so that nobody can register the same address twice.
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(
@@ -221,9 +208,8 @@ class UserCredentialORM(Base):
 
 class UserSessionORM(Base):
     """
-    One signed-in device. The client holds an opaque random token; only its
-    SHA-256 is stored, so a leaked database row cannot be replayed as a login.
-    Sliding expiry: every day of use pushes the expiry forward.
+    One device that is signed in. It holds a random token, and only the hash of that is here,
+    so nobody can sign in with a leaked row. Each day of use moves the expiry forward.
     """
 
     __tablename__ = "user_sessions"
@@ -239,7 +225,7 @@ class UserSessionORM(Base):
 
 
 class PasswordResetORM(Base):
-    """A single-use, short-lived password reset token (hash only)."""
+    """A password reset link, as the hash of its token. It works once, and not for long."""
 
     __tablename__ = "password_resets"
 
@@ -252,7 +238,7 @@ class PasswordResetORM(Base):
 
 
 class SavedPlaceORM(Base):
-    """A location a signed-in user keeps an eye on (any coordinate, not a basin)."""
+    """A place that someone who is signed in follows. It can be anywhere on Earth."""
 
     __tablename__ = "saved_places"
 
@@ -274,15 +260,10 @@ class SavedPlaceORM(Base):
     )
 
 
-# ─── Last-known-good data ────────────────────────────────────────────────────
-
-
 class SnapshotORM(Base):
     """
-    The last good answer for a public read (a hazard profile, the live event
-    list, a place search), kept so the API can still answer when an upstream
-    feed is down or the process has just restarted. Served with its own
-    timestamp, so old data is never presented as new.
+    The last good answer to a public question (app/services/snapshots.py), for when a feed is
+    down. It is served with its own time, so old data never passes for new.
     """
 
     __tablename__ = "snapshots"
@@ -297,9 +278,8 @@ class PushSubscriptionORM(Base):
     """
     One browser that asked to be told when the risk rises at its places.
 
-    Guests list their places here (`places`); signed-in subscribers use their
-    account's saved places instead. `levels` remembers the last level seen per
-    place, so a notification goes out on a rise, not on every check.
+    `places` lists those of a guest. For someone who is signed in, the saved places of the
+    account count. `levels` is the last level seen at each, so that only a rise is announced.
     """
 
     __tablename__ = "push_subscriptions"
@@ -316,9 +296,8 @@ class PushSubscriptionORM(Base):
 
 class FcmTokenORM(Base):
     """
-    One Android phone that asked for risk-rise alerts (Firebase Cloud
-    Messaging). Same shape as PushSubscriptionORM: guests list their places,
-    signed-in phones use the account's saved places.
+    One Android phone that asked for the same (Firebase Cloud Messaging). Its columns mean what
+    they mean in PushSubscriptionORM.
     """
 
     __tablename__ = "fcm_tokens"

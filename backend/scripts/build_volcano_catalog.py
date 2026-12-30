@@ -6,14 +6,14 @@ year (a volcano's "last eruption" year moves, a new one is added), while a
 warning system has to answer "is there a volcano near me?" in milliseconds and
 must keep working when volcano.si.edu is unreachable. Live *activity* — which
 volcano is erupting this week — is a separate, genuinely real-time feed
-(`app/hazards/feeds.py`), so nothing time-critical depends on this snapshot.
+(`app/hazards/feeds/eruptions.py`), so nothing time-critical depends on this snapshot.
 
 Usage:
     python backend/scripts/build_volcano_catalog.py
 """
 
 import json
-from datetime import date, timezone, datetime
+from datetime import date
 from pathlib import Path
 
 import httpx

@@ -88,8 +88,6 @@ FLOOD_TIER_PERCENTILE = 0.98
 MIN_FLOOD_OVER_WARNING = 1.15
 
 
-# ─── HTTP ─────────────────────────────────────────────────────────────────────
-
 def _fetch(params: dict, tries: int = 5) -> dict:
     """GET the flood API with backoff. Open-Meteo rate-limits aggressively."""
     url = f"{FLOOD_API}?{urllib.parse.urlencode(params)}"
@@ -108,8 +106,6 @@ def _fetch(params: dict, tries: int = 5) -> dict:
             time.sleep(5 * (attempt + 1))
     raise RuntimeError("unreachable")
 
-
-# ─── Statistics ───────────────────────────────────────────────────────────────
 
 def _percentile(sorted_vals: list[float], p: float) -> float:
     if not sorted_vals:
@@ -220,8 +216,6 @@ def score_thresholds(series: dict[str, float], events: list[dict]) -> dict | Non
     ]
     return best
 
-
-# ─── Main ─────────────────────────────────────────────────────────────────────
 
 def main() -> int:
     ap = argparse.ArgumentParser(

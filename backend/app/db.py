@@ -1,24 +1,18 @@
 """
-Database layer — async SQLAlchemy engine + session for Tayari.
+The database connection: SQLite on a developer's machine, Postgres in production.
 
-Works with two backends, chosen entirely by the DATABASE_URL env var:
-
-- **Local dev (default):** SQLite via aiosqlite — zero setup, a file on disk.
-- **Production:** Tayari's own Postgres on Coolify via asyncpg, on the same
-  host as the API and reached over the Docker network. It is a dedicated
-  resource: no other app shares it.
-
-Both the web app and the Flutter app talk to this backend over HTTP; neither
-connects to the database directly (embedding DB credentials in a public web
-bundle or a distributed APK would be unsafe). So a report submitted from a
-phone lands in the *same* database the dashboard reads from, and vice versa.
+DATABASE_URL decides which. Clients never connect to the database themselves, they ask this
+API, so the web app and the phone app always see the same reports and places.
 """
 
 import asyncio
 import logging
+from datetime import datetime, timezone
 from typing import AsyncGenerator, Optional
+from uuid import uuid4
 
 from fastapi import HTTPException
+from sqlalchemy import event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncSession, async_sessionmaker, create_async_engine,
@@ -31,24 +25,21 @@ logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all ORM models."""
+    """What every table in app/models/db_models.py inherits from."""
+
+
+def as_utc(value: datetime) -> datetime:
+    """SQLite returns times without a zone, and Postgres with one. All of them are UTC."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 def _normalize_db_url(url: str) -> tuple[str, dict]:
     """
-    Normalize a database URL for SQLAlchemy's async drivers and return the URL
-    plus any connect_args it needs.
-
-    Neon (and most managed Postgres) hand out a libpq-style URL like
-    ``postgresql://user:pass@host/db?sslmode=require``. SQLAlchemy's async
-    engine needs the ``+asyncpg`` driver, and asyncpg does not understand the
-    libpq ``sslmode``/``channel_binding`` query params — TLS is passed via
-    connect_args instead. We rewrite the URL accordingly so operators can paste
-    the connection string Neon gives them verbatim into DATABASE_URL.
+    Turns the URL that a database host gives out into one SQLAlchemy's async driver takes, and
+    the connection arguments that go with it.
     """
-    # Guard: catch the common mistake of pasting a Supabase/Neon *REST API*
-    # URL (https://…) instead of the Postgres *connection string*.  Without
-    # this, SQLAlchemy throws a confusing "Can't load plugin: …:https".
+    # Hosts such as Supabase show the address of their REST API first, and it is easily pasted
+    # here by mistake. Without this the error is "Can't load plugin: https".
     if url.startswith("https://") or url.startswith("http://"):
         raise ValueError(
             f"DATABASE_URL looks like an HTTP(S) URL, not a database "
@@ -57,50 +48,30 @@ def _normalize_db_url(url: str) -> tuple[str, dict]:
         )
 
     connect_args: dict = {}
-
-    # Postgres → force the asyncpg driver.
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    elif url.startswith("postgres://"):  # some providers use the shorter scheme
+    elif url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql+asyncpg://", 1)
 
     if url.startswith("postgresql+asyncpg://"):
-        # Strip libpq-only query params; enable TLS via asyncpg's own flag.
-        base, _, query = url.partition("?")
-        libpq_ssl = any(
-            tok.startswith(("sslmode", "channel_binding"))
-            for tok in query.split("&")
-        )
-        url = base
-        if libpq_ssl or query:
+        # asyncpg does not know "?sslmode=require". It has a setting of its own for TLS.
+        url, _, query = url.partition("?")
+        if query:
             connect_args["ssl"] = True
-
-        # Supabase's transaction pooler (port 6543) hands each transaction to
-        # whichever server connection is free, so a statement asyncpg prepared
-        # on one connection is missing — or already defined — on the next.
-        # Disable asyncpg's statement cache and give every prepared statement
-        # a unique name, which is what the pooler supports.
+        # Port 6543 is Supabase's pooler, where the next statement may run on another
+        # connection. A prepared statement is not known there, so none may be reused.
         if ":6543/" in url:
-            from uuid import uuid4
-
             connect_args["statement_cache_size"] = 0
             connect_args["prepared_statement_name_func"] = lambda: f"__tayari_{uuid4().hex}__"
 
-    # SQLite (default) needs no special handling beyond the aiosqlite driver,
-    # which the default DATABASE_URL already specifies.
     return url, connect_args
 
 
 _db_url, _connect_args = _normalize_db_url(settings.database_url)
 
-# Pool sizing. One app process serves everyone, so the pool is its whole share
-# of the database — Tayari's own Postgres on the same Coolify host, reached over
-# the Docker network, so a connection costs well under a millisecond to use.
-# Five steady plus ten burst connections sits far inside Postgres's default 100,
-# and a 10 s wait for a free one turns an overload into a quick 503 instead of a
-# request that hangs until the request timeout. Connections are recycled every
-# half hour so a database restart never leaves the pool holding dead sockets
-# for long (pool_pre_ping catches the rest).
+# One process serves everyone, so this is all that Tayari takes of the database. Postgres allows
+# 100 connections by default. Ten seconds without a free one gives a quick 503, not a request that
+# hangs. A connection is replaced after half an hour, in case the database was restarted.
 _pool_args = (
     {"pool_size": 5, "max_overflow": 10, "pool_timeout": 10, "pool_recycle": 1800}
     if _db_url.startswith("postgresql")
@@ -110,19 +81,16 @@ _pool_args = (
 engine = create_async_engine(
     _db_url,
     echo=False,
-    pool_pre_ping=True,  # replace connections that died while idle, transparently
+    pool_pre_ping=True,  # replaces a connection that died while nobody used it
     connect_args=_connect_args,
     **_pool_args,
 )
 
 if _db_url.startswith("sqlite"):
-    # Enforce foreign keys in local development the way Postgres does in
-    # production. SQLite ignores them by default, which once hid an insert
-    # ordered child-before-parent until it reached production.
-    from sqlalchemy import event
-
+    # SQLite ignores foreign keys unless told otherwise. Postgres never does, and a mistake
+    # should show here before it shows there.
     @event.listens_for(engine.sync_engine, "connect")
-    def _sqlite_fk_on(dbapi_conn, _record):  # pragma: no cover - dev only
+    def _sqlite_fk_on(dbapi_conn, _record):
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
@@ -134,18 +102,10 @@ SessionLocal = async_sessionmaker(
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """
-    Yield a database session, turning connectivity failures into a clear 503.
+    A session for a route that cannot do without the database: a 503 when it does not answer.
 
-    The failure can surface as a raw `OSError` (a refused or unresolvable
-    connection) rather than a SQLAlchemy error, because the connect fails
-    before SQLAlchemy has anything to wrap. It also surfaces when
-    the endpoint runs its query, not when the session is opened, since the
-    engine connects lazily — so it is caught here at the yield rather than
-    around the session construction.
-
-    Without this the endpoint returns a bare 500 that tells a user nothing and
-    points a developer at the wrong thing. 503 with the reason says what is
-    actually wrong and marks it transient.
+    The connection is opened at the first query, so that is where a failure shows. A refused
+    connection is an OSError, because SQLAlchemy has nothing to wrap yet.
     """
     async with SessionLocal() as session:
         try:
@@ -164,40 +124,23 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 async def get_optional_session() -> AsyncGenerator[Optional[AsyncSession], None]:
     """
-    Yield a session, or None when the database cannot be reached.
+    A session for a route that works without the database, such as sending a warning.
 
-    For endpoints whose real job does not need the database. Sending a warning
-    to a phone is the clearest case: the database records that it happened and
-    stops it being sent twice — both worth having, neither worth withholding a
-    warning over. When the old managed database was paused, every alert request
-    came back "Server busy" and no SMS went out, which is an early-warning
-    system silenced by its own analytics store.
-
-    Unlike `get_session` this does NOT convert a failure into a 503 — that is
-    the whole point. It hands over a session and lets the caller guard its own
-    queries, so a database problem degrades the endpoint instead of ending it.
-
-    Callers must handle both a None session and a query that raises, and must
-    say so in their response rather than quietly dropping the bookkeeping.
+    A failed query reaches the route, which has to handle it, handle None as well, and say so
+    in its answer.
     """
     try:
         session = SessionLocal()
-    except Exception as e:  # noqa: BLE001 — construction should never fail, but
+    except Exception as e:  # noqa: BLE001
         logger.warning(f"Could not open a database session ({type(e).__name__}: {e})")
         yield None
         return
-
-    # Deliberately no try/except around the yield: swallowing an exception
-    # raised by the endpoint would suppress its error handling rather than
-    # degrade it, which is a different and worse behaviour.
     async with session:
         yield session
 
 
-# Columns added to tables that already exist in production. `create_all` only
-# creates missing tables, never missing columns, so each later addition is
-# listed here. Every statement is safe to run on every start: it changes
-# nothing once applied, and touches no existing data.
+# `create_all` makes missing tables but never missing columns, so columns that were added later
+# are listed here. Each statement can run at every start: once applied it changes nothing.
 _POSTGRES_UPGRADES = [
     "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS kind VARCHAR(16)",
     "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS contact VARCHAR(254)",
@@ -212,30 +155,27 @@ _SQLITE_UPGRADES = [
 
 
 async def _upgrade_columns() -> None:
-    from sqlalchemy import text
-
     statements = _POSTGRES_UPGRADES if _db_url.startswith("postgresql") else _SQLITE_UPGRADES
     for statement in statements:
         try:
             async with engine.begin() as conn:
                 await conn.execute(text(statement))
         except Exception as e:  # noqa: BLE001
-            # SQLite has no IF NOT EXISTS for columns; "duplicate column" means done.
+            # SQLite has no IF NOT EXISTS here. "duplicate column" means it is done already.
             if "duplicate column" not in str(e).lower():
                 logger.warning(f"   Schema upgrade skipped ({statement[:60]}…): {e}")
 
 
 async def init_db() -> None:
-    """Create tables if they don't exist. Called once on startup.
-
-    Retries up to 3 times with exponential backoff so a transient network
-    blip (the database container restarting alongside the API) doesn't
-    kill the whole process. If the DB is genuinely unreachable after all
-    retries, the app still starts — /health keeps the container alive, and
-    requests that need the DB fail individually with 503s.
     """
-    # Import models so they're registered on Base.metadata before create_all.
-    from app.models import db_models  # noqa: F401
+    Creates what is missing. Tries three times, because the database may be restarting too.
+
+    Without a database the server still starts: the hazard pages work without one, and routes
+    that need it answer 503.
+    """
+    # The tables register themselves on Base when this is imported. Not at the top, because
+    # that file imports this one.
+    from app.models import db_models  # noqa: F401, PLC0415
 
     backend = "Postgres" if "asyncpg" in _db_url else "SQLite"
     last_err = None
@@ -255,8 +195,6 @@ async def init_db() -> None:
             )
             await asyncio.sleep(wait)
 
-    # All retries exhausted — log loudly but let the app start so the container's
-    # /health probe doesn't trigger an infinite crash-restart loop.
     logger.error(
         f"   Database: {backend} UNREACHABLE after 3 attempts "
         f"({_db_url.split('@')[-1]}). Last error: {last_err!r}.  "
@@ -265,5 +203,4 @@ async def init_db() -> None:
 
 
 async def close_db() -> None:
-    """Dispose of the engine's connection pool on shutdown."""
     await engine.dispose()

@@ -1,18 +1,10 @@
 """
-Tsunami assessment.
+Tsunami: a low coast that a wave could reach, and an earthquake that could send one.
 
-Three conditions have to hold at once, and all three are measurable: the
-location must be near a coast, it must be low enough for water to reach it, and
-there must be a seismic source capable of generating a wave. Fail any one and
-no card is produced — a hill town 200 m above the sea is coastal and is not at
-risk of inundation, and telling it otherwise wastes the attention that a real
-warning needs.
-
-Tayari is explicitly not a tsunami warning centre. When a wave is actually
-inbound, the authority is the regional warning centre and the trigger is a
-siren or a cell broadcast, not a web page. What this card does is the part that
-has to happen *before* that: make sure a coastal household knows in advance
-that it is in an inundation zone, and knows which way is uphill.
+A place must be near the sea, low enough for water to reach, and facing faults that can raise
+a wave. If any of these is missing there is no card. Tayari is not a tsunami warning centre:
+that is a siren or a message from the authorities. This tells a household on the coast, long
+before, that it lives in the zone and must know the way uphill.
 """
 
 from datetime import datetime, timezone
@@ -21,13 +13,12 @@ from typing import Optional
 from app.hazards.assessors.base import SUSCEPTIBILITY_FLOOR, build_risk
 from app.hazards.context import HazardContext
 from app.hazards.scoring import clamp01, indicator, ramp
-from app.models.hazards import HazardRisk, HazardType
+from app.models.hazards import HazardEvent, HazardRisk, HazardType
 
 hazard = HazardType.TSUNAMI
 
-# A tsunamigenic earthquake is large, shallow and under water. Below roughly
-# M6.5 an ocean-wide wave is very unlikely; below ~70 km depth the rupture no
-# longer displaces the seafloor enough to matter.
+# An earthquake raises a dangerous wave when it is large and shallow. Smaller than about M6.5,
+# or deeper than about 70 km, it does not move the sea floor enough.
 TSUNAMIGENIC_MIN_MAGNITUDE = 6.5
 TSUNAMIGENIC_MAX_DEPTH_KM = 70.0
 ACTIVE_WINDOW_HOURS = 12.0
@@ -38,12 +29,33 @@ MAX_COASTAL_DISTANCE_KM = 25.0
 READINESS_CAP = 0.30
 
 
+def _live_threat(quakes: list[HazardEvent]) -> tuple[float, Optional[HazardEvent]]:
+    """The earthquake of the last few hours most able to raise a wave, and its score."""
+    now = datetime.now(timezone.utc)
+    best_score, best = 0.0, None
+    for quake in quakes:
+        if (quake.magnitude or 0) < TSUNAMIGENIC_MIN_MAGNITUDE:
+            continue
+        if quake.depth_km is not None and quake.depth_km > TSUNAMIGENIC_MAX_DEPTH_KM:
+            continue
+        if quake.occurred_at is None:
+            continue
+        age_hours = (now - quake.occurred_at).total_seconds() / 3600.0
+        if age_hours > ACTIVE_WINDOW_HOURS:
+            continue
+        magnitude_score = ramp(quake.magnitude, TSUNAMIGENIC_MIN_MAGNITUDE, 8.5)
+        recency = clamp01(1.0 - age_hours / ACTIVE_WINDOW_HOURS)
+        score = clamp01(0.55 + 0.45 * magnitude_score) * (0.5 + 0.5 * recency)
+        if score > best_score:
+            best_score, best = score, quake
+    return best_score, best
+
+
 def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     terrain = ctx.terrain
     coast_km = terrain.distance_to_coast_km
     elevation = terrain.elevation_m
 
-    # No ocean found within the 200 km probe radius — this is inland.
     if coast_km is None:
         return None
     if elevation is not None and elevation > MAX_INUNDATION_ELEVATION_M:
@@ -56,15 +68,9 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         1.0 - ramp(elevation, 10.0, MAX_INUNDATION_ELEVATION_M) if elevation is not None else 0.6
     )
 
-    # Without an earthquake source there is nothing to generate a wave, so
-    # seismicity gates the whole hazard — the Baltic coast is flat and low and is
-    # not a tsunami risk.
-    #
-    # The source has to be looked for at ocean-basin scale, not locally. Chennai
-    # sits on an essentially aseismic coast and lost hundreds of people in 2004
-    # to a rupture 1,500 km away; scoring it on local seismicity screened it out
-    # entirely. `distant_great_quakes` counts M7.5+ within 3,000 km, which is the
-    # question that actually matters for a coastline.
+    # Without faults there is no wave: the Baltic coast is flat, low and safe. They have to be
+    # looked for across the whole ocean, though. In 2004 Chennai, where the ground hardly ever
+    # shakes, lost hundreds of people to an earthquake 1,500 km away.
     history = ctx.seismic
     if history is None:
         return None
@@ -77,26 +83,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     if susceptibility < SUSCEPTIBILITY_FLOOR:
         return None
 
-    # ── Live: has something just ruptured offshore? ──────────────────────────
-    now = datetime.now(timezone.utc)
-    trigger = None
-    trigger_score = 0.0
-    for quake in ctx.recent_quakes or []:
-        if (quake.magnitude or 0) < TSUNAMIGENIC_MIN_MAGNITUDE:
-            continue
-        if quake.depth_km is not None and quake.depth_km > TSUNAMIGENIC_MAX_DEPTH_KM:
-            continue
-        age_hours = (
-            (now - quake.occurred_at).total_seconds() / 3600.0 if quake.occurred_at else 999.0
-        )
-        if age_hours > ACTIVE_WINDOW_HOURS:
-            continue
-        magnitude_score = ramp(quake.magnitude, TSUNAMIGENIC_MIN_MAGNITUDE, 8.5)
-        recency = clamp01(1.0 - age_hours / ACTIVE_WINDOW_HOURS)
-        candidate = clamp01(0.55 + 0.45 * magnitude_score) * (0.5 + 0.5 * recency)
-        if candidate > trigger_score:
-            trigger_score, trigger = candidate, quake
-
+    trigger_score, trigger = _live_threat(ctx.recent_quakes or [])
     score = max(susceptibility * READINESS_CAP, trigger_score * susceptibility + trigger_score * 0.3)
 
     if trigger is not None:
@@ -128,14 +115,12 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             if elevation is not None and elevation <= 15
             else None,
         ),
-    ]
-    indicators.append(
         indicator(
             "Tsunami-capable earthquakes nearby",
             f"{history.distant_great_quakes}",
             detail=f"M7.5+ within {history.distant_radius_km:,} km since 1900",
-        )
-    )
+        ),
+    ]
     if history.max_magnitude:
         indicators.append(
             indicator(

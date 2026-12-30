@@ -1,11 +1,8 @@
 """
-Shared scoring vocabulary for the hazard assessors.
+The one scale every hazard is scored on.
 
-Nine hazards measured in nine different units — cubic metres per second, moment
-magnitude, degrees Celsius, rainfall percentile — have to end up on one
-comparable scale, or the interface cannot honestly say which one to worry about
-first. Everything here exists to make that translation explicit and identical
-across hazards rather than improvised nine times.
+Cubic metres a second, magnitudes, degrees and rain percentiles all have to become the same
+0 to 1, or nobody could say which hazard to worry about first.
 """
 
 from typing import Optional
@@ -13,10 +10,7 @@ from typing import Optional
 from app.models.hazards import HazardIndicator
 from app.models.schemas import RiskLevel
 
-# The band edges. These are the same thresholds the calibrated flood model has
-# always used (`services/flood_model.probability_to_risk_level`), reused
-# deliberately: a HIGH heat card and a HIGH flood card should mean the same
-# thing to a reader, and they only can if one table defines both.
+# One table for all nine, so that HIGH heat and HIGH flood mean the same to a reader.
 EXTREME_AT = 0.75
 HIGH_AT = 0.50
 MODERATE_AT = 0.25
@@ -42,11 +36,8 @@ RISK_ORDER = {
 
 def ramp(value: float, low: float, high: float) -> float:
     """
-    Linear 0-1 ramp between two thresholds.
-
-    Used where a smooth curve would be false precision — most hazard thresholds are
-    expert judgement about where "uncomfortable" becomes "dangerous", and a
-    straight line between two defensible numbers is the honest shape for that.
+    0 at `low`, 1 at `high`, and a straight line between. Where "uncomfortable" becomes
+    "dangerous" is a judgement, and a fancier curve would only pretend to know better.
     """
     if high <= low:
         return 0.0

@@ -94,6 +94,6 @@ python scripts/eval_translations.py review results.json > review.md
 ```
 
 To try a language Tayari does not offer yet, first add it to `Language` in
-`backend/app/models/schemas.py` and to `LANGUAGE_NAMES` in `backend/app/services/advisory.py`. Each
+`backend/app/models/schemas.py` and to `LANGUAGE_NAMES` in `backend/app/advice/languages.py`. Each
 test advisory takes two or three requests per language, and Groq's free tier limits requests per
 model per day.

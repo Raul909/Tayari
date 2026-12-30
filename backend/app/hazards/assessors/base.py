@@ -1,26 +1,22 @@
 """
-The contract every hazard assessor implements, plus the builder they share.
+What the assessors share.
 
-An assessor is a pure function from `HazardContext` to `HazardRisk | None`.
-Returning `None` means "this hazard is not physically relevant here" — a
-landlocked city gets no tsunami card at all rather than a permanently green one,
-because a green card is a claim of active monitoring and nobody should have to
-scroll past seven of those to reach the one that matters.
+An assessor is a function from what is known about a place to a risk, or to None when the
+hazard cannot happen there. A landlocked city gets no tsunami card, not a green one: green
+says "we are watching this", and seven such cards hide the one that matters.
 """
 
 from datetime import datetime, timezone
-from typing import Optional, Protocol
+from typing import Optional
 
-from app.hazards.context import HazardContext
 from app.hazards.registry import meta
 from app.hazards.scoring import clamp01, to_risk_level
 from app.models.hazards import HazardEvent, HazardIndicator, HazardRisk, HazardType
 
 
-class Assessor(Protocol):
-    hazard: HazardType
-
-    def __call__(self, ctx: HazardContext) -> Optional[HazardRisk]: ...
+# A hazard less likely than this gets no card. It is low on purpose: it drops the impossible
+# (a tsunami in Chad), and does not hide the merely unlikely.
+SUSCEPTIBILITY_FLOOR = 0.08
 
 
 def build_risk(
@@ -37,7 +33,7 @@ def build_risk(
     degraded: bool = False,
     note: Optional[str] = None,
 ) -> HazardRisk:
-    """Assemble a `HazardRisk`, filling in everything the registry already knows."""
+    """The risk card, with what the registry already knows about the hazard filled in."""
     m = meta(hazard)
     score = clamp01(score)
     return HazardRisk(
@@ -61,8 +57,3 @@ def build_risk(
         assessed_at=datetime.now(timezone.utc),
     )
 
-
-# Below this, a hazard is treated as not applicable to a location and no card is
-# produced. It is deliberately low: the intent is to drop the physically
-# impossible (tsunami in Chad), not to hide the merely unlikely.
-SUSCEPTIBILITY_FLOOR = 0.08

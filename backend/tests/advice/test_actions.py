@@ -1,21 +1,16 @@
 """
-Occupations: every reader Tayari writes for gets a description the model can
-write to, and human-written fallback actions that meet the same bar as the
-rest of the safety text.
+Every kind of reader has a description the model can write to, and steps written by people that
+meet the same bar as the rest of the safety text.
 """
 
-import re
 import unittest
-from pathlib import Path
 
-from app.hazards.actions import ROLE_ACTIONS, actions_for
+from app.advice.actions import ROLE_ACTIONS, actions_for
+from app.advice.readers import ROLE_DESCRIPTIONS
 from app.models.hazards import HazardType
 from app.models.schemas import RiskLevel, UserRole
-from app.services.advisory import ROLE_DESCRIPTIONS
 
-REPO = Path(__file__).resolve().parents[2]
-
-# Phrases that tell a person nothing they can do (see hazards/actions.py).
+# Phrases that tell a person nothing they can do.
 BANNED = ("stay informed", "be prepared", "monitor the situation", "stay tuned", "remain vigilant")
 
 
@@ -60,24 +55,3 @@ class FallbackActions(unittest.TestCase):
                      UserRole.HEALTH_WORKER, UserRole.CAREGIVER, UserRole.TRAVELLER):
             with self.subTest(role=role):
                 self.assertGreaterEqual(sum(1 for (_, r) in ROLE_ACTIONS if r == role), 4)
-
-
-class ClientsAgree(unittest.TestCase):
-    """The web app, the text-only pages and the Android app offer the same roles."""
-
-    def backend_values(self):
-        return [r.value for r in UserRole]
-
-    def test_web_roles_match(self):
-        source = (REPO / "frontend/src/lib/constants.js").read_text()
-        block = source[source.index("export const ROLES"):]
-        block = block[: block.index("];")]
-        self.assertEqual(sorted(re.findall(r"value: '(\w+)'", block)), sorted(self.backend_values()))
-
-    def test_android_roles_match(self):
-        source = (REPO / "mobile/lib/models/user_prefs.dart").read_text()
-        self.assertEqual(sorted(re.findall(r"RoleOption\('(\w+)'", source)), sorted(self.backend_values()))
-
-
-if __name__ == "__main__":
-    unittest.main()

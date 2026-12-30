@@ -1,10 +1,8 @@
 """
-The nine hazard assessors.
+The nine hazards, one file each.
 
-Each module exposes `hazard: HazardType` and `assess(ctx) -> HazardRisk | None`,
-and nothing else. They are pure functions over the context: no HTTP, no shared
-mutable state, no knowledge of each other. That is what lets the engine run them
-all and lose only the ones whose evidence is missing.
+Each file has a `hazard` and an `assess(ctx)`, which only reads the context: no requests, no
+shared state, and no knowledge of the others. So one can fail and the other eight still answer.
 """
 
 from types import ModuleType
@@ -21,8 +19,7 @@ from app.hazards.assessors import (
     wildfire,
 )
 
-# Order is the tie-break when two hazards score identically, roughly by how
-# little time the reader would have to act.
+# Decides ties: roughly by how little time people would have to act.
 ASSESSORS: tuple[ModuleType, ...] = (
     earthquake,
     tsunami,
@@ -34,5 +31,3 @@ ASSESSORS: tuple[ModuleType, ...] = (
     heat,
     drought,
 )
-
-__all__ = ["ASSESSORS"]

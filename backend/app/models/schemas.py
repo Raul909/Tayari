@@ -1,14 +1,15 @@
 """
-Pydantic schemas for API request/response models.
+What the API takes and returns, except for hazards (hazards.py).
+
+Names, descriptions and docstrings here are part of the published OpenAPI document.
 """
 
-from pydantic import BaseModel, Field
-from typing import Optional
-from datetime import datetime, date
+from datetime import date, datetime
 from enum import Enum
+from typing import Optional
 
+from pydantic import BaseModel, Field
 
-# ─── Enums ────────────────────────────────────────────────────────────────────
 
 class RiskLevel(str, Enum):
     LOW = "LOW"
@@ -33,8 +34,7 @@ class UserRole(str, Enum):
     CAREGIVER = "caregiver"
     TRAVELLER = "traveller"
     COMMUNITY_LEADER = "community_leader"
-    # The value predates the label: shown as "Local official", and covers any
-    # district, county or municipal disaster officer.
+    # Shown as "Local official": anyone in local government who handles disasters.
     COUNTY_OFFICER = "county_officer"
 
 
@@ -85,12 +85,10 @@ class Language(str, Enum):
         return None
 
 
-# Languages Tayari used to offer and no longer writes, because the model could
-# not write them safely (see docs/language-accuracy.md): output looped, came
-# back in the wrong script or as the English source, reversed an instruction,
-# or dropped the actions. Each maps to the language its readers most often also
-# read, so saved settings, alert subscriptions and older app versions keep
-# working. The Ethiopian languages map to English: Amharic itself failed.
+# Languages Tayari used to offer. The model could not write them safely: text looped, came back in
+# other letters or still in English, or lost its steps (docs/language-accuracy.md). Each maps to
+# the language its readers most often know as well. The Ethiopian ones map to English, because
+# Amharic failed too.
 RETIRED_LANGUAGES = {
     "aa": "en",    # Afar
     "am": "en",    # Amharic
@@ -120,8 +118,6 @@ class ReportStatus(str, Enum):
     EVACUATING = "evacuating"
     ALL_CLEAR = "all_clear"
 
-
-# ─── Basin Models ─────────────────────────────────────────────────────────────
 
 class BasinCoordinates(BaseModel):
     """Gauge point coordinates for a river basin."""
@@ -168,8 +164,6 @@ class BasinSummary(BaseModel):
     languages: list[Language] = Field(default_factory=lambda: [Language.ENGLISH])
 
 
-# ─── Forecast Models ──────────────────────────────────────────────────────────
-
 class DailyDischarge(BaseModel):
     """Single day discharge data."""
     date: date
@@ -202,8 +196,6 @@ class FloodRiskScore(BaseModel):
     generated_at: datetime
 
 
-# ─── Impact Models ────────────────────────────────────────────────────────────
-
 class InfrastructureItem(BaseModel):
     """A school, clinic, or other infrastructure at risk."""
     name: str
@@ -225,8 +217,6 @@ class ImpactAssessment(BaseModel):
     infrastructure_details: list[InfrastructureItem] = []
     flood_zone_km: float = Field(description="Buffer radius from river in km")
 
-
-# ─── Advisory Models ──────────────────────────────────────────────────────────
 
 class Advisory(BaseModel):
     """AI-generated multilingual advisory."""
@@ -252,8 +242,6 @@ class Advisory(BaseModel):
         description="True if automated TTS failed or language is low-resource, requiring human recording"
     )
 
-
-# ─── Alert Models ─────────────────────────────────────────────────────────────
 
 class AlertRequest(BaseModel):
     """Request to send an alert."""
@@ -284,8 +272,6 @@ class AlertRecord(BaseModel):
     sent_at: datetime
     advisory_text: str
 
-
-# ─── Community Report Models ─────────────────────────────────────────────────
 
 class ReportSubmission(BaseModel):
     """Community report from the field."""
@@ -335,8 +321,6 @@ class CommunityReport(BaseModel):
     advice: list[ReportAdvice] = Field(default_factory=list)
 
 
-# ─── Full Forecast Response ───────────────────────────────────────────────────
-
 class FullForecast(BaseModel):
     """Complete forecast for a basin — combines all data."""
     basin: BasinSummary
@@ -346,7 +330,6 @@ class FullForecast(BaseModel):
     recent_reports: list[CommunityReport] = []
     advisory: Optional[Advisory] = None
 
-# ─── Chat Response ────────────────────────────────────────────────────────────
 
 class ChatRequest(BaseModel):
     message: str = Field(max_length=500)
@@ -355,17 +338,15 @@ class ChatRequest(BaseModel):
     session_messages: list[dict] = Field(
         default_factory=list, max_length=20, description="Prior [{role, content}] turns"
     )
-    # Ignored: the user is taken from the session token, never from the body —
-    # accepting an id here let anyone read anyone's chat memory. Kept so older
-    # app versions that still send it are not rejected.
+    # Ignored, and only here because older versions of the app send it. Who is asking comes from
+    # the session token: an id in the body would let anyone read anyone's memory.
     user_id: Optional[str] = None
+
 
 class ChatResponse(BaseModel):
     reply: str
     messages_remaining: int
 
-
-# ─── Auth and User Models ─────────────────────────────────────────────────────
 
 class UserProfile(BaseModel):
     id: str
@@ -374,6 +355,7 @@ class UserProfile(BaseModel):
     preferred_role: str
     preferred_language: str
     created_at: datetime
+
 
 class SavedBasinResponse(BaseModel):
     basin_id: str
@@ -399,11 +381,13 @@ class SavedPlaceResponse(BaseModel):
     country_code: Optional[str] = None
     created_at: datetime
 
+
 class UserPrefsResponse(BaseModel):
     phone_number: Optional[str] = None
     sms_language: str
     sms_role: str
     notify_risk_level: str
+
 
 class UserPrefsUpdate(BaseModel):
     phone_number: Optional[str] = None

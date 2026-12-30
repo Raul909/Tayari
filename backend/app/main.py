@@ -15,7 +15,8 @@ from slowapi.errors import RateLimitExceeded
 from app.cache_policy import cache_policy  # noqa: F401  (tests/test_speech.py reads it from here)
 from app.config import settings
 from app.db import close_db, init_db
-from app.hazards import feeds, volcano_catalog
+from app.hazards import volcano_catalog
+from app.hazards.feeds import client
 from app.hazards.registry import HAZARD_META
 from app.limiter import limiter
 from app.middleware import ConcurrencyLimitMiddleware, add_response_headers
@@ -23,9 +24,8 @@ from app.paths import AUDIO, UPLOADS
 from app.routers import (
     alerts, assistant, auth, chat, feedback, forecasts, hazards, health, push, reports, user,
 )
-from app.services import flood_data
-from app.services.alerts import twilio_configured
-from app.services.maintenance import maintenance_loop
+from app.services.maintenance import maintenance_loop, warm_feeds
+from app.services.sms import twilio_configured
 
 logging.basicConfig(
     level=getattr(logging, settings.log_level.upper(), logging.INFO),
@@ -39,22 +39,20 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("Tayari starting up")
     logger.info(f"   Environment: {settings.environment}")
-    logger.info(f"   Hazards: {len(HAZARD_META)}, volcano catalog: {len(volcano_catalog._load())} entries")
+    logger.info(f"   Hazards: {len(HAZARD_META)}, volcano catalog: {len(volcano_catalog.all_volcanoes())} entries")
     logger.info(f"   Groq API: {'configured' if settings.groq_api_key else 'NOT configured (using templates)'}")
     logger.info(f"   Twilio SMS: {'configured' if twilio_configured() else 'NOT configured (simulated SMS)'}")
     logger.info(f"   Frontend URL: {settings.frontend_url}")
 
     await init_db()
     # In the background, so the first visitor does not wait for them.
-    background = [asyncio.create_task(feeds.warm_global_feeds()), asyncio.create_task(maintenance_loop())]
+    background = [asyncio.create_task(warm_feeds()), asyncio.create_task(maintenance_loop())]
 
     yield
 
     for task in background:
         task.cancel()
-    if flood_data._client and not flood_data._client.is_closed:
-        await flood_data._client.aclose()
-    await feeds.close_client()
+    await client.close()
     await close_db()
     logger.info("Tayari shutting down")
 

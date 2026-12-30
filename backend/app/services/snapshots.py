@@ -1,15 +1,11 @@
 """
-Last-known-good answers, kept in Tayari's database.
+The last good answer to each public question, kept in the database.
 
-Every public read that depends on outside feeds (a hazard profile, the live
-event list, a place search) stores its last good answer here. When a feed is
-down or the process has just restarted with empty memory caches, the API
-answers from the stored copy instead of failing — and says so with an
-`X-Tayari-Snapshot` header and the data's own `generated_at`, so old data is
-never mistaken for new.
+When a feed is down, or the server has just started with nothing in memory, people get the
+stored answer instead of an error. It is marked with an `X-Tayari-Snapshot` header and keeps its
+own `generated_at`, so old data is never taken for new.
 
-Writes happen in the background and at most once per key per `min_interval`
-seconds, so a popular place does not turn into a write per request.
+A popular place is written once per `min_interval`, not once per visitor.
 """
 
 import asyncio
@@ -20,7 +16,7 @@ from typing import Optional
 
 from sqlalchemy import delete
 
-from app.db import SessionLocal
+from app.db import SessionLocal, as_utc
 from app.models.db_models import SnapshotORM
 
 logger = logging.getLogger(__name__)
@@ -38,8 +34,7 @@ async def _write(key: str, kind: str, body: str) -> None:
             ))
             await session.commit()
     except Exception as e:  # noqa: BLE001
-        # Losing a snapshot costs only a fallback that might have been needed
-        # later; it must never cost the response that produced it.
+        # Only the fallback is lost. The answer itself has already gone out.
         _last_write.pop(key, None)
         logger.warning(f"Snapshot write failed for {kind} ({type(e).__name__}: {e})")
 
@@ -65,8 +60,7 @@ async def load(key: str) -> Optional[tuple[str, datetime]]:
             row = await session.get(SnapshotORM, key[:255])
             if row is None:
                 return None
-            stored = row.stored_at if row.stored_at.tzinfo else row.stored_at.replace(tzinfo=timezone.utc)
-            return row.body, stored
+            return row.body, as_utc(row.stored_at)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"Snapshot read failed ({type(e).__name__}: {e})")
         return None

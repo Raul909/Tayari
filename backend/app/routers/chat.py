@@ -1,43 +1,33 @@
-"""
-Chat router for follow-up questions on the flood advisory.
-"""
+"""Questions about the flood advice for a basin."""
 
-import asyncio
 import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from app.config import settings
-from app.models.schemas import ChatRequest, ChatResponse
-from app.services.flood_data import fetch_river_discharge
-from app.services.flood_model import compute_flood_risk
-from app.services.impact import compute_impact
-from app.services.advisory import ROLE_DESCRIPTIONS, LANGUAGE_NAMES, FLOOD_GLOSSARY
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-import json
-from pathlib import Path
+from app.advice import llm
+from app.advice.languages import LANGUAGE_NAMES
+from app.advice.readers import ROLE_DESCRIPTIONS
+from app.basins.assessment import assess, fetch_river_and_rain, flow_today, latest_flow
+from app.config import settings
+from app.db import get_session
+from app.limiter import limiter
+from app.models.db_models import ChatMemoryORM, UserProfileORM
+from app.models.schemas import (
+    BasinConfig, ChatRequest, ChatResponse, DailyDischarge, FloodRiskScore, ImpactAssessment,
+    Language, UserRole,
+)
+from app.routers.shared import basin_or_404
+from app.services.auth import get_optional_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-_basins_path = Path(__file__).parent.parent / "data" / "basins.json"
 
-# Shared limiter (same instance registered on app.state.limiter in main.py)
-from app.limiter import limiter
+MAX_QUESTIONS = 5
+MEMORY_TURNS = 10
 
-def _get_basin_config(basin_id: str):
-    from app.models.schemas import BasinConfig
-    with open(_basins_path) as f:
-        data = json.load(f)
-    for b in data["basins"]:
-        if b["id"] == basin_id:
-            return BasinConfig(**b)
-    raise HTTPException(status_code=404, detail=f"Basin '{basin_id}' not found")
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from app.db import get_session
-from app.models.db_models import ChatMemoryORM, UserProfileORM
-from app.services.auth import get_optional_user
 
 @router.post("/chat/{basin_id}", response_model=ChatResponse)
 @limiter.limit("10/minute")
@@ -55,138 +45,101 @@ async def chat_advisory(
     if not settings.groq_api_key:
         return ChatResponse(
             reply="The chat feature requires a Groq API key to be configured.",
-            messages_remaining=0
+            messages_remaining=0,
         )
-
-    # Count user messages to enforce limit
-    user_msgs_count = sum(1 for m in chat_req.session_messages if m.get("role") == "user") + 1
-    if user_msgs_count > 5:
+    questions = sum(1 for m in chat_req.session_messages if m.get("role") == "user") + 1
+    if questions > MAX_QUESTIONS:
         raise HTTPException(status_code=429, detail="Maximum 5 questions per session reached.")
 
-    basin = _get_basin_config(basin_id)
-
-    # Re-fetch data to provide context (in production, we'd cache this or pass it from frontend)
-    from app.services.weather_data import fetch_upstream_rainfall # local import to prevent circular if any
-
+    basin = basin_or_404(basin_id)
     try:
-        discharge_data, rainfall_data = await asyncio.gather(
-            fetch_river_discharge(basin.gauge_point.latitude, basin.gauge_point.longitude, 3, 7),
-            fetch_upstream_rainfall(basin.upstream_point.latitude, basin.upstream_point.longitude, 3, 7)
-        )
-    except Exception as e:
+        river, rain = await fetch_river_and_rain(basin)
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Data fetch error: {str(e)} ({type(e).__name__})")
+    risk, impact = assess(basin, river, rain)
 
-    risk = compute_flood_risk(basin, discharge_data, rainfall_data)
-    impact = compute_impact(basin_id, risk.risk_level)
+    # Memory belongs to whoever is signed in, never to an id in the request.
+    user_id = user.id if user else None
+    messages = [
+        {"role": "system", "content": _system_prompt(
+            basin, river, risk, impact, chat_req.role, chat_req.language
+        )},
+        *(await _remembered(session, user_id, basin_id) if user_id else []),
+        *(_as_turn(message) for message in chat_req.session_messages),
+        {"role": "user", "content": chat_req.message},
+    ]
+    try:
+        reply = await llm.complete(messages, max_tokens=512, temperature=0.6)
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"Groq API error during chat: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate chat response.")
 
-    from datetime import date
-    today = date.today()
-    current_discharge = 0.0
-    for d in discharge_data:
-        if d.date == today and d.discharge_mean is not None:
-            current_discharge = d.discharge_mean
-            break
-    if current_discharge == 0.0:
-        for d in reversed(discharge_data):
-            if d.discharge_mean is not None:
-                current_discharge = d.discharge_mean
-                break
-                
-    max_discharge = 0.0
-    for d in discharge_data:
-        if d.discharge_mean is not None and d.discharge_mean > max_discharge:
-            max_discharge = d.discharge_mean
+    if user_id:
+        await _remember(session, user_id, basin_id, chat_req.message, reply)
+    return ChatResponse(reply=reply, messages_remaining=MAX_QUESTIONS - questions)
 
-    lang_name = LANGUAGE_NAMES.get(chat_req.language.value, chat_req.language.value)
-    role_desc = ROLE_DESCRIPTIONS.get(chat_req.role.value, "")
 
-    system_prompt = f"""
+def _as_turn(message: dict) -> dict:
+    """The apps call the assistant "ai"."""
+    role = message.get("role", "user")
+    return {"role": "assistant" if role == "ai" else role, "content": message.get("content", "")}
+
+
+def _system_prompt(
+    basin: BasinConfig, river: list[DailyDischarge], risk: FloodRiskScore,
+    impact: ImpactAssessment, role: UserRole, language: Language,
+) -> str:
+    flow = flow_today(river) or latest_flow(river) or 0.0
+    highest = max((day.discharge_mean or 0.0 for day in river), default=0.0)
+    return f"""
 You are the Tayari flood advisor for {basin.name}.
 Answer the user's follow-up question about the flood advisory.
 Stay factual, cite the data you were given, and keep answers under 150 words.
 Write plain sentences: no emoji.
-Write entirely in {lang_name}.
+Write entirely in {LANGUAGE_NAMES[language]}.
 
 CONTEXT:
 Risk Level: {risk.risk_level.value}
 River: {basin.river}
-Current Flow: {current_discharge:.1f} m³/s
-Max Forecast Flow: {max_discharge:.1f} m³/s
+Current Flow: {flow:.1f} m³/s
+Max Forecast Flow: {highest:.1f} m³/s
 
 Impact:
 Population at risk: {impact.estimated_population_at_risk}
 Schools: {impact.schools_at_risk}
 Clinics: {impact.clinics_at_risk}
 
-User Role: {role_desc}
-"""
+User Role: {ROLE_DESCRIPTIONS[role]}
+""".strip()
 
-    messages = [{"role": "system", "content": system_prompt.strip()}]
-    
-    # Memory belongs to the signed-in user, never to an id the body claims.
-    user_id = user.id if user else None
 
-    # Load cross-session memories from DB — best-effort context, not required.
-    if user_id:
-        try:
-            stmt = (
-                select(ChatMemoryORM)
-                .where(ChatMemoryORM.user_id == user_id)
-                .where(ChatMemoryORM.basin_id == basin_id)
-                .order_by(ChatMemoryORM.created_at.desc())
-                .limit(10)
-            )
-            result = await session.execute(stmt)
-            past_memories = result.scalars().all()
-            # Prepend to the session history in chronological order
-            for mem in reversed(past_memories):
-                messages.append({"role": mem.role, "content": mem.content})
-        except Exception as e:
-            logger.warning(f"Chat memory lookup failed ({e}); continuing without it")
+# Memory makes an answer better but is not needed for one, so a database problem is only logged.
 
-    for m in chat_req.session_messages:
-        r = m.get("role", "user")
-        if r == "ai":
-            r = "assistant"
-        messages.append({"role": r, "content": m.get("content", "")})
-    
-    messages.append({"role": "user", "content": chat_req.message})
-
+async def _remembered(session: AsyncSession, user_id: str, basin_id: str) -> list[dict]:
+    """What was said about this basin before, oldest first."""
     try:
-        from app.services import llm
+        newest_first = (await session.scalars(
+            select(ChatMemoryORM)
+            .where(ChatMemoryORM.user_id == user_id)
+            .where(ChatMemoryORM.basin_id == basin_id)
+            .order_by(ChatMemoryORM.created_at.desc())
+            .limit(MEMORY_TURNS)
+        )).all()
+        return [{"role": turn.role, "content": turn.content} for turn in reversed(newest_first)]
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"Chat memory lookup failed ({e}); continuing without it")
+        return []
 
-        reply = await asyncio.to_thread(
-            llm.complete, llm.client(), messages, max_tokens=512, temperature=0.6,
-        )
-    except Exception as e:
-        logger.error(f"Groq API error during chat: {e}")
-        raise HTTPException(status_code=500, detail="Failed to generate chat response.")
 
-    # Save to memory — signed-in users only, best-effort. A DB hiccup here
-    # shouldn't cost the user the reply they already got back from Groq.
+async def _remember(
+    session: AsyncSession, user_id: str, basin_id: str, question: str, answer: str,
+) -> None:
     try:
-        if not user_id:
-            raise LookupError("guest")
-        session.add(ChatMemoryORM(
-            user_id=user_id,
-            basin_id=basin_id,
-            role="user",
-            content=chat_req.message
-        ))
-        session.add(ChatMemoryORM(
-            user_id=user_id,
-            basin_id=basin_id,
-            role="assistant",
-            content=reply
-        ))
+        for role, content in (("user", question), ("assistant", answer)):
+            session.add(ChatMemoryORM(
+                user_id=user_id, basin_id=basin_id, role=role, content=content
+            ))
         await session.commit()
-    except LookupError:
-        pass
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.warning(f"Chat memory write failed ({e}); ignoring")
         await session.rollback()
-
-    return ChatResponse(
-        reply=reply,
-        messages_remaining=5 - user_msgs_count
-    )

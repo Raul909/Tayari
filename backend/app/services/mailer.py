@@ -1,10 +1,8 @@
 """
-Outgoing email over plain SMTP — used for password reset links only.
+Sends the password reset email, through any SMTP server (the SMTP_ settings).
 
-Any provider works (Hostinger mail, Gmail with an app password, Resend's SMTP
-relay, …): set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.
-Without them `send_email` refuses, and the reset endpoint says reset by email
-is not available rather than pretending a message went out.
+Without those settings the reset endpoint says that reset by email is not available, rather
+than pretend that a message went out.
 """
 
 import asyncio
@@ -27,18 +25,18 @@ def _send_sync(to: str, subject: str, text: str) -> None:
 
     context = ssl.create_default_context()
     if settings.smtp_ssl:
-        with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=context, timeout=20) as smtp:
-            smtp.login(settings.smtp_user, settings.smtp_password)
-            smtp.send_message(msg)
+        server = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=context, timeout=20)
     else:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
+        server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20)
+    with server as smtp:
+        if not settings.smtp_ssl:
             smtp.starttls(context=context)
-            smtp.login(settings.smtp_user, settings.smtp_password)
-            smtp.send_message(msg)
+        smtp.login(settings.smtp_user, settings.smtp_password)
+        smtp.send_message(msg)
 
 
 async def send_email(to: str, subject: str, text: str) -> bool:
-    """Send a plain-text email. Returns False (and logs) on any failure."""
+    """False when it could not be sent. The reason is in the log."""
     if not settings.smtp_configured:
         return False
     try:

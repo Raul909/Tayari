@@ -1,21 +1,10 @@
 """
-Drought assessment.
+Drought: too little rain for the season.
 
-The slowest hazard here, and the one where early warning has historically had
-the most room to help: a drought developing over a season leaves months in which
-a herder can sell stock while prices hold, or a household can plant a shorter-
-cycle seed. The information usually exists long before anyone acts on it, which
-is the exact gap Tayari was built to close.
-
-Scoring compares the last 90 days of rainfall against the same 90-day calendar
-window in each of the previous five years. That is a like-for-like comparison —
-a dry August measured against other Augusts — rather than against an annual
-mean, which would flag every dry season on Earth as a drought.
-
-The honest limitation is the sample: five prior years give a coarse percentile,
-so the card reports a low confidence and phrases the finding as a comparison
-("driest of the last five years") rather than as a return period it cannot
-support.
+It compares the last 90 days with the same 90 days in each of the past five years. Measured
+against the yearly average instead, every dry season on Earth would be a drought. Five years is
+a thin record, so the card speaks of "drier than 4 of the last 5 years", never of a
+once-in-a-century drought, and claims little confidence.
 """
 
 from typing import Optional
@@ -44,19 +33,18 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         return None
     baseline = sum(history) / len(history)
 
-    # ── Susceptibility: how much does a dry season hurt here? ────────────────
+    # How much a dry season hurts here.
     annual = climate.annual_precip_mean
     if annual is None:
         aridity = 0.5
     else:
-        # Drier places are more exposed, but a true hyper-arid desert is not "in
-        # drought" — it is a desert, and the people there are adapted to it.
+        # Drier places are more exposed, but a true desert is not in drought: it is a desert, and
+        # its people live with that.
         aridity = clamp01(1.0 - ramp(annual, 150.0, 1400.0))
         if annual < 120.0:
             aridity *= 0.5
 
-    # Somewhere with wildly variable rainfall year to year is more drought-prone
-    # than somewhere equally dry but reliable.
+    # Rain that differs wildly from year to year is a greater risk than rain that is low but reliable.
     variability = 0.0
     if baseline > 0 and len(history) >= 3:
         spread = (max(history) - min(history)) / baseline
@@ -66,7 +54,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     if susceptibility < SUSCEPTIBILITY_FLOOR:
         return None
 
-    # ── Live score: where does this season sit? ──────────────────────────────
+    # How this season compares.
     ratio = current_90d / baseline if baseline > 0 else 1.0
     deficit_score = 1.0 - ramp(ratio, 0.25, 1.0)
 
@@ -127,8 +115,6 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         headline=headline,
         summary=summary,
         indicators=indicators,
-        # Five comparison years is a thin sample for a percentile, and saying so
-        # is more useful than a confident number nobody should rely on.
         confidence=0.45,
         lead_time="Weeks to months",
         note=(

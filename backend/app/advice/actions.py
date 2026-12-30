@@ -1,28 +1,16 @@
 """
-Human-written safety actions, one set per hazard.
+What to do about each hazard, written by people.
 
-These are the fallback that runs when the LLM is unavailable — a rate limit, a
-Groq outage, a cold start with no key configured. That makes them the most
-safety-critical text in the repository, because they are what a person reads at
-precisely the moment the clever machinery has failed.
-
-They are therefore written to a stricter standard than the LLM prompt asks for:
-every action starts with a verb, is doable in the next day or two with whatever
-is already to hand, and is specific enough to act on without further
-instruction. "Stay informed" and "remain vigilant" appear nowhere, because
-they tell a person nothing they can do.
-
-Each hazard has a routine set (what to arrange before anything happens) and an
-elevated set (what to do because something is happening). EXTREME prepends a
-single leave-now instruction, since at that level the only decision that matters
-is whether to stay.
+Everyone reads these when the model is unavailable, so they may be all a person has. Each one
+starts with a verb, can be done in a day or two with what is at hand, and is specific enough to
+act on. "Stay informed" is not here: it tells nobody what to do.
 """
 
+from app.hazards.registry import meta
 from app.models.hazards import HazardType
 from app.models.schemas import RiskLevel, UserRole
 
-# What to do when the hazard is not currently elevated — preparation that pays
-# for itself the one time it is needed.
+# What to have ready while nothing is happening.
 ROUTINE_ACTIONS: dict[HazardType, list[str]] = {
     HazardType.EARTHQUAKE: [
         "Find the safest spot in each room you use — under a solid table, or against an interior wall away from windows",
@@ -139,8 +127,7 @@ ELEVATED_ACTIONS: dict[HazardType, list[str]] = {
     ],
 }
 
-# Prepended at EXTREME. At this level the only question worth answering is
-# whether to stay, and the answer needs to be the first thing read.
+# Comes first at EXTREME, where the only question is whether to leave.
 EXTREME_PREFIX: dict[HazardType, str] = {
     HazardType.FLOOD: "Leave for higher ground now if you are on the floodplain — do not wait for water to reach the door",
     HazardType.TSUNAMI: "Move inland and uphill immediately and stay there",
@@ -153,8 +140,7 @@ EXTREME_PREFIX: dict[HazardType, str] = {
     HazardType.DROUGHT: "Secure drinking water for your household and animals before anything else",
 }
 
-# One extra action tailored to what a reader's day actually contains. Roles the
-# LLM handles well on its own are omitted rather than padded.
+# One more step for a reader whose day differs from most people's.
 ROLE_ACTIONS: dict[tuple[HazardType, UserRole], str] = {
     (HazardType.FLOOD, UserRole.FARMER): "Harvest what is ready now, even if slightly early — a partial harvest beats a flooded field",
     (HazardType.FLOOD, UserRole.PASTORALIST): "Move herds to known high ground before crossings become impassable",
@@ -230,31 +216,19 @@ def actions_for(
     has_active_event: bool = True,
 ) -> list[str]:
     """
-    The action list for a hazard at a risk level, tailored to the reader.
+    What to do, for this hazard, level and reader, most urgent first.
 
-    `has_active_event` exists because risk level alone picks the wrong set for
-    the unforecastable hazards. An earthquake card sits at MODERATE permanently
-    in a seismic city — that is its readiness floor, not an event — and the
-    elevated set opens with "treat any building that cracked in the recent
-    shaking as unsafe", which is alarming nonsense on an ordinary Tuesday in
-    Kathmandu. When nothing has actually happened, the routine set is the
-    correct and more useful advice.
+    An earthquake zone is at MODERATE every day, because nobody can forecast the next one. So
+    for hazards like that the level is not enough: without an event the everyday advice applies,
+    and nobody is told to stay out of cracked buildings on an ordinary Tuesday.
     """
-    from app.hazards.registry import meta
+    elevated = risk_level != RiskLevel.LOW and (has_active_event or meta(hazard).forecastable)
+    actions = list((ELEVATED_ACTIONS if elevated else ROUTINE_ACTIONS).get(hazard, []))
 
-    elevated = risk_level in (RiskLevel.MODERATE, RiskLevel.HIGH, RiskLevel.EXTREME)
-    if elevated and not meta(hazard).forecastable and not has_active_event:
-        elevated = False
-
-    base = list((ELEVATED_ACTIONS if elevated else ROUTINE_ACTIONS).get(hazard, []))
-
-    role_action = ROLE_ACTIONS.get((hazard, role))
-    if role_action:
-        # Second position: after the single most urgent generic action, but
-        # above the rest, since it is the one written for this reader.
-        base.insert(1, role_action)
-
-    if risk_level == RiskLevel.EXTREME and elevated and hazard in EXTREME_PREFIX:
-        base.insert(0, EXTREME_PREFIX[hazard])
-
-    return base[:6]
+    # Second: after the most urgent thing for everyone, and before the rest.
+    for_role = ROLE_ACTIONS.get((hazard, role))
+    if for_role:
+        actions.insert(1, for_role)
+    if elevated and risk_level == RiskLevel.EXTREME and hazard in EXTREME_PREFIX:
+        actions.insert(0, EXTREME_PREFIX[hazard])
+    return actions[:6]

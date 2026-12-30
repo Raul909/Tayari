@@ -1,27 +1,31 @@
-"""
-Signed-in user routes: profile, saved places, saved basins and SMS preferences.
-Every route here needs a Tayari session (app/services/auth.py).
-"""
+"""What an account keeps: profile, saved places, saved basins and SMS preferences."""
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-from app.limiter import limiter
 
 from app.db import get_session
-from app.models.db_models import (
-    SavedBasinORM, SavedPlaceORM, UserCredentialORM, UserPrefsORM, UserProfileORM,
-)
+from app.limiter import limiter
+from app.models.db_models import SavedBasinORM, SavedPlaceORM, UserPrefsORM, UserProfileORM
 from app.models.schemas import (
-    SavedPlaceCreate, SavedPlaceResponse, UserProfile, UserPrefsResponse,
-    UserPrefsUpdate, SavedBasinResponse, UserProfileUpdate,
-    canonical_language,
+    SavedBasinResponse, SavedPlaceCreate, SavedPlaceResponse, UserPrefsResponse, UserPrefsUpdate,
+    UserProfile, UserProfileUpdate, canonical_language,
 )
-
-MAX_SAVED_PLACES = 25
-from app.services.auth import get_current_user
+from app.services.auth import email_of, get_current_user
+from app.services.place_status import MAX_PLACES
 
 router = APIRouter(prefix="/api/user", tags=["User"])
+
+
+async def _profile(session: AsyncSession, user: UserProfileORM) -> UserProfile:
+    return UserProfile(
+        id=user.id,
+        email=await email_of(session, user.id),
+        display_name=user.display_name,
+        preferred_role=user.preferred_role,
+        preferred_language=canonical_language(user.preferred_language),
+        created_at=user.created_at,
+    )
 
 
 @router.get("/me", response_model=UserProfile)
@@ -32,12 +36,7 @@ async def get_my_profile(
     session: AsyncSession = Depends(get_session),
 ):
     """The signed-in user's profile."""
-    cred = await session.get(UserCredentialORM, user.id)
-    return UserProfile(
-        id=user.id, email=cred.email if cred else None, display_name=user.display_name,
-        preferred_role=user.preferred_role, preferred_language=canonical_language(user.preferred_language),
-        created_at=user.created_at,
-    )
+    return await _profile(session, user)
 
 
 @router.put("/me", response_model=UserProfile)
@@ -58,15 +57,7 @@ async def update_my_profile(
 
     await session.commit()
     await session.refresh(user)
-    cred = await session.get(UserCredentialORM, user.id)
-    return UserProfile(
-        id=user.id, email=cred.email if cred else None, display_name=user.display_name,
-        preferred_role=user.preferred_role, preferred_language=canonical_language(user.preferred_language),
-        created_at=user.created_at,
-    )
-
-
-# ─── Saved places (any coordinate) ───────────────────────────────────────────
+    return await _profile(session, user)
 
 
 @router.get("/places", response_model=list[SavedPlaceResponse])
@@ -101,17 +92,17 @@ async def save_place(
     )
     if existing:
         return existing
-    count = len((await session.scalars(
-        select(SavedPlaceORM.id).where(SavedPlaceORM.user_id == user.id)
-    )).all())
-    if count >= MAX_SAVED_PLACES:
+    count = await session.scalar(
+        select(func.count()).select_from(SavedPlaceORM).where(SavedPlaceORM.user_id == user.id)
+    )
+    if count >= MAX_PLACES:
         raise HTTPException(
             status_code=409,
-            detail=f"You can keep up to {MAX_SAVED_PLACES} places. Remove one to add another.",
+            detail=f"You can keep up to {MAX_PLACES} places. Remove one to add another.",
         )
     row = SavedPlaceORM(
         user_id=user.id, name=place.name.strip()[:160], latitude=lat, longitude=lon,
-        country=place.country, country_code=(place.country_code or None) and place.country_code.upper(),
+        country=place.country, country_code=place.country_code.upper() if place.country_code else None,
     )
     session.add(row)
     await session.commit()
@@ -158,7 +149,6 @@ async def save_basin(
     session: AsyncSession = Depends(get_session),
 ):
     """Save/bookmark a basin."""
-    # Check if already saved
     existing = await session.execute(
         select(SavedBasinORM)
         .where(SavedBasinORM.user_id == user.id)
@@ -203,12 +193,8 @@ async def get_user_prefs(
 ):
     """Get user SMS and notification preferences."""
     if not user.prefs:
-        # Return defaults if no row exists yet
         return UserPrefsResponse(
-            phone_number=None,
-            sms_language="en",
-            sms_role="general",
-            notify_risk_level="HIGH"
+            phone_number=None, sms_language="en", sms_role="general", notify_risk_level="HIGH"
         )
     return user.prefs
 
@@ -225,9 +211,8 @@ async def update_user_prefs(
     if not user.prefs:
         user.prefs = UserPrefsORM(user_id=user.id)
         session.add(user.prefs)
-    
-    update_data = prefs_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
+
+    for key, value in prefs_update.model_dump(exclude_unset=True).items():
         setattr(user.prefs, key, value)
 
     await session.commit()

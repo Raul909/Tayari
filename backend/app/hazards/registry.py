@@ -1,51 +1,32 @@
 """
-Static metadata for each hazard: how to name it, how to draw it, how fast it
-arrives, and — importantly — where its numbers come from.
-
-`data_sources` is not decoration. A warning system that cannot say where a claim
-came from is asking for trust it has not earned, so every card Tayari renders
-carries its provenance down to the reader.
+What each hazard is called, how it is drawn, how fast it arrives and where its numbers come
+from. Every card shows its sources: a warning system that cannot say how it knows something
+should not be trusted.
 """
+
+from dataclasses import asdict, dataclass
 
 from app.models.hazards import HazardType, Onset
 
 
+@dataclass(frozen=True)
 class HazardMeta:
-    __slots__ = (
-        "hazard", "label", "short_label", "icon", "color", "onset",
-        "lead_time", "description", "data_sources", "forecastable",
-    )
-
-    def __init__(
-        self,
-        hazard: HazardType,
-        label: str,
-        short_label: str,
-        icon: str,
-        color: str,
-        onset: Onset,
-        lead_time: str,
-        description: str,
-        data_sources: list[str],
-        forecastable: bool,
-    ):
-        self.hazard = hazard
-        self.label = label
-        self.short_label = short_label
-        self.icon = icon
-        self.color = color
-        self.onset = onset
-        self.lead_time = lead_time
-        self.description = description
-        self.data_sources = data_sources
-        # False for hazards nobody can forecast (earthquakes). Their card is
-        # about preparedness and recent activity, never about prediction — and
-        # the UI needs to know the difference so it never implies otherwise.
-        self.forecastable = forecastable
+    hazard: HazardType
+    label: str
+    short_label: str
+    icon: str
+    color: str
+    onset: Onset
+    lead_time: str
+    description: str
+    data_sources: list[str]
+    # False for what nobody can forecast, such as earthquakes. Those cards are about being
+    # ready and about what has just happened, and the apps must never suggest otherwise.
+    forecastable: bool
 
 
-HAZARD_META: dict[HazardType, HazardMeta] = {
-    HazardType.FLOOD: HazardMeta(
+_ALL = (
+    HazardMeta(
         hazard=HazardType.FLOOD,
         label="River flooding",
         short_label="Flood",
@@ -63,7 +44,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=True,
     ),
-    HazardType.EARTHQUAKE: HazardMeta(
+    HazardMeta(
         hazard=HazardType.EARTHQUAKE,
         label="Earthquake",
         short_label="Quake",
@@ -79,7 +60,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         data_sources=["USGS Earthquake Hazards Program (FDSN event catalog)"],
         forecastable=False,
     ),
-    HazardType.TSUNAMI: HazardMeta(
+    HazardMeta(
         hazard=HazardType.TSUNAMI,
         label="Tsunami",
         short_label="Tsunami",
@@ -98,7 +79,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=False,
     ),
-    HazardType.VOLCANO: HazardMeta(
+    HazardMeta(
         hazard=HazardType.VOLCANO,
         label="Volcanic activity",
         short_label="Volcano",
@@ -117,7 +98,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=True,
     ),
-    HazardType.CYCLONE: HazardMeta(
+    HazardMeta(
         hazard=HazardType.CYCLONE,
         label="Cyclone & severe storm",
         short_label="Storm",
@@ -132,7 +113,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         data_sources=["Open-Meteo forecast (wind, gusts, surface pressure, rainfall)"],
         forecastable=True,
     ),
-    HazardType.EXTREME_HEAT: HazardMeta(
+    HazardMeta(
         hazard=HazardType.EXTREME_HEAT,
         label="Extreme heat",
         short_label="Heat",
@@ -151,7 +132,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=True,
     ),
-    HazardType.WILDFIRE: HazardMeta(
+    HazardMeta(
         hazard=HazardType.WILDFIRE,
         label="Wildfire weather",
         short_label="Wildfire",
@@ -169,7 +150,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=True,
     ),
-    HazardType.DROUGHT: HazardMeta(
+    HazardMeta(
         hazard=HazardType.DROUGHT,
         label="Drought",
         short_label="Drought",
@@ -185,7 +166,7 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         data_sources=["Open-Meteo historical reanalysis (5-year rainfall percentile)"],
         forecastable=True,
     ),
-    HazardType.LANDSLIDE: HazardMeta(
+    HazardMeta(
         hazard=HazardType.LANDSLIDE,
         label="Landslide",
         short_label="Landslide",
@@ -203,7 +184,9 @@ HAZARD_META: dict[HazardType, HazardMeta] = {
         ],
         forecastable=True,
     ),
-}
+)
+
+HAZARD_META = {m.hazard: m for m in _ALL}
 
 
 def meta(hazard: HazardType) -> HazardMeta:
@@ -211,19 +194,5 @@ def meta(hazard: HazardType) -> HazardMeta:
 
 
 def catalog() -> list[dict]:
-    """Serializable hazard catalog for the API and the client."""
-    return [
-        {
-            "hazard": m.hazard.value,
-            "label": m.label,
-            "short_label": m.short_label,
-            "icon": m.icon,
-            "color": m.color,
-            "onset": m.onset.value,
-            "lead_time": m.lead_time,
-            "description": m.description,
-            "data_sources": m.data_sources,
-            "forecastable": m.forecastable,
-        }
-        for m in HAZARD_META.values()
-    ]
+    """All of it as plain data, for /api/hazards/types."""
+    return [asdict(m) for m in _ALL]

@@ -1,11 +1,9 @@
 """
-The in-memory TTL cache the hazard feeds share.
+What the server remembers between requests, and how it avoids doing the same work twice.
 
-Tayari runs on a free tier: one small container, no Redis, and a process that is
-recycled at least daily. That rules out anything clever and makes two properties
-matter — entries must expire on a schedule matched to how fast the underlying
-truth moves, and the cache must not grow without bound, because its keys are
-geographic and therefore unbounded in principle.
+It is one process with no Redis, so this is all in memory: entries expire when the thing they
+describe has moved on, and each cache has a size limit, because the keys are places and there
+is no end to those.
 """
 
 import asyncio
@@ -16,7 +14,7 @@ T = TypeVar("T")
 
 
 class TTLCache:
-    """Time-limited cache with a hard entry cap and oldest-first eviction."""
+    """Remembers up to `max_entries` values for `ttl_seconds` each. When full, the oldest goes first."""
 
     __slots__ = ("ttl", "max_entries", "_data")
 
@@ -35,11 +33,12 @@ class TTLCache:
             return None
         return value
 
-    def set(self, key: str, value: Any) -> None:
+    def set(self, key: str, value: Any, age_seconds: float = 0) -> None:
+        """`age_seconds` is for a value that was not made just now, such as one from the database."""
         if key not in self._data and len(self._data) >= self.max_entries:
             oldest = min(self._data, key=lambda k: self._data[k][0])
             self._data.pop(oldest, None)
-        self._data[key] = (time.time(), value)
+        self._data[key] = (time.time() - age_seconds, value)
 
     def __len__(self) -> int:
         return len(self._data)
@@ -47,44 +46,33 @@ class TTLCache:
 
 def geo_key(latitude: float, longitude: float, precision: int = 2) -> str:
     """
-    Cache key for a coordinate, rounded to control the hit rate.
-
-    Precision is a deliberate lever per feed rather than one global constant.
-    Two decimals (~1 km) is right for weather; one (~11 km) is right for
-    climatology and seismic history, where a finer key would just multiply
-    identical upstream calls for answers that do not vary at that scale.
+    A cache key for a place, rounded so that neighbours share an answer. Two decimals (about
+    1 km) suit weather. One (about 11 km) suits climate and earthquake history, which do not
+    change over that distance.
     """
     return f"{round(latitude, precision)},{round(longitude, precision)}"
 
 
-# ─── Request coalescing ───────────────────────────────────────────────────────
-#
-# A cache only helps the second visitor. Traffic to an early-warning service does
-# not arrive evenly: it arrives all at once, from the same town, the moment
-# something happens there. Without coalescing, the first hundred people to check
-# Beledweyne after a flood warning each start their own seven upstream calls,
-# because none of them can see a cached answer yet. With it, the first request
-# does the work and the other ninety-nine wait for its result.
-
+# A cache only helps the second visitor, and people do not arrive evenly: they come all at
+# once, from one town, the moment something happens there. Here the first of them does the
+# work and the rest wait for its result.
 _inflight: dict[str, "asyncio.Task[Any]"] = {}
 
 
 def _forget(key: str, task: "asyncio.Task[Any]") -> None:
     if _inflight.get(key) is task:
         del _inflight[key]
-    # Mark a failure as retrieved even if every waiter has gone, so it is not
-    # logged a second time as "Task exception was never retrieved".
+    # Read the failure even when nobody waits for it any more, or asyncio logs it a second time.
     if not task.cancelled():
         task.exception()
 
 
 async def coalesce(key: str, factory: Callable[[], Awaitable[T]]) -> T:
     """
-    Run `factory()` once per key at a time; concurrent callers share the result.
+    Run `factory()` once per key at a time, and give everyone who asks meanwhile its result.
 
-    The work runs in its own task and every caller awaits it through `shield`,
-    so a caller that gives up (a closed connection, a request timeout) cannot
-    cancel the work the others are still waiting on.
+    The work runs in a task of its own, behind `shield`, so one caller who gives up cannot
+    cancel it for the others.
     """
     task = _inflight.get(key)
     if task is None:

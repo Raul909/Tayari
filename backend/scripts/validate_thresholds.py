@@ -27,10 +27,7 @@ of weeks because displacement reporting lags the hydrograph peak.
 
 from __future__ import annotations
 
-import datetime as dt
 import json
-import statistics
-import sys
 import time
 import urllib.error
 import urllib.parse

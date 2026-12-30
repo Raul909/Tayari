@@ -1,14 +1,9 @@
 """
-Tayari's own sign-in: password hashing, session tokens, and the FastAPI
-dependencies that turn a request into a user.
+Tayari's own sign-in: passwords, sessions, and finding out who a request is from.
 
-Why not a JWT: a session here is a row in Tayari's database, so signing out,
-changing a password or deleting an account takes effect at once on every
-device. Every authenticated route loads the user's profile from the database
-anyway, so the one indexed lookup a session costs is not extra work in practice.
-
-Tokens are opaque random strings (`tys_…`). The database keeps only their
-SHA-256, so someone who reads a backup cannot sign in as anyone.
+A session is a random token, and the database keeps only its SHA-256, so a stolen backup signs
+nobody in. It is a row rather than a JWT, so signing out, a new password or a deleted account
+works at once on every device.
 """
 
 import asyncio
@@ -21,20 +16,18 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db import get_session
-from app.models.db_models import UserProfileORM, UserSessionORM
+from app.db import as_utc, get_session
+from app.models.db_models import UserCredentialORM, UserProfileORM, UserSessionORM
 
 logger = logging.getLogger(__name__)
 
 TOKEN_PREFIX = "tys_"
 
-# scrypt cost. n=2**14, r=8 takes ~40 ms and 16 MB on one core — slow enough to
-# make guessing expensive, cheap enough that a burst of sign-ins on a shared
-# two-core box does not stall everything else.
+# About 40 ms and 16 MB for each password: slow for somebody who guesses, and fast enough
+# that a burst of sign-ins does not hold up everything else on the server.
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P, _SCRYPT_LEN = 2**14, 8, 1, 32
 
 
@@ -75,8 +68,8 @@ async def hash_password(password: str) -> str:
 
 
 async def verify_password(password: str, stored: Optional[str]) -> bool:
-    # With no stored hash, still spend the same time hashing, so a response's
-    # timing does not reveal whether an email has an account.
+    # Without an account it still takes the same time, so nobody can tell from the wait whether
+    # an email has one.
     if not stored:
         await asyncio.to_thread(_hash_password_sync, password)
         return False
@@ -87,19 +80,10 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _aware(value: datetime) -> datetime:
-    # SQLite hands back naive datetimes; Postgres aware ones. Compare as UTC.
-    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-
-
 async def create_session(session: AsyncSession, user_id: str, user_agent: Optional[str]) -> tuple[str, datetime]:
-    """Open a session for a user and return (token, expires_at). Caller commits."""
+    """The token of a new session and when it ends. The caller commits."""
     token = TOKEN_PREFIX + secrets.token_urlsafe(32)
-    now = _now()
+    now = datetime.now(timezone.utc)
     expires = now + timedelta(days=settings.session_days)
     session.add(UserSessionORM(
         token_hash=token_hash(token),
@@ -113,7 +97,7 @@ async def create_session(session: AsyncSession, user_id: str, user_agent: Option
 
 
 def get_token_from_request(request: Request) -> Optional[str]:
-    """The bearer token, if the request carries one of ours."""
+    """The token, if the request carries one of ours."""
     header = request.headers.get("Authorization") or ""
     if not header.startswith("Bearer "):
         return None
@@ -121,23 +105,24 @@ def get_token_from_request(request: Request) -> Optional[str]:
     return token if token.startswith(TOKEN_PREFIX) else None
 
 
-async def _resolve(request: Request, session: AsyncSession) -> Optional[UserProfileORM]:
+async def signed_in_user(request: Request, session: AsyncSession) -> Optional[UserProfileORM]:
+    """Whose session the request carries, if any. Raises when the database does not answer."""
     token = get_token_from_request(request)
     if not token:
         return None
     row = await session.get(UserSessionORM, token_hash(token))
     if row is None:
         return None
-    now = _now()
-    if _aware(row.expires_at) <= now:
+    now = datetime.now(timezone.utc)
+    if as_utc(row.expires_at) <= now:
         await session.delete(row)
         await session.commit()
         return None
     user = await session.get(UserProfileORM, row.user_id)
     if user is None:
         return None
-    # Sliding expiry, written at most once a day so reads stay reads.
-    if now - _aware(row.last_used_at) > timedelta(days=1):
+    # Every day of use makes the session last longer. Written once a day, not on every request.
+    if now - as_utc(row.last_used_at) > timedelta(days=1):
         row.last_used_at = now
         row.expires_at = now + timedelta(days=settings.session_days)
         await session.commit()
@@ -150,7 +135,7 @@ async def get_current_user(
     session: AsyncSession = Depends(get_session),
 ) -> UserProfileORM:
     """The signed-in user, or 401."""
-    user = await _resolve(request, session)
+    user = await signed_in_user(request, session)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -167,14 +152,13 @@ async def get_optional_user(
     """
     The signed-in user, or None for a guest.
 
-    Also None when the database cannot be reached: the routes that use this
-    (sending a warning, asking the assistant) must keep working for everyone,
-    and treating the person as a guest for one request is the right degradation.
+    Also None when the database does not answer. A warning or a question to the assistant has
+    to work for everyone, so for this one request the person is a guest.
     """
     if get_token_from_request(request) is None:
         return None
     try:
-        return await _resolve(request, session)
+        return await signed_in_user(request, session)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"Session lookup failed ({type(e).__name__}: {e}); treating as guest")
         try:
@@ -182,3 +166,8 @@ async def get_optional_user(
         except Exception:  # noqa: BLE001
             pass
         return None
+
+
+async def email_of(session: AsyncSession, user_id: str) -> Optional[str]:
+    account = await session.get(UserCredentialORM, user_id)
+    return account.email if account else None

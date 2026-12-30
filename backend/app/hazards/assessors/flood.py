@@ -1,51 +1,31 @@
 """
-River flood assessment for an arbitrary location.
+River flooding at any place on Earth.
 
-This assessor deliberately does not implement a flood model. Tayari already has
-one — `services/flood_model.compute_flood_risk` — calibrated against documented
-historical floods and validated by true skill statistic per basin. Writing a
-second, less tested scorer for the global case would mean the product's answer
-to "will the river flood?" depends on which screen you asked from.
-
-So the global path reuses it, and the only new work is supplying the thresholds
-a basin config would normally carry. Those come from the river's own five-year
-flow record: a flood is a flow this river almost never reaches. The result is
-weaker than the curated basins' calibration and says so — `confidence` is
-lower and the note is explicit — but it is the same model, fed honestly.
+There is no flood model here. The one in `hazards/flood_model.py` was checked against real
+floods, and a second would give a different answer on a different screen. What a place outside
+the eight basins lacks is a flood level, so this takes it from the river's own five-year
+record. That is weaker than a level set from real floods, and the card says so.
 """
 
-import logging
-from datetime import date
 from typing import Optional
 
 from app.hazards.assessors.base import build_risk
 from app.hazards.context import HazardContext
+from app.hazards.feeds.rivers import RiverRecord
+from app.hazards.feeds.weather import DailyRain
+from app.hazards.flood_model import compute_flood_risk
 from app.hazards.scoring import indicator, trend_word
 from app.models.hazards import HazardRisk, HazardType
 from app.models.schemas import BasinConfig, BasinCoordinates, UpstreamPoint
-from app.services.flood_model import compute_flood_risk
-from app.services.weather_data import RainfallData
-
-logger = logging.getLogger(__name__)
 
 hazard = HazardType.FLOOD
 
 
-def _synthetic_basin(ctx: HazardContext) -> Optional[BasinConfig]:
-    """
-    Build the BasinConfig the calibrated model expects, from derived thresholds.
-
-    `flood_threshold` is bankfull discharge, estimated as the median annual
-    maximum flow — conventionally about a 2-year return period, the flow at
-    which a channel fills and water begins spilling onto the floodplain.
-    `warning_threshold` sits at 70% of that, where the river is high enough to
-    act on but has not yet left its banks.
-    """
-    clim = ctx.discharge_climatology
-    if clim is None or not clim.has_river:
-        return None
-
-    bankfull = max(clim.bankfull, 0.1)
+def _as_basin(ctx: HazardContext, record: RiverRecord) -> BasinConfig:
+    """This place as the flood model expects a basin, with levels from the river's record."""
+    # The flow that fills the channel is where water starts onto the flood plain. The warning
+    # level sits at 70% of it: high enough to act on, and still inside the banks.
+    bankfull = max(record.bankfull, 0.1)
     return BasinConfig(
         id=f"loc_{ctx.latitude:.3f}_{ctx.longitude:.3f}",
         name="This location",
@@ -55,32 +35,25 @@ def _synthetic_basin(ctx: HazardContext) -> Optional[BasinConfig]:
         upstream_point=UpstreamPoint(latitude=ctx.latitude, longitude=ctx.longitude),
         flood_threshold_m3s=bankfull,
         warning_threshold_m3s=max(bankfull * 0.7, 0.05),
-        historical_median_m3s=max(clim.p50, 0.01),
+        historical_median_m3s=max(record.p50, 0.01),
     )
 
 
 def assess(ctx: HazardContext) -> Optional[HazardRisk]:
-    if not ctx.discharge:
+    record = ctx.river_record
+    # With no river here, heavy rain can still flood streets. That is on the storm card, next
+    # to the rain forecast.
+    if not ctx.discharge or record is None or not record.has_river:
         return None
 
-    basin = _synthetic_basin(ctx)
-    if basin is None:
-        # No modelled river cell here. Heavy rainfall is still a hazard at such
-        # a location, but it is surface-water flooding rather than river
-        # flooding, and it surfaces on the storm card where the rainfall
-        # forecast actually lives.
-        return None
+    basin = _as_basin(ctx, record)
+    risk = compute_flood_risk(basin, ctx.discharge, _rain_here(ctx))
 
-    rainfall = _rainfall_series(ctx)
-    risk = compute_flood_risk(basin, ctx.discharge, rainfall)
-
-    clim = ctx.discharge_climatology
-    features = risk.model_features or {}
-    current = features.get("discharge_current") or 0.0
-    forecast_max = features.get("discharge_forecast_max") or 0.0
-    trend = features.get("discharge_trend_3d", 0.0)
-
-    ratio = (current / basin.flood_threshold_m3s) if basin.flood_threshold_m3s else 0.0
+    features = risk.model_features
+    current = features["discharge_current"]
+    forecast_max = features["discharge_forecast_max"]
+    trend = features["discharge_trend_3d"]
+    ratio = features["discharge_flood_ratio"]
 
     if risk.threshold_exceedance_days is not None:
         days = risk.threshold_exceedance_days
@@ -115,23 +88,15 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         indicator(
             "Bankfull level (derived)",
             f"{basin.flood_threshold_m3s:,.0f} m³/s",
-            detail=f"median annual peak over {clim.years} years — about a 1-in-2-year flow"
-            if clim
-            else None,
+            detail=f"median annual peak over {record.years} years — about a 1-in-2-year flow",
         ),
+        indicator("Rain forecast, next 3 days", f"{features['precip_forecast_3d_total']:.0f} mm"),
     ]
-    rain_3d = features.get("precip_forecast_3d_total")
-    if rain_3d is not None:
-        indicators.append(
-            indicator("Rain forecast, next 3 days", f"{rain_3d:.0f} mm")
-        )
 
     return build_risk(
         hazard=hazard,
         score=risk.probability,
-        # A location on a modelled river is by definition exposed to river
-        # flooding; how exposed is a question of how close it usually runs to
-        # its own high-flow threshold.
+        # Anywhere on a river is exposed to it, and more so the closer it runs to its flood level.
         susceptibility=min(1.0, 0.35 + 0.65 * min(1.0, ratio)),
         headline=headline,
         summary=summary,
@@ -146,21 +111,16 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     )
 
 
-def _rainfall_series(ctx: HazardContext) -> list[RainfallData]:
+def _rain_here(ctx: HazardContext) -> list[DailyRain]:
     """
-    Adapt the weather bundle to the shape the flood model expects.
-
-    The curated basins sample rainfall at an upstream catchment centre, which is
-    the hydrologically correct place to look. For an arbitrary point we have no
-    catchment delineation, so rainfall is sampled at the location itself — a
-    real approximation, and one reason this path reports lower confidence.
+    Rain at the place itself. A basin's rain is measured upstream, where its water comes from,
+    but which land drains to an arbitrary point is not known. This is one reason the card
+    claims less confidence.
     """
-    weather = ctx.weather
-    if weather is None:
+    if ctx.weather is None:
         return []
-    series: list[RainfallData] = []
-    for day, precip in zip(weather.dates, weather.precip):
-        if precip is None:
-            continue
-        series.append(RainfallData(day=day, precipitation_sum=precip, rain_sum=precip))
-    return series
+    return [
+        DailyRain(date=day, precipitation_sum=mm)
+        for day, mm in zip(ctx.weather.dates, ctx.weather.precip)
+        if mm is not None
+    ]

@@ -1,10 +1,8 @@
 """
-Sending to Android phones through Firebase Cloud Messaging (HTTP v1 API).
+Sends an alert to an Android phone (Firebase Cloud Messaging, HTTP v1).
 
-Authenticates with the project's service-account key (FCM_SERVICE_ACCOUNT),
-exchanging it for a short-lived OAuth token that google-auth refreshes as
-needed. Without the key, `enabled()` is False and nothing is sent — phones can
-still subscribe, and start receiving alerts once the key is set.
+It needs the project's service-account key in FCM_SERVICE_ACCOUNT. Without one nothing is sent,
+but phones can already subscribe, and get their alerts once the key is there.
 """
 
 import base64
@@ -14,7 +12,9 @@ import threading
 from functools import lru_cache
 from typing import Optional
 
+import google.auth.transport.requests
 import requests
+from google.oauth2 import service_account
 
 from app.config import settings
 
@@ -45,14 +45,10 @@ def enabled() -> bool:
 
 @lru_cache(maxsize=1)
 def _credentials():
-    from google.oauth2 import service_account
-
     return service_account.Credentials.from_service_account_info(_service_account(), scopes=[_SCOPE])
 
 
 def _access_token() -> str:
-    import google.auth.transport.requests
-
     creds = _credentials()
     with _lock:
         if not creds.valid:
@@ -62,9 +58,9 @@ def _access_token() -> str:
 
 def send(token: str, title: str, body: str, data: dict, tag: str) -> int:
     """
-    Send one alert. Returns an HTTP-like status: 200 on success, 404 when the
-    phone is gone (uninstalled, token rotated), other codes otherwise.
-    Blocking — call through asyncio.to_thread.
+    Returns 200 when it was sent, 404 when the phone is gone (app removed, or it has a new
+    token), 0 when Firebase could not be reached, and otherwise what Firebase answered.
+    Blocking: call it in a thread.
     """
     info = _service_account()
     if info is None:
@@ -73,7 +69,7 @@ def send(token: str, title: str, body: str, data: dict, tag: str) -> int:
         "message": {
             "token": token,
             "notification": {"title": title, "body": body},
-            # Values must be strings in FCM data payloads.
+            # Firebase takes only strings here.
             "data": {k: str(v) for k, v in data.items() if v is not None},
             "android": {"priority": "high", "notification": {"tag": tag}},
         }
@@ -90,8 +86,8 @@ def send(token: str, title: str, body: str, data: dict, tag: str) -> int:
         return 0
     if resp.status_code == 200:
         return 200
-    # A token that no longer exists comes back as 404 UNREGISTERED, or 400
-    # INVALID_ARGUMENT when it was never valid: both mean forget it.
+    # A token that stopped working gives 404 or UNREGISTERED. One that never worked gives
+    # INVALID_ARGUMENT. Both mean: forget this phone.
     text = resp.text[:300]
     if resp.status_code == 404 or "UNREGISTERED" in text or ("INVALID_ARGUMENT" in text and "token" in text.lower()):
         return 404

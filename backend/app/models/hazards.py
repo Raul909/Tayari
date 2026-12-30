@@ -1,20 +1,7 @@
 """
-Schemas for the multi-hazard layer.
+What the API takes and returns about hazards: a place, and the risk of each hazard there.
 
-Tayari began as a river-flood system: the unit of analysis was a *basin*, and
-every model output was a flood probability. Those models still exist and still
-run — see `app/services/flood_model.py` — but they only ever answered one
-question for eight places.
-
-This module generalizes the shape of an answer so the same product can speak
-about an earthquake in Nepal, an eruption in Indonesia and a heatwave in Spain
-without inventing a new response format for each. The unit of analysis becomes a
-*location*, and the output becomes a list of `HazardRisk` — one per hazard that
-location is genuinely exposed to.
-
-The flood schemas in `app/models/schemas.py` are deliberately left untouched:
-the calibrated basin pipeline is the most trustworthy thing in the codebase and
-should not be destabilized by a refactor aimed at breadth.
+Names, descriptions and docstrings here are part of the published OpenAPI document.
 """
 
 from datetime import datetime
@@ -24,9 +11,6 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from app.models.schemas import Language, RiskLevel, UserRole
-
-
-# ─── Hazard taxonomy ──────────────────────────────────────────────────────────
 
 
 class HazardType(str, Enum):
@@ -149,9 +133,6 @@ class HazardRisk(BaseModel):
     assessed_at: datetime
 
 
-# ─── Location ─────────────────────────────────────────────────────────────────
-
-
 class TerrainProfile(BaseModel):
     """
     What the ground around a point looks like, sampled from a digital elevation
@@ -253,19 +234,11 @@ class HazardAlertRequest(BaseModel):
 
 def alert_subject(hazard: HazardType, latitude: float, longitude: float) -> str:
     """
-    The key a hazard alert is recorded and de-duplicated under.
+    What an alert about a hazard is filed under, in the column that holds the id of the basin
+    for an alert about one of the eight rivers.
 
-    Alert history predates the multi-hazard engine and its table has a single
-    `basin_id` column, which `create_all` cannot widen on a live database
-    without a migration this project has no tooling for. Rather than run one,
-    that column carries a subject key: a basin id for the eight calibrated
-    basins, and `hazard@lat,lon` for everywhere else. Both are stable
-    identifiers for "the thing this alert was about", which is what the column
-    was always really holding.
-
-    Coordinates are rounded to two decimals (~1 km) so two people alerting the
-    same village do not defeat the twelve-hour duplicate-send guard by standing
-    a few metres apart.
+    Two decimals are about a kilometre. Two people who warn the same village then count as one,
+    and the second warning is held back for twelve hours.
     """
     return f"{hazard.value}@{round(latitude, 2)},{round(longitude, 2)}"
 

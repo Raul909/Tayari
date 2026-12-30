@@ -1,72 +1,27 @@
-"""
-The location-first API.
-
-Everything in Tayari's original API was keyed on `basin_id`, which meant the
-product could only answer questions about eight places. These endpoints are
-keyed on a coordinate instead, so the question becomes "what threatens where I
-am standing?" — which is the question people actually have.
-
-The basin endpoints are untouched and still served. They remain the more
-trustworthy answer for the places they cover, because those thresholds are
-calibrated against real floods; this is the broader, shallower layer around them.
-"""
+"""What threatens a place: its hazards, the advice about each one, and the live map of events."""
 
 import json
 import logging
-from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
-from app.hazards import feeds
-from app.hazards.advisory import generate_hazard_advisory, sms_text
-from app.hazards.cache import TTLCache, coalesce
-from app.hazards.context import build_context
-from app.hazards.engine import assess_location, fill_from_previous, global_events
+from app.advice.hazard_advisory import generate_hazard_advisory, sms_text
+from app.hazards.cache import coalesce
+from app.hazards.engine import assess_location
+from app.hazards.feeds.places import search_places
+from app.hazards.high_ground import nearest_high_ground
+from app.hazards.live_events import global_events
 from app.hazards.registry import catalog
 from app.limiter import limiter
-from app.models.hazards import (
-    HazardType,
-    LocationHazardProfile,
-    LocationRef,
-    PlaceResult,
-)
+from app.models.hazards import HazardType, LocationHazardProfile, LocationRef, PlaceResult
 from app.models.schemas import Language, UserRole
-from app.services import snapshots, speech
+from app.routers.shared import check_coordinates, stored_answer
+from app.services import profiles, snapshots, speech
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-# Finished profiles, as the JSON bytes that go on the wire. The feed caches below
-# this already make a repeat assessment cheap in network terms; this makes it
-# cheap in CPU terms too, which is the scarcer resource on a 0.1-vCPU instance —
-# running nine assessors and serialising the result costs more than reading a
-# cached bundle. Short-lived, because the earthquake half of a profile is live.
-_profile_cache = TTLCache(ttl_seconds=45, max_entries=1024)
-
-
-def _from_snapshot(body: str, stored_at: datetime) -> Response:
-    """
-    A stored answer, served because the live one could not be produced. The
-    header tells clients (and the cache middleware) it is a fallback; the body
-    keeps its own `generated_at`, which is what every screen shows as its age.
-    """
-    return Response(
-        content=body,
-        media_type="application/json",
-        headers={"X-Tayari-Snapshot": stored_at.isoformat()},
-    )
-
-
-def _validate_coords(latitude: float, longitude: float) -> None:
-    if not (-90.0 <= latitude <= 90.0):
-        raise HTTPException(status_code=422, detail="latitude must be between -90 and 90")
-    if not (-180.0 <= longitude <= 180.0):
-        raise HTTPException(status_code=422, detail="longitude must be between -180 and 180")
-
-
-# ─── Hazard catalog ───────────────────────────────────────────────────────────
 
 
 @router.get("/hazards/types")
@@ -79,9 +34,6 @@ async def hazard_types():
     queries.
     """
     return {"hazards": catalog()}
-
-
-# ─── Location assessment ──────────────────────────────────────────────────────
 
 
 @router.get("/hazards", response_model=LocationHazardProfile)
@@ -109,69 +61,21 @@ async def assess(
     `name` if you have one; every score is computed from the coordinates
     regardless.
     """
-    _validate_coords(lat, lon)
-
-    key = f"{lat:.4f},{lon:.4f}|{name or ''}|{country or ''}|{(country_code or '').lower()}"
-    body = _profile_cache.get(key)
-    if body is None:
-        try:
-            # Everyone asking about the same place at the same moment shares
-            # one assessment — see `coalesce`.
-            body = await coalesce(
-                f"profile:{key}",
-                lambda: _assess_to_json(lat, lon, name, country, country_code, key),
-            )
-        except Exception as e:
-            # The feeds are down or the assessment broke: the last good profile
-            # for this place, clearly dated, beats an error screen.
-            stored = await snapshots.load(f"profile:{key}")
-            if stored:
-                logger.warning(f"Serving stored profile for {key} ({type(e).__name__})")
-                return _from_snapshot(*stored)
-            raise
-    return Response(content=body, media_type="application/json")
-
-
-async def _assess_to_json(
-    lat: float,
-    lon: float,
-    name: Optional[str],
-    country: Optional[str],
-    country_code: Optional[str],
-    key: str,
-) -> bytes:
+    check_coordinates(lat, lon)
     place = LocationRef(
         latitude=lat, longitude=lon, name=name, country=country, country_code=country_code
     )
-
-    # Naming a coordinate is the client's job — see the docstring. Everything
-    # here is computed from the numbers, so an unnamed location is fully
-    # assessed; it just renders as coordinates.
     try:
-        ctx = await build_context(lat, lon)
+        body = await profiles.current_profile(place)
     except Exception as e:  # noqa: BLE001
-        logger.exception(f"Context build failed at ({lat}, {lon}): {e}")
-        raise HTTPException(status_code=502, detail="Hazard data feeds are unavailable")
-
-    profile = await assess_location(lat, lon, place=place, ctx=ctx)
-    body = profile.model_dump_json().encode()
-    # A profile assembled while a feed was down is served, but not kept: the
-    # next request should try the feed again rather than inherit the gap.
-    if not profile.partial:
-        _profile_cache.set(key, body)
-        snapshots.save(f"profile:{key}", "profile", body)
-        return body
-    # A feed was down, so some hazards are missing. Put each one back from the
-    # last complete profile for this place, marked as last-known — see
-    # `fill_from_previous`.
-    stored = await snapshots.load(f"profile:{key}")
-    if stored:
-        try:
-            previous = LocationHazardProfile.model_validate_json(stored[0])
-            return fill_from_previous(profile, previous).model_dump_json().encode()
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"Could not merge stored profile for {key}: {e}")
-    return body
+        stored = await profiles.stored_profile(place)
+        if stored:
+            logger.warning(f"Serving stored profile for {profiles.profile_key(place)} ({type(e).__name__})")
+            return stored_answer(*stored)
+        if isinstance(e, profiles.FeedsUnavailable):
+            raise HTTPException(status_code=502, detail="Hazard data feeds are unavailable")
+        raise
+    return Response(content=body, media_type="application/json")
 
 
 @router.get("/hazards/{hazard}/advisory")
@@ -195,10 +99,7 @@ async def hazard_advisory(
     and make the profile slow for everyone; the reader wants prose for the one
     card they opened.
     """
-    _validate_coords(lat, lon)
-
-    # The advisory names the place in its title and body, so the client should
-    # pass `name` here for the same reason it does on the profile endpoint.
+    check_coordinates(lat, lon)
     place = LocationRef(
         latitude=lat, longitude=lon, name=name, country=country, country_code=country_code
     )
@@ -213,20 +114,16 @@ async def hazard_advisory(
             ),
         )
 
-    advisory = await generate_hazard_advisory(
-        risk=risk, location=profile.location, role=role, language=language
-    )
+    advisory = await generate_hazard_advisory(risk, profile.location, role, language)
     offered = speech.offer(advisory, country_code)
     speech.prepare(offered)
     return {
         "advisory": advisory.model_dump(mode="json"),
         "risk": risk.model_dump(mode="json"),
         "sms_text": sms_text(advisory),
-        # The languages offered at this place, so a client that has not loaded
-        # the profile (the text-only pages) can offer the same choice.
+        # The text-only pages never load the profile, so they learn the languages here.
         "languages": [lang.value for lang in profile.languages],
-        # The advisory read aloud in the accent of this country, as a list of
-        # clips; null when there is no tested voice for the language.
+        # The clips of the advisory read aloud, or null when no tested voice speaks the language.
         "speech": offered,
     }
 
@@ -248,9 +145,6 @@ async def speech_clip(
     return Response(content=audio, media_type="audio/mpeg")
 
 
-# ─── Higher ground ────────────────────────────────────────────────────────────
-
-
 @router.get("/places/high-ground")
 @limiter.limit("20/minute")
 async def high_ground(
@@ -260,17 +154,12 @@ async def high_ground(
     hazard: str = Query("flood", pattern="^(flood|tsunami)$"),
 ):
     """The nearest clearly higher ground, with walking directions (see high_ground.py)."""
-    from app.hazards.high_ground import nearest_high_ground
-
-    _validate_coords(lat, lon)
+    check_coordinates(lat, lon)
     try:
         return await nearest_high_ground(lat, lon, hazard)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"High-ground lookup failed at ({lat}, {lon}): {type(e).__name__}: {e}")
         raise HTTPException(status_code=502, detail="Terrain data is unavailable right now.")
-
-
-# ─── Live global events ───────────────────────────────────────────────────────
 
 
 @router.get("/hazards/events/live")
@@ -289,24 +178,20 @@ async def live_events(
     """
     key = f"events:{min_magnitude}:{days}"
     try:
-        result = await coalesce(key, lambda: global_events(min_magnitude=min_magnitude, days=days))
-    except Exception:
+        result = await coalesce(key, lambda: global_events(min_magnitude, days))
+    except Exception:  # noqa: BLE001
         result = None
-    # An empty earthquake list is how a failed USGS fetch looks (a week with no
-    # M4.5+ anywhere on Earth does not happen), so it is treated as a failure.
+    # A week without one M4.5 earthquake on Earth does not happen: an empty list is a failed feed.
     if result and result["earthquakes"]:
         if not result["unavailable"]:
             snapshots.save(key, "events", json.dumps(result), min_interval=300)
         return result
     stored = await snapshots.load(key)
     if stored:
-        return _from_snapshot(*stored)
+        return stored_answer(*stored)
     if result is None:
         raise HTTPException(status_code=502, detail="Live event feeds are unavailable")
     return result
-
-
-# ─── Places ───────────────────────────────────────────────────────────────────
 
 
 @router.get("/places/search", response_model=list[PlaceResult])
@@ -318,13 +203,11 @@ async def search(
 ):
     """Find a place by name, so a location can be chosen without GPS."""
     key = f"places:{' '.join(q.lower().split())}:{count}"
-    places = await feeds.search_places(q, count=count)
+    places = await search_places(q, count=count)
     if places:
-        snapshots.save(key, "places", json.dumps([p.model_dump(mode="json") for p in places]), min_interval=86400)
+        body = json.dumps([place.model_dump(mode="json") for place in places])
+        snapshots.save(key, "places", body, min_interval=86400)
         return places
-    # No results is also what a failed geocoder looks like; a stored answer for
-    # the same query is the better reply in that case.
+    # A search that failed looks the same as one that found nothing, so look for an old answer.
     stored = await snapshots.load(key)
-    if stored:
-        return _from_snapshot(*stored)
-    return places
+    return stored_answer(*stored) if stored else places

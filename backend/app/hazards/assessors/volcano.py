@@ -1,15 +1,10 @@
 """
-Volcanic hazard assessment.
+Volcanoes: how near one is, how recently it erupted, and whether it is erupting now.
 
-Of the three geophysical hazards this is the one where a warning is genuinely
-possible. Unrest builds over days or weeks, observatories publish what they see,
-and the Smithsonian and USGS summarise it worldwide every Thursday. So unlike
-earthquakes, "is the volcano near me doing something right now?" has a real
-answer, and it is the answer this card leads with.
-
-Susceptibility is proximity weighted by how recently the volcano has erupted.
-A Holocene volcano that last erupted 6,000 years ago and one that erupted last
-year are both in the catalog and are not the same thing to live next to.
+This is the one hazard underground that gives warning: unrest builds for days or weeks, and
+observatories publish what they see. So "is it doing something right now?" has a real answer,
+and the card leads with it. A volcano that last erupted 6,000 years ago is not the same
+neighbour as one that erupted last year, so the date counts as much as the distance.
 """
 
 from datetime import datetime, time, timezone
@@ -17,20 +12,20 @@ from typing import Optional
 
 from app.hazards.assessors.base import SUSCEPTIBILITY_FLOOR, build_risk
 from app.hazards.context import HazardContext
+from app.hazards.feeds.eruptions import Eruption
 from app.hazards.scoring import clamp01, indicator, ramp
 from app.hazards.volcano_catalog import NearbyVolcano
 from app.models.hazards import HazardEvent, HazardRisk, HazardType
 
 hazard = HazardType.VOLCANO
 
-# Beyond this, proximity stops meaning much for anything except ashfall, which
-# is real but is a different (and much less acute) problem.
+# Further than this only ash arrives, which is a much smaller problem.
 MAX_RELEVANT_DISTANCE_KM = 100.0
 READINESS_CAP = 0.28
 
 
-def _eruption_recency(eruption) -> float:
-    """How much a catalogued eruption should raise present concern, 0-1."""
+def _eruption_recency(eruption: Eruption) -> float:
+    """How much an eruption that has ended still matters, 0 to 1."""
     when = eruption.reference_date
     if when is None:
         return 0.4
@@ -46,15 +41,11 @@ def _eruption_recency(eruption) -> float:
 
 def _recency_weight(last_eruption_year: Optional[int]) -> float:
     """
-    How much a volcano's eruptive history should count toward present risk.
-
-    The bands are coarse on purpose. The catalog's `Last_Eruption_Year` is a
-    single number standing in for wildly varying evidence quality — an observed
-    2022 eruption and a radiocarbon date with centuries of uncertainty are both
-    just integers here — so anything finer would be false precision.
+    How much a volcano's past counts. The steps are coarse on purpose: a year in the catalogue
+    may be an eruption people watched, or a date from old rock that is centuries out.
     """
     if last_eruption_year is None:
-        return 0.25  # Holocene activity, undated
+        return 0.25  # it has erupted, nobody knows when
     if last_eruption_year >= 1975:
         return 1.0
     if last_eruption_year >= 1900:
@@ -64,6 +55,36 @@ def _recency_weight(last_eruption_year: Optional[int]) -> float:
     if last_eruption_year >= 0:
         return 0.35
     return 0.2
+
+
+def _eruption_that_matters(
+    nearby: list[NearbyVolcano], eruptions: list[Eruption]
+) -> tuple[Optional[NearbyVolcano], Optional[Eruption]]:
+    """
+    The volcano to lead with and its eruption: one still erupting, however close another one
+    that has stopped may be. `nearby` starts with the volcano that matters most.
+    """
+    by_volcano = {eruption.volcano_number: eruption for eruption in eruptions}
+    found = [
+        (nv, by_volcano[nv.volcano.number]) for nv in nearby if nv.volcano.number in by_volcano
+    ]
+    found.sort(key=lambda pair: not pair[1].continuing)
+    return found[0] if found else (None, None)
+
+
+def _as_event(nv: NearbyVolcano, eruption: Eruption) -> HazardEvent:
+    when = eruption.reference_date
+    return HazardEvent(
+        id=f"gvp-{eruption.volcano_number}",
+        hazard=hazard,
+        title=f"{eruption.volcano_name} — {eruption.label}",
+        latitude=eruption.latitude,
+        longitude=eruption.longitude,
+        occurred_at=datetime.combine(when, time(), tzinfo=timezone.utc) if when else None,
+        distance_km=nv.distance_km,
+        url=nv.volcano.url,
+        detail=eruption.label,
+    )
 
 
 def assess(ctx: HazardContext) -> Optional[HazardRisk]:
@@ -82,54 +103,12 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     if susceptibility < SUSCEPTIBILITY_FLOOR:
         return None
 
-    # ── Live: is a nearby volcano erupting? ─────────────────────────────────
-    # `continuing` is the Global Volcanism Program's own determination that an
-    # eruption has not ended. It replaces the weekly activity report this code
-    # used to scrape, which volcano.si.edu serves to no datacenter IP at all.
     activity_unavailable = "eruptions" in ctx.failed_feeds
-    by_volcano = {e.volcano_number: e for e in ctx.eruptions}
+    nv, eruption = _eruption_that_matters([nv for _, nv in scored], ctx.eruptions)
+    erupting = eruption is not None and eruption.continuing
+    proximity = 1.0 - ramp(nv.distance_km, 5.0, MAX_RELEVANT_DISTANCE_KM) if eruption else 0.0
 
-    erupting: Optional[tuple[NearbyVolcano, object]] = None
-    recent: Optional[tuple[NearbyVolcano, object]] = None
-    for _, nv in scored:
-        eruption = by_volcano.get(nv.volcano.number)
-        if eruption is None:
-            continue
-        if eruption.continuing and erupting is None:
-            erupting = (nv, eruption)
-        elif not eruption.continuing and recent is None:
-            recent = (nv, eruption)
-    # An eruption in progress always outranks a past one, however close.
-    if erupting is not None:
-        recent = None
-
-    events: list[HazardEvent] = []
-    score = susceptibility * READINESS_CAP
-
-    def _record(nv: NearbyVolcano, eruption) -> None:
-        events.append(
-            HazardEvent(
-                id=f"gvp-{eruption.volcano_number}",
-                hazard=hazard,
-                title=f"{eruption.volcano_name} — {eruption.label}",
-                latitude=eruption.latitude,
-                longitude=eruption.longitude,
-                occurred_at=(
-                    datetime.combine(eruption.reference_date, time(), tzinfo=timezone.utc)
-                    if eruption.reference_date
-                    else None
-                ),
-                distance_km=nv.distance_km,
-                url=nv.volcano.url,
-                detail=eruption.label,
-            )
-        )
-
-    if erupting is not None:
-        nv, eruption = erupting
-        proximity = 1.0 - ramp(nv.distance_km, 5.0, MAX_RELEVANT_DISTANCE_KM)
-        # An eruption 15 km away and one 90 km away are both worth knowing
-        # about, and are not remotely the same emergency.
+    if erupting:
         score = clamp01(0.45 + 0.5 * proximity)
         vei = f", VEI {eruption.vei}" if eruption.vei is not None else ""
         headline = f"{nv.volcano.name} is erupting — {nv.distance_km:.0f} km away"
@@ -141,10 +120,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             f"ashfall, and stay out of valleys and river channels downstream — lahars move far "
             f"faster than a person can run, even in dry weather."
         )
-        _record(nv, eruption)
-    elif recent is not None:
-        nv, eruption = recent
-        proximity = 1.0 - ramp(nv.distance_km, 5.0, MAX_RELEVANT_DISTANCE_KM)
+    elif eruption is not None:
         score = clamp01((0.3 + 0.35 * proximity) * _eruption_recency(eruption))
         headline = f"{nv.volcano.name} was {eruption.label} — {nv.distance_km:.0f} km away"
         summary = (
@@ -153,8 +129,8 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             f"so again, usually after days to weeks of detectable unrest — which is time enough "
             f"to act if you already know the evacuation route."
         )
-        _record(nv, eruption)
     elif activity_unavailable:
+        score = susceptibility * READINESS_CAP
         headline = (
             f"{closest.volcano.name} is {closest.distance_km:.0f} km away — status unavailable"
         )
@@ -164,6 +140,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             f"erupting — check your national volcano observatory if you need certainty."
         )
     else:
+        score = susceptibility * READINESS_CAP
         last = closest.volcano.last_eruption_year
         when = (
             f"last erupted in {last}"
@@ -197,12 +174,12 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
             detail=", ".join(nv.volcano.name for nv in nearby[:3]) if len(nearby) > 1 else None,
         ),
     ]
-    if erupting is not None:
+    if erupting:
         indicators.append(
             indicator(
                 "Eruption in progress",
-                erupting[0].volcano.name,
-                detail=f"{erupting[1].label} · Global Volcanism Program",
+                nv.volcano.name,
+                detail=f"{eruption.label} · Global Volcanism Program",
             )
         )
 
@@ -213,9 +190,9 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         headline=headline,
         summary=summary,
         indicators=indicators,
-        events=events,
-        confidence=0.85 if erupting else (0.6 if recent else (0.3 if activity_unavailable else 0.7)),
-        event_driven=erupting is not None,
+        events=[_as_event(nv, eruption)] if eruption else [],
+        confidence=0.85 if erupting else 0.6 if eruption else 0.3 if activity_unavailable else 0.7,
+        event_driven=erupting,
         degraded=activity_unavailable,
         note=(
             "Eruption status comes from the Smithsonian Global Volcanism Program, which covers "

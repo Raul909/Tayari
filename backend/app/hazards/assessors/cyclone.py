@@ -1,17 +1,9 @@
 """
-Cyclone and severe storm assessment.
+Storms: damaging wind and very heavy rain in the next seven days.
 
-An honest scoping note, because this is the hazard where it would be easiest to
-overclaim: Tayari does not track named tropical cyclones. There is no free,
-keyless, global feed of live storm tracks and forecast cones, and inventing one
-from wind fields would be worse than not having it.
-
-What this card scores is the thing that actually reaches the ground — damaging
-wind and torrential rain in the seven-day forecast — whether it arrives as a
-named cyclone, a monsoon depression or a severe local squall. A household
-boarding windows does not need the storm's name. Where a real cyclone is
-inbound, the wind and rain signal rises days ahead of landfall, which is the
-window this is meant to catch.
+This does not track named cyclones: there is no free feed of storm tracks for the whole world,
+and guessing them from wind would be worse than not having them. What reaches the ground is the
+same wind and rain whatever the storm is called, and both show up days before it lands.
 """
 
 from typing import Optional
@@ -23,14 +15,13 @@ from app.models.hazards import HazardRisk, HazardType
 
 hazard = HazardType.CYCLONE
 
-# Damaging-wind bands, in km/h gusts. 60 is where light structures and trees
-# start to fail; 120 is destructive; beyond 180 is major-cyclone territory.
+# Gusts in km/h. Around 60 trees and light roofs start to fail, 120 is destructive, and past
+# 180 is a major cyclone.
 GUST_NUISANCE = 55.0
 GUST_DAMAGING = 120.0
 GUST_SEVERE = 185.0
 
-# Daily rainfall bands, in mm. 50 mm in a day is a soaking; 200 mm is the kind
-# of total that produces flash flooding almost anywhere.
+# Rain in mm a day. 50 is a soaking; 200 causes flash floods almost anywhere.
 RAIN_HEAVY = 50.0
 RAIN_TORRENTIAL = 200.0
 
@@ -51,10 +42,8 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     max_daily_rain = max(rain) if rain else 0.0
     total_rain = sum(rain) if rain else 0.0
 
-    # ── Susceptibility ───────────────────────────────────────────────────────
-    # Tropical cyclones form in a latitude band and need warm ocean; the coast
-    # is where surge is added to wind. Outside that band severe storms still
-    # happen, so the floor never reaches zero.
+    # How exposed this place is. Cyclones form in a band of latitudes, and a coast adds a storm
+    # surge. Severe storms happen elsewhere too, so this never reaches zero.
     abs_lat = abs(ctx.latitude)
     tropical_band = 1.0 - ramp(abs_lat, 30.0, 45.0) if abs_lat >= 5.0 else ramp(abs_lat, 0.0, 5.0)
     coastal_bonus = 0.0
@@ -62,9 +51,7 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     if coast_km is not None:
         coastal_bonus = 0.35 * (1.0 - ramp(coast_km, 0.0, 100.0))
 
-    # Climatology grounds this in what the place actually experiences rather
-    # than in latitude alone: a wet tropical coast and a tropical desert sit at
-    # the same latitude and do not face the same storms.
+    # A wet tropical coast and a desert at the same latitude do not get the same storms.
     wetness = 0.0
     if ctx.climate and ctx.climate.annual_precip_mean:
         wetness = 0.3 * ramp(ctx.climate.annual_precip_mean, 300.0, 1800.0)
@@ -73,16 +60,15 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
     if susceptibility < SUSCEPTIBILITY_FLOOR:
         return None
 
-    # ── Live score ───────────────────────────────────────────────────────────
+    # What the forecast holds.
     gust_score = ramp(max_gust, GUST_NUISANCE, GUST_SEVERE)
-    # Weighted so that gusts crossing into damaging territory dominate.
+    # Gusts strong enough to do damage count for at least 0.6.
     if max_gust >= GUST_DAMAGING:
         gust_score = max(gust_score, 0.6 + 0.4 * ramp(max_gust, GUST_DAMAGING, GUST_SEVERE))
     rain_score = ramp(max_daily_rain, RAIN_HEAVY, RAIN_TORRENTIAL)
     multi_day_rain_score = ramp(total_rain, RAIN_HEAVY * 2, RAIN_TORRENTIAL * 2)
 
-    # Wind and water are independently destructive, so the worse one leads
-    # rather than being averaged away by the calmer one.
+    # Either wind or water can destroy, so the worse one leads and the calmer one does not dilute it.
     score = max(gust_score, 0.85 * rain_score, 0.7 * multi_day_rain_score)
     if gust_score > 0.3 and rain_score > 0.3:
         score = clamp01(score + 0.12)  # wind plus water is worse than either
@@ -93,13 +79,12 @@ def assess(ctx: HazardContext) -> Optional[HazardRisk]:
         if idx < len(weather.dates):
             peak_day = weather.dates[idx]
 
-    # ── Wording ──────────────────────────────────────────────────────────────
     if max_gust >= GUST_DAMAGING:
         headline = f"Destructive winds forecast — gusts to {max_gust:.0f} km/h"
         summary = (
-            f"Gusts of this strength take down power lines, tear roofing and make travel "
-            f"dangerous. Secure or bring in anything loose outside, and expect power and "
-            f"phone networks to fail."
+            "Gusts of this strength take down power lines, tear roofing and make travel "
+            "dangerous. Secure or bring in anything loose outside, and expect power and "
+            "phone networks to fail."
         )
     elif max_daily_rain >= RAIN_TORRENTIAL * 0.6:
         headline = f"Torrential rain forecast — up to {max_daily_rain:.0f} mm in a day"

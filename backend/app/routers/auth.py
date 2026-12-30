@@ -1,9 +1,8 @@
 """
-Accounts: register, sign in, sign out, change or reset a password, delete.
+Accounts: register, sign in and out, change or reset the password, delete.
 
-Every response that signs someone in returns the same shape —
-`{token, expires_at, user}` — so the web and phone apps handle one case.
-Error messages never say whether an email has an account.
+Whatever signs someone in answers with the same {token, expires_at, user}. No error message
+says whether an email has an account, except at registration, where it has to.
 """
 
 import logging
@@ -20,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db import get_session
+from app.db import as_utc, get_session
 from app.limiter import limiter
 from app.models.db_models import (
     ChatMemoryORM, PasswordResetORM, SavedBasinORM, SavedPlaceORM,
@@ -28,7 +27,7 @@ from app.models.db_models import (
 )
 from app.models.schemas import Language, UserRole, canonical_language
 from app.services.auth import (
-    create_session, get_current_user, hash_password, token_hash, verify_password,
+    create_session, email_of, get_current_user, hash_password, token_hash, verify_password,
 )
 from app.services.mailer import send_email
 
@@ -37,6 +36,10 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 RESET_MINUTES = 30
+
+_EMAIL_TAKEN = "An account with this email already exists. Sign in instead."
+_NO_MATCH = "That email and password don't match an account."
+_RESET_EXPIRED = "This reset link has expired or was already used. Ask for a new one."
 
 
 class Credentials(BaseModel):
@@ -87,11 +90,6 @@ def account_view(user: UserProfileORM, email: Optional[str]) -> dict:
     }
 
 
-async def _email_of(session: AsyncSession, user_id: str) -> Optional[str]:
-    cred = await session.get(UserCredentialORM, user_id)
-    return cred.email if cred else None
-
-
 async def _signed_in(session: AsyncSession, request: Request, user: UserProfileORM, email: str) -> dict:
     token, expires = await create_session(session, user.id, request.headers.get("user-agent"))
     await session.commit()
@@ -105,10 +103,7 @@ async def register(request: Request, body: Registration, session: AsyncSession =
     email = _normalise_email(body.email)
     existing = await session.scalar(select(UserCredentialORM).where(UserCredentialORM.email == email))
     if existing is not None:
-        raise HTTPException(
-            status_code=409,
-            detail="An account with this email already exists. Sign in instead.",
-        )
+        raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
 
     user = UserProfileORM(
         id=str(uuid.uuid4()),
@@ -118,19 +113,18 @@ async def register(request: Request, body: Registration, session: AsyncSession =
     )
     password_hash = await hash_password(body.password)
     try:
-        # Profile first, then the credential that references it: the two have
-        # no ORM relationship, so the flush order is ours to get right, and
-        # Postgres enforces the foreign key even though SQLite does not.
+        # The profile first, because the credential refers to it and SQLAlchemy does not know
+        # that the order matters.
         session.add(user)
         await session.flush()
         session.add(UserCredentialORM(user_id=user.id, email=email, password_hash=password_hash))
         await session.flush()
     except IntegrityError as e:
         await session.rollback()
-        # Two registrations for one email racing each other: the unique index
-        # caught the second. Anything else is a real fault, not a duplicate.
+        # Somebody else may have registered the same email a moment ago. Anything but that is
+        # a fault of ours.
         if await session.scalar(select(UserCredentialORM).where(UserCredentialORM.email == email)):
-            raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in instead.")
+            raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
         logger.error(f"Registration failed: {e.orig!r}")
         raise HTTPException(status_code=500, detail="Could not create the account. Please try again.")
     logger.info("New account registered")
@@ -143,10 +137,10 @@ async def login(request: Request, body: Credentials, session: AsyncSession = Dep
     email = body.email.strip().lower()
     cred = await session.scalar(select(UserCredentialORM).where(UserCredentialORM.email == email))
     if not await verify_password(body.password, cred.password_hash if cred else None) or cred is None:
-        raise HTTPException(status_code=401, detail="That email and password don't match an account.")
+        raise HTTPException(status_code=401, detail=_NO_MATCH)
     user = await session.get(UserProfileORM, cred.user_id)
     if user is None:
-        raise HTTPException(status_code=401, detail="That email and password don't match an account.")
+        raise HTTPException(status_code=401, detail=_NO_MATCH)
     return await _signed_in(session, request, user, email)
 
 
@@ -156,10 +150,9 @@ async def logout(
     user: UserProfileORM = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    th = getattr(request.state, "session_token_hash", None)
-    if th:
-        await session.execute(delete(UserSessionORM).where(UserSessionORM.token_hash == th))
-        await session.commit()
+    current = request.state.session_token_hash
+    await session.execute(delete(UserSessionORM).where(UserSessionORM.token_hash == current))
+    await session.commit()
 
 
 @router.get("/session")
@@ -168,7 +161,7 @@ async def current_session(
     session: AsyncSession = Depends(get_session),
 ):
     """Who the token belongs to. The apps call this on start to confirm a stored sign-in."""
-    return {"user": account_view(user, await _email_of(session, user.id))}
+    return {"user": account_view(user, await email_of(session, user.id))}
 
 
 @router.post("/password")
@@ -185,11 +178,10 @@ async def change_password(
         raise HTTPException(status_code=403, detail="Your current password is not correct.")
     cred.password_hash = await hash_password(body.new_password)
     cred.password_changed_at = datetime.now(timezone.utc)
-    keep = getattr(request.state, "session_token_hash", None)
     await session.execute(
         delete(UserSessionORM)
         .where(UserSessionORM.user_id == user.id)
-        .where(UserSessionORM.token_hash != keep)
+        .where(UserSessionORM.token_hash != request.state.session_token_hash)
     )
     await session.commit()
     return {"ok": True}
@@ -242,13 +234,12 @@ async def reset_password(request: Request, body: ResetPassword, session: AsyncSe
     """Set a new password from an emailed link. Signs out every device, then signs this one in."""
     row = await session.get(PasswordResetORM, token_hash(body.token))
     now = datetime.now(timezone.utc)
-    expires = row.expires_at if row and row.expires_at.tzinfo else (row.expires_at.replace(tzinfo=timezone.utc) if row else None)
-    if row is None or row.used_at is not None or expires <= now:
-        raise HTTPException(status_code=400, detail="This reset link has expired or was already used. Ask for a new one.")
+    if row is None or row.used_at is not None or as_utc(row.expires_at) <= now:
+        raise HTTPException(status_code=400, detail=_RESET_EXPIRED)
     cred = await session.get(UserCredentialORM, row.user_id)
     user = await session.get(UserProfileORM, row.user_id)
     if cred is None or user is None:
-        raise HTTPException(status_code=400, detail="This reset link has expired or was already used. Ask for a new one.")
+        raise HTTPException(status_code=400, detail=_RESET_EXPIRED)
     cred.password_hash = await hash_password(body.new_password)
     cred.password_changed_at = now
     row.used_at = now
@@ -268,17 +259,12 @@ async def delete_account(
     cred = await session.get(UserCredentialORM, user.id)
     if cred is None or not await verify_password(body.password, cred.password_hash):
         raise HTTPException(status_code=403, detail="Your password is not correct.")
-    uid = user.id
-    for model, column in (
-        (UserSessionORM, UserSessionORM.user_id),
-        (PasswordResetORM, PasswordResetORM.user_id),
-        (SavedPlaceORM, SavedPlaceORM.user_id),
-        (SavedBasinORM, SavedBasinORM.user_id),
-        (UserPrefsORM, UserPrefsORM.user_id),
-        (ChatMemoryORM, ChatMemoryORM.user_id),
-        (UserCredentialORM, UserCredentialORM.user_id),
+    user_id = user.id
+    for table in (
+        UserSessionORM, PasswordResetORM, SavedPlaceORM, SavedBasinORM, UserPrefsORM,
+        ChatMemoryORM, UserCredentialORM,
     ):
-        await session.execute(delete(model).where(column == uid))
-    await session.execute(delete(UserProfileORM).where(UserProfileORM.id == uid))
+        await session.execute(delete(table).where(table.user_id == user_id))
+    await session.execute(delete(UserProfileORM).where(UserProfileORM.id == user_id))
     await session.commit()
     logger.info("Account deleted")
