@@ -39,7 +39,13 @@ class Voices(unittest.TestCase):
         self.assertEqual(speech.voice_for("bn", "BD"), "bn-BD")
         self.assertEqual(speech.voice_for("bn", "in"), "bn-IN")
         self.assertEqual(speech.voice_for("es", "hn"), "es-419")
+        self.assertEqual(speech.voice_for("es", "CL"), "es-CL")
+        self.assertEqual(speech.voice_for("en", "in"), "en-IN")
         self.assertEqual(speech.voice_for("en", None), "en-GB")
+
+    def test_neighbours_share_an_accent(self):
+        self.assertEqual(speech.voice_for("es", "uy"), "es-AR")
+        self.assertEqual(speech.voice_for("en", "gh"), "en-NG")
 
     def test_the_phone_speaks_where_our_accent_would_be_wrong(self):
         self.assertIsNone(speech.voice_for("es", "es"))
@@ -145,18 +151,29 @@ class Clips(unittest.TestCase):
             asyncio.run(run())
         return [a["text"] for a in self.asked]
 
-    def test_the_first_two_lines_are_ready_before_listen_is_pressed(self):
+    def test_the_whole_advice_is_made_once_it_is_opened(self):
         self.service()
-        self.assertEqual(self.prepared("বন্যা"), ["বন্যা", "পানি বাড়ছে।"])
+        self.assertEqual(self.prepared("বন্যা"), speech.lines_of(advisory(title="বন্যা")))
 
     def test_advice_opened_later_is_prepared_instead(self):
         self.service()
-        self.assertEqual(self.prepared("এক", "দুই", "তিন"), ["এক", "তিন", "পানি বাড়ছে।"])
+        self.assertEqual(self.prepared("এক", "দুই", "তিন"), ["এক", *speech.lines_of(advisory(title="তিন"))])
 
-    def test_nothing_is_prepared_while_someone_is_listening(self):
+    def test_a_listener_comes_first(self):
         self.service()
-        with mock.patch.object(speech, "_listening", 1):
-            self.assertEqual(self.prepared("বন্যা"), [])
+
+        async def run():
+            speech._listening = 1
+            speech.prepare(speech.offer(advisory(), "bd"))
+            await asyncio.sleep(0.05)
+            waited = list(self.asked)
+            speech._listening = 0
+            await speech._preparing
+            return waited
+
+        with mock.patch.multiple(speech, _preparing=None, _listening=0, LISTENER_CHECK_SECONDS=0.01):
+            self.assertEqual(asyncio.run(run()), [])
+        self.assertEqual(len(self.asked), 4)
 
     def test_a_broken_voice_does_not_break_preparing(self):
         self.service(status=503)

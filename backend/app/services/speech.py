@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 AUDIO_DIR = Path(__file__).resolve().parents[2] / "static" / "audio" / "speech"
 
 # Change when a voice or the way text is read changes, so old clips are remade.
-VERSION = 1
+VERSION = 2
 
 # For each language, the voice for a country and, under "", for anywhere else.
 # None leaves it to the phone, whose voice there is closer to home than ours.
@@ -43,8 +43,21 @@ VERSION = 1
 VOICES: dict[str, dict[str, Optional[str]]] = {
     "ar": {"": "ar-001"},
     "bn": {"bd": "bn-BD", "": "bn-IN"},
-    "en": {"us": "en-US", "ca": "en-US", "pr": "en-US", "ph": "en-US", "au": "en-AU", "nz": "en-AU", "": "en-GB"},
-    "es": {"es": None, "gq": None, "": "es-419"},
+    "en": {
+        **dict.fromkeys(("us", "ca", "pr", "ph"), "en-US"),
+        **dict.fromkeys(("au", "nz"), "en-AU"),
+        **dict.fromkeys(("in", "pk", "bd", "np", "lk", "bt"), "en-IN"),
+        **dict.fromkeys(("ng", "gh"), "en-NG"),
+        **dict.fromkeys(("za", "na", "bw", "zw", "ls", "sz"), "en-ZA"),
+        "": "en-GB",
+    },
+    "es": {
+        **dict.fromkeys(("ar", "uy"), "es-AR"),
+        **dict.fromkeys(("pe", "bo"), "es-PE"),
+        **dict.fromkeys(("pr", "do", "cu"), "es-PR"),
+        "cl": "es-CL", "co": "es-CO", "ve": "es-VE",
+        "es": None, "gq": None, "": "es-419",
+    },
     "fa": {"": "fa-IR"},
     "fr": {"ca": None, "": "fr-FR"},
     "hi": {"": "hi-IN"},
@@ -61,6 +74,7 @@ VOICES: dict[str, dict[str, Optional[str]]] = {
 MAX_LINE = 600
 KEEP_DAYS = 30
 KEEP_BYTES = 400 * 1024 * 1024
+LISTENER_CHECK_SECONDS = 0.5
 
 _listening = 0  # clips someone is waiting for right now
 _opened: Optional[dict] = None  # the advice opened last, if not yet prepared
@@ -150,9 +164,9 @@ async def _audio(voice: str, line: str) -> bytes:
 
 def prepare(offered: Optional[dict]) -> None:
     """
-    Start on the title and first sentence as soon as the advice is opened. Our
-    server speaks about as fast as people listen, so with these two ready
-    Listen starts at once and the rest keeps ahead.
+    Start speaking the advice as soon as it is opened. Our server speaks about
+    as fast as people listen, so by the time someone has read it, or pressed
+    Listen, the lines keep ahead of them.
 
     One line at a time, and only for the advice opened last: people often open
     it in English and then switch to their own language.
@@ -169,9 +183,12 @@ async def _prepare() -> None:
     global _opened
     while _opened:
         offered, _opened = _opened, None
-        for line in offered["clips"][:2]:
-            # Someone who has pressed Listen comes first.
-            if _opened or _listening:
+        for line in offered["clips"]:
+            # Someone who has pressed Listen comes first. If it is this advice
+            # they are hearing, this then goes on with the lines after theirs.
+            while _listening and not _opened:
+                await asyncio.sleep(LISTENER_CHECK_SECONDS)
+            if _opened:
                 break
             try:
                 await _audio(offered["locale"], line["text"])
