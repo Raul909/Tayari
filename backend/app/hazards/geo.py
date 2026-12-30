@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 EARTH_RADIUS_KM = 6371.0088
 
 # Proxied for the same reason as the other Open-Meteo feeds (see feeds.py).
-ELEVATION_API = settings.elevation_api_base
+ELEVATION_API = settings.feed("elevation")
 
 # Rings sampled around the point, in km. The inner rings resolve steepness that
 # matters for landslides; the outer ones are there to find an ocean. 200 km is

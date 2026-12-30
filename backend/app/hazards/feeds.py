@@ -30,20 +30,15 @@ logger = logging.getLogger(__name__)
 
 # ─── Endpoints ────────────────────────────────────────────────────────────────
 
-# Routed through the Cloudflare Worker proxy — see `config.Settings`. Render's
-# egress IP is rate-limited by Open-Meteo and times out against volcano.si.edu,
-# which silently cost six of the nine hazards in production while every one of
-# them worked locally. USGS is reachable from Render and is called directly.
-FORECAST_API = settings.weather_api_base
-ARCHIVE_API = settings.archive_api_base
-GEOCODE_API = settings.geocode_api_base
+FORECAST_API = settings.feed("weather")
+ARCHIVE_API = settings.feed("archive")
+GEOCODE_API = settings.feed("geocode")
 # The Smithsonian's GeoServer. Deliberately NOT volcano.si.edu, whose weekly
 # activity RSS this code used to scrape: that host answers every datacenter IP
-# with a 46 KB HTML bot interstitial under an HTTP 200 — Render's egress and
-# Cloudflare's alike, browser headers included — so in production it was never
-# readable at all. The GeoServer answers both, and its `E3WebApp_Eruptions1960`
-# layer carries a `ContinuingEruption` flag, which is the same question the
-# weekly report answers and in a form that needs no scraping.
+# with a 46 KB HTML bot interstitial under an HTTP 200, browser headers included,
+# so in production it was never readable at all. The GeoServer answers, and its
+# `E3WebApp_Eruptions1960` layer carries a `ContinuingEruption` flag, which is
+# the same question the weekly report answers, with no scraping.
 GVP_WFS = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows"
 GVP_ERUPTIONS_LAYER = "GVP-VOTW:E3WebApp_Eruptions1960"
 ERUPTION_LOOKBACK_YEARS = 3
@@ -244,7 +239,7 @@ async def close_client() -> None:
 
 # ─── River discharge climatology ──────────────────────────────────────────────
 
-FLOOD_ARCHIVE_API = settings.flood_api_base
+FLOOD_ARCHIVE_API = settings.feed("flood")
 
 
 async def fetch_discharge_climatology(

@@ -432,11 +432,11 @@ async def health_feeds():
             },
         ),
         "elevation (Copernicus DEM)": (
-            settings.elevation_api_base,
+            settings.feed("elevation"),
             {"latitude": 0, "longitude": 0},
         ),
         "discharge (GloFAS)": (
-            settings.flood_api_base,
+            settings.feed("flood"),
             {"latitude": 25.6, "longitude": 85.1, "daily": "river_discharge", "forecast_days": 1},
         ),
         "geocoding (Open-Meteo)": (hz.GEOCODE_API, {"name": "Nairobi", "count": 1, "format": "json"}),

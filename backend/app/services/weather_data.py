@@ -52,7 +52,7 @@ async def fetch_upstream_rainfall(
     }
 
     try:
-        response = await client.get(settings.weather_api_base, params=params)
+        response = await client.get(settings.feed("weather"), params=params)
         response.raise_for_status()
         data = response.json()
     except httpx.HTTPError as e:

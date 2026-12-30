@@ -80,34 +80,14 @@ class Settings(BaseSettings):
     def smtp_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.smtp_from)
 
-    # External APIs.
-    #
-    # Open-Meteo is routed through the Cloudflare Worker proxy. This is not a
-    # preference: Render's egress IP gets rate-limited, so a production deployment
-    # calling it directly loses five of its nine hazards while the local dev box —
-    # on a domestic IP — shows all nine working perfectly. USGS and the Smithsonian
-    # GeoServer are reachable from Render and are called directly.
-    #
-    # Point these at the upstream hosts to bypass the proxy in local development.
-    worker_proxy_base: str = "https://tayari-pinger.indialayers-dev.workers.dev"
-    flood_api_base: str = "https://tayari-pinger.indialayers-dev.workers.dev/flood"
-    weather_api_base: str = "https://tayari-pinger.indialayers-dev.workers.dev/weather"
+    # Weather, river and terrain data (Open-Meteo), asked for through Cloudflare:
+    # asked directly, it refuses our server after some 15 new places in a minute.
+    # USGS and the Smithsonian are asked directly (app/hazards/feeds.py).
+    feeds_base: str = "https://tayari-pinger.indialayers-dev.workers.dev"
 
-    @property
-    def archive_api_base(self) -> str:
-        return f"{self.worker_proxy_base}/archive"
-
-    @property
-    def elevation_api_base(self) -> str:
-        return f"{self.worker_proxy_base}/elevation"
-
-    @property
-    def geocode_api_base(self) -> str:
-        return f"{self.worker_proxy_base}/geocode"
-
-    @property
-    def reverse_geocode_api_base(self) -> str:
-        return f"{self.worker_proxy_base}/revgeo"
+    def feed(self, name: str) -> str:
+        """The address of one feed: weather, archive, flood, elevation or geocode."""
+        return f"{self.feeds_base}/{name}"
 
     # Frontend URL (for CORS)
     frontend_url: str = "http://localhost:3000"

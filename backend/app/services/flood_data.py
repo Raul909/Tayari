@@ -55,7 +55,7 @@ async def fetch_river_discharge(
     }
 
     try:
-        response = await client.get(settings.flood_api_base, params=params)
+        response = await client.get(settings.feed("flood"), params=params)
         response.raise_for_status()
         data = response.json()
     except httpx.HTTPError as e:
@@ -100,7 +100,7 @@ async def fetch_historical_discharge(
     }
 
     try:
-        response = await client.get(settings.flood_api_base, params=params)
+        response = await client.get(settings.feed("flood"), params=params)
         response.raise_for_status()
         data = response.json()
     except httpx.HTTPError as e:
