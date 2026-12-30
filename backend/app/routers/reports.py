@@ -1,8 +1,8 @@
 """What people see on the ground: reports with an optional photo, and advice on each one."""
 
 import logging
-import os
 import uuid
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
@@ -15,13 +15,25 @@ from app.models.db_models import AdviceORM, ReportORM
 from app.models.schemas import (
     AdviceSubmission, CommunityReport, ReportAdvice, ReportEdit, ReportStatus, ReportSubmission,
 )
-from app.paths import BACKEND, UPLOADS
+from app.paths import UPLOADS
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 PHOTOS = UPLOADS / "reports"
 PHOTOS.mkdir(parents=True, exist_ok=True)
+PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
+
+
+def photo_extension(filename: str) -> str:
+    """The ending to store a photo under. A web page sent as a photo must not be served as one."""
+    extension = Path(filename).suffix.lower()
+    return extension if extension in PHOTO_TYPES else ".jpg"
+
+
+def photo_file(photo_url: str) -> Path:
+    """Where a report's photo is stored. Anyone can post any address, so only its last part counts."""
+    return PHOTOS / Path(photo_url).name
 
 
 def _as_schema(row: ReportORM) -> CommunityReport:
@@ -132,8 +144,7 @@ async def submit_report_with_photo(
         return saved
 
     # Saved first, because the name of the file starts with the id of the report.
-    extension = os.path.splitext(photo.filename)[1] or ".jpg"
-    filename = f"{row.id}_{uuid.uuid4().hex[:8]}{extension}"
+    filename = f"{row.id}_{uuid.uuid4().hex[:8]}{photo_extension(photo.filename)}"
     (PHOTOS / filename).write_bytes(await photo.read())
     row.photo_url = f"/uploads/reports/{filename}"
     return await _saved(session, row)
@@ -195,7 +206,7 @@ async def delete_report(
     row = await _report_or_404(session, report_id)
     if row.photo_url:
         try:
-            (BACKEND / row.photo_url.lstrip("/")).unlink(missing_ok=True)
+            photo_file(row.photo_url).unlink(missing_ok=True)
         except OSError:
             logger.warning(f"Could not delete photo for report #{report_id}")
     await session.delete(row)
