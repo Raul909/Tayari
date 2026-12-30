@@ -42,11 +42,9 @@ async def lifespan(app: FastAPI):
     logger.info(f"   Twilio SMS: {'configured' if twilio_configured() else 'NOT configured (simulated SMS)'}")
     logger.info(f"   Frontend URL: {settings.frontend_url}")
 
-    # Create database tables and import any legacy JSON reports.
+    # Create database tables.
     from app.db import init_db, close_db
-    from app.services.report_migration import migrate_legacy_reports
     await init_db()
-    await migrate_legacy_reports()
 
     # Warm the location-independent feeds in the background. A Render cold
     # start is exactly when the first visitor is waiting, and these two global

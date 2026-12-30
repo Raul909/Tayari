@@ -90,7 +90,6 @@ async def _send_via_twilio(message: str, phone_numbers: list[str]) -> AlertRespo
 async def send_sms_alert(
     message: str,
     phone_numbers: list[str],
-    sender_id: str = "TAYARI",  # kept for API compatibility; unused with Twilio
 ) -> AlertResponse:
     """Send an SMS alert to every number, via Twilio when configured."""
     if not phone_numbers:

@@ -8,7 +8,6 @@ first. Everything here exists to make that translation explicit and identical
 across hazards rather than improvised nine times.
 """
 
-import math
 from typing import Optional
 
 from app.models.hazards import HazardIndicator
@@ -41,17 +40,11 @@ RISK_ORDER = {
 }
 
 
-def sigmoid(x: float, midpoint: float = 0.5, steepness: float = 8.0) -> float:
-    """Smooth 0-1 ramp, clamped against overflow."""
-    z = max(-20.0, min(20.0, steepness * (x - midpoint)))
-    return 1.0 / (1.0 + math.exp(-z))
-
-
 def ramp(value: float, low: float, high: float) -> float:
     """
     Linear 0-1 ramp between two thresholds.
 
-    Used where a sigmoid would be false precision — most hazard thresholds are
+    Used where a smooth curve would be false precision — most hazard thresholds are
     expert judgement about where "uncomfortable" becomes "dangerous", and a
     straight line between two defensible numbers is the honest shape for that.
     """

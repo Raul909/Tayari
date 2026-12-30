@@ -16,7 +16,6 @@ venv/
 backend/tayari.db
 backend/uploads/
 backend/static/audio/
-backend/app/data/community_reports.json
 
 # ── Node (frontend, worker) ──────────────────────────────────────────────────
 node_modules/

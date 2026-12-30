@@ -206,17 +206,6 @@ class LocationHazardProfile(BaseModel):
     )
 
 
-class HazardAdvisoryRequest(BaseModel):
-    """Ask for an advisory about one hazard at one location."""
-
-    latitude: float
-    longitude: float
-    hazard: HazardType
-    place_name: Optional[str] = None
-    role: UserRole = UserRole.GENERAL
-    language: Language = Language.ENGLISH
-
-
 class HazardAdvisory(BaseModel):
     """
     What to do about one hazard, for one reader, in one language.

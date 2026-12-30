@@ -114,13 +114,6 @@ def canonical_language(code: str | None) -> str:
         return Language.ENGLISH.value
 
 
-# Advisories in these languages have human-reviewed templates in the repo. When
-# the LLM is used instead (any language, but especially the others below), the
-# advisory is flagged ai_generated so the UI can show an "AI can make mistakes"
-# note. See Advisory.ai_generated.
-VERIFIED_LANGUAGES = {Language.ENGLISH, Language.SOMALI, Language.SWAHILI}
-
-
 class ReportStatus(str, Enum):
     WATER_RISING = "water_rising"
     ROAD_FLOODED = "road_flooded"

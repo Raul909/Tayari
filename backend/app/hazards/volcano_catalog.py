@@ -36,10 +36,6 @@ class Volcano:
     def url(self) -> str:
         return f"https://volcano.si.edu/volcano.cfm?vn={self.number}"
 
-    @property
-    def erupted_in_last_century(self) -> bool:
-        return self.last_eruption_year is not None and self.last_eruption_year >= 1925
-
 
 @dataclass
 class NearbyVolcano:
@@ -48,11 +44,10 @@ class NearbyVolcano:
 
 
 _volcanoes: Optional[list[Volcano]] = None
-_source_note: str = ""
 
 
 def _load() -> list[Volcano]:
-    global _volcanoes, _source_note
+    global _volcanoes
     if _volcanoes is not None:
         return _volcanoes
 
@@ -64,7 +59,6 @@ def _load() -> list[Volcano]:
         _volcanoes = []
         return _volcanoes
 
-    _source_note = f"{payload.get('source', 'Smithsonian GVP')} (retrieved {payload.get('retrieved', 'unknown')})"
     rows = payload.get("volcanoes") or []
     parsed: list[Volcano] = []
     for row in rows:
@@ -88,11 +82,6 @@ def _load() -> list[Volcano]:
     _volcanoes = parsed
     logger.info(f"Loaded {len(parsed)} Holocene volcanoes from the Smithsonian catalog")
     return _volcanoes
-
-
-def source_note() -> str:
-    _load()
-    return _source_note
 
 
 def nearby_volcanoes(
@@ -121,21 +110,3 @@ def _by_number() -> dict[int, Volcano]:
     if _number_index is None:
         _number_index = {v.number: v for v in _load()}
     return _number_index
-
-
-def match_volcano(latitude: float, longitude: float, tolerance_km: float = 25.0) -> Optional[Volcano]:
-    """
-    Find the catalog entry for a coordinate reported by the weekly activity feed.
-
-    Matching on position rather than name is deliberate: the weekly report writes
-    "Etna" where the catalog may hold a different transliteration, and a missed
-    match on an erupting volcano is a silent failure of exactly the kind this
-    system exists to prevent.
-    """
-    best: Optional[Volcano] = None
-    best_distance = tolerance_km
-    for v in _load():
-        d = haversine_km(latitude, longitude, v.latitude, v.longitude)
-        if d <= best_distance:
-            best, best_distance = v, d
-    return best
