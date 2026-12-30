@@ -30,7 +30,7 @@ and most are written for specialists. Tayari reads them for you.
 
 - **Shows only the hazards that apply.** An inland town gets no tsunami card.
 - **Gives steps for your work.** A fisher and a teacher get different advice for the same cyclone.
-- **Speaks 22 languages, aloud too.** Each is tested before it's offered.
+- **Writes in 22 languages and reads most of them aloud.** Each is tested before it's offered.
   [Eleven failed, so we took them out](docs/languages.md#languages-that-were-removed).
 - **Is honest about warning time.** Days for a flood, minutes for a tsunami, none for an earthquake.
 - **Works on a bad connection.** It opens offline after one visit, and
