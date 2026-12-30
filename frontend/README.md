@@ -37,6 +37,7 @@ src/
   styles/       design tokens and the styles of shared components
 edge/           code that runs on Cloudflare
   gateway.js    the API with the edge's own copies of its answers
+  feeds.js      the weather, river and terrain services the API reads
   lite/         the text-only pages at /lite
 functions/      Cloudflare's routes; each one calls into edge/
 public/sw.js    the service worker: what works without a network
