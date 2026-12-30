@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.16.3] - 2026-12-30
+### Fixed
+- A long first sentence no longer hands the whole reading to the phone's own
+  voice. The title waits up to ten seconds for it, then starts.
+
 ## [1.16.2] - 2026-12-30
 ### Fixed
 - Listen no longer goes silent after the title. It starts once the first

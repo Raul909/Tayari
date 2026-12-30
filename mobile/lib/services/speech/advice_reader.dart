@@ -31,6 +31,9 @@ class AdviceReader extends ChangeNotifier {
   /// A line nobody has asked for before has to be spoken on the server first.
   static const _wait = Duration(seconds: 20);
 
+  /// How much longer the title waits for the sentence after it.
+  static const _titleHold = Duration(seconds: 10);
+
   /// How many lines are fetched ahead of the one being heard.
   static const _ahead = 2;
 
@@ -83,7 +86,7 @@ class AdviceReader extends ChangeNotifier {
   Future<List<String>> _playClips(List<Clip> clips, int run) async {
     for (var line = 0; line < clips.length; line++) {
       try {
-        final mp3 = await (line == 0 ? _opening(clips) : _clip(clips, line)).timeout(_wait);
+        final mp3 = await (line == 0 ? _opening(clips) : _clip(clips, line).timeout(_wait));
         if (run != _run) return const [];
         // Fetched before they are needed, so there is no gap between lines.
         _fetchAhead(clips, line + 1, run).ignore();
@@ -120,10 +123,11 @@ class AdviceReader extends ChangeNotifier {
       _fetched[line] ??= fetchClip(clips[line].url);
 
   /// Reading starts with two clips in hand. The first is only a title, and
-  /// people took the silence after it for the end.
+  /// people took the silence after it for the end. When the second is slow the
+  /// title goes first after all: a short silence beats a robotic voice.
   Future<Uint8List> _opening(List<Clip> clips) async {
-    final title = await _clip(clips, 0);
-    if (clips.length > 1) await _clip(clips, 1);
+    final title = await _clip(clips, 0).timeout(_wait);
+    if (clips.length > 1) await _clip(clips, 1).timeout(_titleHold, onTimeout: () => title);
     return title;
   }
 

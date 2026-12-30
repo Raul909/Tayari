@@ -17,6 +17,8 @@ const SILENCE =
 
 // A first clip nobody has asked for before has to be spoken on the server.
 const CLIP_WAIT_MS = 20000;
+// How much longer the title waits for the sentence after it.
+const TITLE_HOLD_MS = 10000;
 // Fetched before they are needed, so there is no gap between lines.
 const AHEAD = 2;
 // Some browsers refuse to speak without saying so. A device voice that has not
@@ -27,6 +29,16 @@ const SPEECH_RATE = 0.92;
 
 export function canPlayClips() {
   return typeof Audio !== 'undefined' && typeof URL !== 'undefined' && Boolean(URL.createObjectURL);
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The clip, or an error when it takes too long. */
+function inTime(clip) {
+  const late = pause(CLIP_WAIT_MS).then(() => {
+    throw new Error('Clip took too long');
+  });
+  return Promise.race([clip, late]);
 }
 
 async function fetchClip(url, signal) {
@@ -69,10 +81,11 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
   }
 
   // Playing starts with two clips in hand. The first is only a title, and
-  // people took the silence after it for the end.
+  // people took the silence after it for the end. When the second is slow the
+  // title goes first after all: a short silence beats a robotic voice.
   async function loadOpening() {
-    const title = await load(0);
-    await load(1);
+    const title = await inTime(load(0));
+    await Promise.race([load(1), pause(TITLE_HOLD_MS)]);
     return title;
   }
 
@@ -82,12 +95,8 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
       onEnd();
       return;
     }
-    let timer;
     try {
-      const late = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Clip took too long')), CLIP_WAIT_MS);
-      });
-      const src = await Promise.race([index === 0 ? loadOpening() : load(index), late]);
+      const src = await (index === 0 ? loadOpening() : inTime(load(index)));
       if (finished) return;
       audio.onended = () => play(index + 1);
       audio.onerror = () => fail(index);
@@ -97,8 +106,6 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
       loadAhead(index + 1, AHEAD);
     } catch {
       fail(index);
-    } finally {
-      clearTimeout(timer);
     }
   }
 

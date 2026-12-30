@@ -62,12 +62,14 @@ Future<AdviceReader> _reader(
   _FakeSpeaker speaker, {
   Object? speech = _speech,
   int failFrom = 99,
+  Map<int, Duration> slow = const {},
 }) async {
   final reader = AdviceReader(
     speaker: speaker,
     fetchClip: (url) async {
       final line = int.parse(url.split('/').last.split('.').first);
       if (line >= failFrom) throw Exception('no signal');
+      if (slow[line] case final delay?) await Future<void>.delayed(delay);
       return Uint8List.fromList([line]);
     },
     parts: const ['বন্যা', 'পানি বাড়ছে।', 'সরে যান।'],
@@ -150,6 +152,20 @@ void main() {
       final reader = await _reader(speaker, failFrom: 1);
       await reader.read();
       expect(speaker.heard, ['bn-BD বন্যা', 'bn-BD পানি বাড়ছে।', 'bn-BD সরে যান।']);
+    });
+
+    testWidgets('a slow first sentence delays the title, but keeps our voice', (tester) async {
+      final speaker = _FakeSpeaker([_dhaka]);
+      const slow = {0: Duration(seconds: 15), 1: Duration(seconds: 25)};
+      final reading = (await _reader(speaker, slow: slow)).read();
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pump(const Duration(seconds: 9));
+      expect(speaker.heard, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      expect(speaker.heard, ['clip 0']);
+      await tester.pump(const Duration(seconds: 15));
+      await reading;
+      expect(speaker.heard, ['clip 0', 'clip 1', 'clip 2']);
     });
 
     test('tries the clips again when the phone has no voice of its own', () async {
