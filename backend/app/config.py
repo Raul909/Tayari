@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     twilio_from_number: Optional[str] = None
 
     # Database. SQLite locally; in production Tayari's own Postgres on Coolify,
-    # reached over the Docker network (see backend/README or the root README).
+    # reached over the Docker network (see backend/.env.example).
     database_url: str = "sqlite+aiosqlite:///./tayari.db"
 
     # Accounts — Tayari's own sign-in (app/services/auth.py). A session lasts

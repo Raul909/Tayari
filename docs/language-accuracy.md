@@ -169,7 +169,7 @@ it is shown for reference and does not decide the result. Back-translation charg
 its own mistakes to the translation, so these scores are conservative. Two samples
 per language is a screen, not a certification: it catches a model that cannot write
 a language, not every error one that can might make. Neither replaces review by
-native speakers. To help, see "Help with your language" in the README.
+native speakers. To help, see "Help with your language" in [languages.md](languages.md).
 
 "English left" counts samples where English words survived translation. The judge
 cannot see these: a back-translation reads the same either way. They are found by the
