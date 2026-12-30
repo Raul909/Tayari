@@ -15,13 +15,14 @@ from unittest import mock
 import httpx
 from fastapi.testclient import TestClient
 
+from app.cache_policy import cache_policy
 from app.config import settings
-from app.main import app, cache_policy
+from app.main import app
 from app.models.hazards import HazardAdvisory
 from app.models.schemas import Language
 from app.services import speech
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 
 
 def advisory(language="bn", **changes):

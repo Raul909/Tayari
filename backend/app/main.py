@@ -12,7 +12,6 @@ from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.cache_policy import cache_policy  # noqa: F401  (tests/test_speech.py reads it from here)
 from app.config import settings
 from app.db import close_db, init_db
 from app.hazards import volcano_catalog
