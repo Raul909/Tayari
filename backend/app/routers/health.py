@@ -66,7 +66,7 @@ async def health():
     probe, and a transient DB hiccup must never get a healthy container
     replaced. /health/db is the database check.
     """
-    commit = os.getenv("SOURCE_COMMIT") or os.getenv("RENDER_GIT_COMMIT") or "unknown"
+    commit = os.getenv("SOURCE_COMMIT") or "unknown"
     return {
         "status": "healthy",
         "version": settings.app_version,

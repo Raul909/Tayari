@@ -60,10 +60,10 @@ class Settings(BaseSettings):
     # with the voices of the phone.
     voice_url: Optional[str] = None
 
-    # Weather, river and terrain data (Open-Meteo), asked for through Cloudflare: asked directly,
-    # it refuses our server after some 15 new places in a minute. USGS and the Smithsonian are
-    # asked directly (app/hazards/feeds/).
-    feeds_base: str = "https://tayari-pinger.indialayers-dev.workers.dev"
+    # Weather, river and terrain data (Open-Meteo). Asked directly, it refuses our server after some
+    # 15 new places in a minute, so our site asks for us and keeps copies (frontend/edge/feeds.js).
+    # USGS and the Smithsonian are asked directly (app/hazards/feeds/).
+    feeds_base: str = "https://tayari.pages.dev/feeds"
 
     # A site that may call this API, next to our own (app/main.py).
     frontend_url: str = "http://localhost:3000"
