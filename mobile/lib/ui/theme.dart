@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Tayari palette. Mirrors the web app's tokens (frontend globals.css): plain
+import '../models/risk_level.dart';
+
+/// Tayari palette. Mirrors the web app's tokens
+/// (frontend/src/styles/tokens.css): plain
 /// neutrals, one blue for things you can press, and the warning scale as the
 /// only other colour.
 class AppColors {
@@ -24,34 +27,21 @@ class AppColors {
   static const riskHigh = Color(0xFFD4570F);
   static const riskExtreme = Color(0xFFB0182A);
 
+  static Color risk(RiskLevel level) => switch (level) {
+    RiskLevel.low => riskLow,
+    RiskLevel.moderate => riskModerate,
+    RiskLevel.high => riskHigh,
+    RiskLevel.extreme => riskExtreme,
+  };
+
   /// Risk colour for *text*: darker shades that stay readable on white and on
   /// the pale tints.
-  static Color riskText(String? level) {
-    switch ((level ?? '').toUpperCase()) {
-      case 'EXTREME':
-        return const Color(0xFF9A1022);
-      case 'HIGH':
-        return const Color(0xFFA8400A);
-      case 'MODERATE':
-        return const Color(0xFF7A5C00);
-      default:
-        return const Color(0xFF3C6344);
-    }
-  }
-
-  /// Map a backend risk level string to its colour.
-  static Color risk(String? level) {
-    switch ((level ?? '').toUpperCase()) {
-      case 'EXTREME':
-        return riskExtreme;
-      case 'HIGH':
-        return riskHigh;
-      case 'MODERATE':
-        return riskModerate;
-      default:
-        return riskLow;
-    }
-  }
+  static Color riskText(RiskLevel level) => switch (level) {
+    RiskLevel.low => const Color(0xFF3C6344),
+    RiskLevel.moderate => const Color(0xFF7A5C00),
+    RiskLevel.high => const Color(0xFFA8400A),
+    RiskLevel.extreme => const Color(0xFF9A1022),
+  };
 }
 
 /// Font families: the platform's own sans-serif throughout (no bundled fonts,
@@ -61,10 +51,7 @@ class AppFonts {
 }
 
 ThemeData buildTayariTheme() {
-  final base = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-  );
+  final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
 
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.paper,

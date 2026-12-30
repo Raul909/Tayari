@@ -2,6 +2,8 @@ import 'package:isar/isar.dart';
 
 part 'report.g.dart';
 
+/// A community report made on this phone, queued until it has been uploaded.
+/// For reports read from the server, see PostedReport.
 @collection
 class CommunityReport {
   Id id = Isar.autoIncrement;
@@ -9,12 +11,15 @@ class CommunityReport {
   late String basinId;
   late double latitude;
   late double longitude;
-  late String status; // "Water rising", "Road flooded", "All clear"
-  
-  late String compressedPhotoPath; // Local path to the compressed image
+
+  /// The label of a ReportStatus: "Water rising".
+  late String status;
+
+  /// The compressed photo, as a path on this phone.
+  late String compressedPhotoPath;
 
   late DateTime createdAt;
 
   @Index()
-  bool isSynced = false; // Queue flag for offline support
+  bool isSynced = false;
 }

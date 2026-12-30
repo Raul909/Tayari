@@ -1,0 +1,10 @@
+# Isar's generator only reads Dart 3.1, so it is pointed at the classes marked
+# @collection and kept away from the rest of the app. Add new ones here.
+targets:
+  $default:
+    builders:
+      isar_generator:
+        generate_for:
+          - lib/models/basin.dart
+          - lib/models/forecast.dart
+          - lib/models/report.dart

@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.16.1] - 2026-12-30
+### Fixed
+- Every saved place now shows its risk level. Places whose coordinates end in a
+  zero, such as Beledweyne, were left blank.
+- Community reports show the time where you are, not UTC.
+- Refreshing the basins says so when the server could not be reached, instead of
+  "up to date".
+- Creating an account asks for 8 characters in the password from the start, as
+  the server does.
+- Rows in lists show your tap again.
+
+### Changed
+- The code is reorganised by feature, with more tests. mobile/README.md
+  describes where things are.
+
 ## [1.16.0] - 2026-12-26
 ### Changed
 - **Listen now has the accent of the country the advice is for.** Bengali for

@@ -3,43 +3,35 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../services/account_api.dart';
-import '../services/auth_service.dart';
-import '../services/hazard_api.dart';
+import '../models/place.dart';
+import '../models/risk_level.dart';
+import '../models/saved_place.dart';
+import '../models/tayari_user.dart';
+import '../services/api/account_api.dart';
+import '../services/hazard_cache.dart';
+import 'api_providers.dart';
 import 'auth_provider.dart';
-import 'prefs_provider.dart';
+import 'storage_providers.dart';
 
-/// A place someone keeps an eye on. [id] is the server's id for an account
-/// place, or null for one kept only on this phone.
-class SavedPlace {
-  const SavedPlace(this.place, {this.id});
-  final Place place;
-  final int? id;
+/// The last place checked, for showing at once when the app opens.
+final hazardCacheProvider = Provider<HazardCache>(
+  (ref) => HazardCache(ref.watch(sharedPrefsProvider)),
+);
 
-  String get key => '${place.latitude.toStringAsFixed(4)},${place.longitude.toStringAsFixed(4)}';
-
-  Map<String, dynamic> toJson() => {'id': id, ...place.toJson()};
-
-  factory SavedPlace.fromJson(Map<String, dynamic> j) => SavedPlace(
-        Place(
-          latitude: (j['latitude'] as num).toDouble(),
-          longitude: (j['longitude'] as num).toDouble(),
-          name: j['name'] as String?,
-          country: j['country'] as String?,
-          countryCode: (j['country_code'] ?? j['countryCode']) as String?,
-        ),
-        id: j['id'] is int ? j['id'] as int : null,
-      );
-}
+/// A place a notification asked to open. My area listens for it and the shell
+/// switches to that tab.
+final openPlaceRequestProvider = StateProvider<Place?>((ref) => null);
 
 /// Saved places, the same way the website keeps them: on the phone for a
 /// guest, in the account when signed in (with a copy on the phone so the list
 /// shows offline). The first time someone signs in on this phone, the places
 /// they saved as a guest are added to their account.
-final savedPlacesProvider =
-    StateNotifierProvider<SavedPlacesNotifier, List<SavedPlace>>((ref) {
-  final notifier = SavedPlacesNotifier(ref.watch(sharedPrefsProvider));
-  ref.listen<AsyncValue<TayariUser?>>(
+final savedPlacesProvider = StateNotifierProvider<SavedPlacesNotifier, List<SavedPlace>>((ref) {
+  final notifier = SavedPlacesNotifier(
+    ref.watch(sharedPrefsProvider),
+    ref.watch(accountApiProvider),
+  );
+  ref.listen(
     authUserProvider,
     (_, next) => notifier.onUser(next.valueOrNull),
     fireImmediately: true,
@@ -48,90 +40,140 @@ final savedPlacesProvider =
 });
 
 class SavedPlacesNotifier extends StateNotifier<List<SavedPlace>> {
-  SavedPlacesNotifier(this._prefs) : super(const []);
+  SavedPlacesNotifier(this._prefs, this._account) : super(const []);
 
-  static const _kGuest = 'tayari.places';
-  static const _kAccount = 'tayari.places.account';
   static const maxPlaces = 25;
+  static const _guestKey = 'tayari.places';
+  static const _accountKey = 'tayari.places.account';
 
   final SharedPreferences _prefs;
-  final _api = AccountApi();
+  final AccountApi _account;
   String? _userId;
 
+  bool get _isGuest => _userId == null;
+
+  Future<void> onUser(TayariUser? user) async {
+    if (user == null) {
+      // Signed out: the account's copy leaves the phone.
+      if (!_isGuest) await _prefs.remove(_accountKey);
+      _userId = null;
+      state = _read(_guestKey);
+      return;
+    }
+    if (_userId == user.id) return;
+    _userId = user.id;
+    state = _read(_accountKey);
+    try {
+      await _moveGuestPlacesToAccount();
+      await _show(await _account.places());
+    } catch (_) {
+      // Offline: keep showing the copy on the phone.
+    }
+  }
+
+  bool isSaved(Place place) => _find(place) != null;
+
+  Future<void> save(Place place) async {
+    if (isSaved(place)) return;
+    if (_isGuest) {
+      final places = [...state, SavedPlace(place)];
+      final extra = places.length - maxPlaces;
+      await _show(extra > 0 ? places.sublist(extra) : places);
+      return;
+    }
+    final saved = await _account.savePlace(place);
+    await _show([...state.where((other) => other.id != saved.id), saved]);
+  }
+
+  Future<void> remove(Place place) async {
+    final saved = _find(place);
+    if (saved == null) return;
+    if (!_isGuest && saved.id != null) await _account.removePlace(saved.id!);
+    await _show([...state.where((other) => !other.place.isSameSpot(place))]);
+  }
+
+  Future<void> _moveGuestPlacesToAccount() async {
+    final asGuest = _read(_guestKey);
+    for (final saved in asGuest) {
+      await _account.savePlace(saved.place);
+    }
+    if (asGuest.isNotEmpty) await _prefs.remove(_guestKey);
+  }
+
+  SavedPlace? _find(Place place) =>
+      state.where((saved) => saved.place.isSameSpot(place)).firstOrNull;
+
+  /// Show a list, and keep it on the phone.
+  Future<void> _show(List<SavedPlace> places) async {
+    state = places;
+    await _prefs.setString(
+      _isGuest ? _guestKey : _accountKey,
+      jsonEncode([for (final saved in places) saved.toJson()]),
+    );
+  }
+
   List<SavedPlace> _read(String key) {
-    final raw = _prefs.getString(key);
-    if (raw == null) return const [];
     try {
       return [
-        for (final j in jsonDecode(raw) as List) SavedPlace.fromJson(Map<String, dynamic>.from(j as Map)),
+        for (final json in jsonDecode(_prefs.getString(key) ?? '[]') as List)
+          SavedPlace.fromJson(json as Map<String, dynamic>),
       ];
     } catch (_) {
       return const [];
     }
   }
+}
 
-  Future<void> _write(String key, List<SavedPlace> list) =>
-      _prefs.setString(key, jsonEncode([for (final p in list) p.toJson()]));
+/// The current level at each saved place, by [Place.key]. Asked again whenever
+/// the list of places changes.
+final placeLevelsProvider = FutureProvider<Map<String, RiskLevel>>((ref) async {
+  // The keys, not the list: the same places in a new list need no new request.
+  ref.watch(savedPlacesProvider.select(_keysOf));
+  final places = ref.read(savedPlacesProvider);
+  if (places.isEmpty) return const {};
+  final seen = ref.read(seenLevelsProvider.notifier);
+  final levels = await ref.read(hazardApiProvider).levels(places.map((saved) => saved.place));
+  await seen.addFirstSightings(levels);
+  return levels;
+});
 
-  Future<void> onUser(TayariUser? user) async {
-    if (user == null) {
-      // Signed out (or never signed in): the account's copy leaves the phone.
-      if (_userId != null) await _prefs.remove(_kAccount);
-      _userId = null;
-      state = _read(_kGuest);
-      return;
-    }
-    if (_userId == user.id) return;
-    _userId = user.id;
-    state = _read(_kAccount);
+String _keysOf(List<SavedPlace> places) => places.map((saved) => saved.place.key).join('|');
+
+/// The level someone last saw at each place, by [Place.key], so a rise since
+/// then can be marked.
+final seenLevelsProvider = StateNotifierProvider<SeenLevelsNotifier, Map<String, RiskLevel>>(
+  (ref) => SeenLevelsNotifier(ref.watch(sharedPrefsProvider)),
+);
+
+class SeenLevelsNotifier extends StateNotifier<Map<String, RiskLevel>> {
+  SeenLevelsNotifier(this._prefs) : super(_read(_prefs));
+
+  static const _storageKey = 'tayari.places.seen';
+
+  final SharedPreferences _prefs;
+
+  /// Someone opened a place and saw its level.
+  Future<void> see(Place place, RiskLevel level) => _keep({...state, place.key: level});
+
+  /// The first level shown for a place is what later ones are compared with.
+  Future<void> addFirstSightings(Map<String, RiskLevel> levels) => _keep({...levels, ...state});
+
+  Future<void> _keep(Map<String, RiskLevel> levels) async {
+    state = levels;
+    await _prefs.setString(
+      _storageKey,
+      jsonEncode({for (final entry in levels.entries) entry.key: entry.value.code}),
+    );
+  }
+
+  static Map<String, RiskLevel> _read(SharedPreferences prefs) {
     try {
-      final guest = _read(_kGuest);
-      for (final p in guest) {
-        await _api.savePlace(p.place);
-      }
-      if (guest.isNotEmpty) await _prefs.remove(_kGuest);
-      await refresh();
+      final saved = jsonDecode(prefs.getString(_storageKey) ?? '{}') as Map<String, dynamic>;
+      return {
+        for (final entry in saved.entries) entry.key: RiskLevel.parse(entry.value as String?),
+      };
     } catch (_) {
-      // Offline: keep showing the cached account list.
+      return const {};
     }
-  }
-
-  Future<void> refresh() async {
-    if (_userId == null) return;
-    final list = [for (final j in await _api.places()) SavedPlace.fromJson(j)];
-    state = list;
-    await _write(_kAccount, list);
-  }
-
-  bool isSaved(Place place) => state.any((p) => _same(p.place, place));
-
-  static bool _same(Place a, Place b) =>
-      a.latitude.toStringAsFixed(4) == b.latitude.toStringAsFixed(4) &&
-      a.longitude.toStringAsFixed(4) == b.longitude.toStringAsFixed(4);
-
-  Future<void> save(Place place) async {
-    if (isSaved(place)) return;
-    if (_userId == null) {
-      final next = [...state, SavedPlace(place)];
-      state = next.length > maxPlaces ? next.sublist(next.length - maxPlaces) : next;
-      await _write(_kGuest, state);
-      return;
-    }
-    final row = SavedPlace.fromJson(await _api.savePlace(place));
-    state = [...state.where((p) => p.id != row.id), row];
-    await _write(_kAccount, state);
-  }
-
-  Future<void> remove(Place place) async {
-    final match = state.where((p) => _same(p.place, place)).toList();
-    if (match.isEmpty) return;
-    if (_userId == null) {
-      state = state.where((p) => !_same(p.place, place)).toList();
-      await _write(_kGuest, state);
-      return;
-    }
-    if (match.first.id != null) await _api.removePlace(match.first.id!);
-    state = state.where((p) => !_same(p.place, place)).toList();
-    await _write(_kAccount, state);
   }
 }

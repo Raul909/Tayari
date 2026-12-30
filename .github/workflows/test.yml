@@ -40,7 +40,8 @@ jobs:
       - run: pip install num2words==0.5.14
       - run: python -m unittest -v
 
-  # Which of a device's voices the web app picks.
+  # The edge code, which of a device's voices the web app picks, and that the
+  # code keeps to its structure.
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -52,3 +53,22 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+      - run: npm ci
+      - run: npm run lint
+
+  # The Android app: its screens, and what it keeps on the phone.
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          # The version release.yml builds with.
+          channel: 'stable'
+          flutter-version: '3.44.6'
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

@@ -2,18 +2,11 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'account_api.dart';
-import 'api_client.dart';
-import 'auth_service.dart';
-import 'edge_fallback.dart';
-import 'hazard_api.dart';
-
-/// A place a notification asked to open. My area listens for it and the shell
-/// switches to that tab.
-final openPlaceRequestProvider = StateProvider<Place?>((ref) => null);
+import '../models/place.dart';
+import 'api/api_dio.dart';
+import 'api/api_error.dart';
 
 /// Risk-rise alerts on Android, through Firebase Cloud Messaging.
 ///
@@ -23,114 +16,120 @@ final openPlaceRequestProvider = StateProvider<Place?>((ref) => null);
 /// maintenance round and sends one alert when a level rises to moderate or
 /// above — the same rule as the website's notifications.
 class PushService {
-  /// Set by main() when Firebase started. Without it, the switch is hidden.
-  static bool available = false;
+  PushService(this._prefs, {required this.isAvailable, required SessionToken token})
+    : _dio = apiDio(receiveTimeout: const Duration(seconds: 30), token: token);
 
-  static const _kWanted = 'tayari.notify';
+  static const _wantedKey = 'tayari.notify';
 
-  static final Dio _dio = () {
-    final dio = Dio(BaseOptions(
-      baseUrl: '${ApiClient.assetBaseUrl}/api',
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-    ));
-    dio.interceptors.add(EdgeFallback(dio));
-    return dio;
-  }();
+  final SharedPreferences _prefs;
+  final Dio _dio;
 
-  static Options get _auth {
-    final token = AuthService().token;
-    return Options(headers: token == null ? null : {'Authorization': 'Bearer $token'});
-  }
+  /// Whether Firebase started. Without it, the switch is hidden.
+  final bool isAvailable;
 
-  static bool wanted(SharedPreferences prefs) => prefs.getBool(_kWanted) ?? false;
+  /// The places last sent to the server, to send them only when they change.
+  String? _sent;
+
+  bool get isWanted => _prefs.getBool(_wantedKey) ?? false;
 
   /// Ask for permission, get this phone's token and register the places.
   /// Returns a message for the person when it could not be switched on.
-  static Future<String?> enable(SharedPreferences prefs, List<Place> places) async {
-    if (!available) return 'Notifications are not available on this phone.';
+  Future<String?> enable(Iterable<Place> places) async {
+    if (!isAvailable) return 'Notifications are not available on this phone.';
     final settings = await FirebaseMessaging.instance.requestPermission();
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
       return 'Notifications are blocked. Allow them for Tayari in your phone settings.';
     }
-    final token = await FirebaseMessaging.instance.getToken();
+    final token = await _phoneToken();
     if (token == null) return 'This phone could not register for notifications.';
     try {
       await _register(token, places);
-    } on DioException catch (e) {
-      return AccountApi.describe(e, fallback: 'Could not switch notifications on. Try again.');
+    } on DioException catch (error) {
+      return describeError(error, fallback: 'Could not switch notifications on. Try again.');
     }
-    await prefs.setBool(_kWanted, true);
+    await _prefs.setBool(_wantedKey, true);
     return null;
   }
 
-  static Future<void> disable(SharedPreferences prefs) async {
-    await prefs.setBool(_kWanted, false);
-    if (!available) return;
-    final token = await FirebaseMessaging.instance.getToken();
+  Future<void> disable() async {
+    await _prefs.setBool(_wantedKey, false);
+    if (!isAvailable) return;
+    final token = await _phoneToken();
     if (token == null) return;
     try {
-      await _dio.post('/push/fcm/unsubscribe', data: {'token': token});
+      await _dio.post<void>('/push/fcm/unsubscribe', data: {'token': token});
     } catch (_) {
       // Offline: the server forgets the token when sends to it start failing.
     }
   }
 
   /// Keep the server's copy of the places in step with the phone.
-  static Future<void> sync(SharedPreferences prefs, List<Place> places) async {
-    if (!available || !wanted(prefs)) return;
-    final token = await FirebaseMessaging.instance.getToken();
-    if (token != null) await _register(token, places).catchError((_) {});
-  }
-
-  static Future<void> _register(String token, List<Place> places) async {
-    await _dio.post(
-      '/push/fcm/subscribe',
-      options: _auth,
-      data: {
-        'token': token,
-        'places': [for (final p in places) AccountApi.placeBody(p)],
-      },
-    );
+  Future<void> sync(Iterable<Place> places) async {
+    final keys = places.map((place) => place.key).join('|');
+    if (!isAvailable || !isWanted || places.isEmpty || keys == _sent) return;
+    final token = await _phoneToken();
+    if (token == null) return;
+    try {
+      await _register(token, places);
+    } catch (_) {
+      // Offline: sent again the next time the places change, or at next start.
+    }
   }
 
   /// Route notification taps to the place they are about, and keep the
   /// server's token current. [onForeground] shows an alert that arrives while
   /// the app is open (Android does not display those by itself).
-  static Future<void> listen({
-    required SharedPreferences prefs,
-    required List<Place> Function() places,
+  Future<void> listen({
+    required Iterable<Place> Function() places,
     required void Function(Place place) openPlace,
     required void Function(String title, String body, Place? place) onForeground,
   }) async {
-    if (!available) return;
-    final initial = await FirebaseMessaging.instance.getInitialMessage();
-    if (initial != null) {
-      final place = _placeOf(initial);
+    if (!isAvailable) return;
+
+    void open(RemoteMessage? message) {
+      final place = message == null ? null : _placeOf(message);
       if (place != null) openPlace(place);
     }
-    FirebaseMessaging.onMessageOpenedApp.listen((m) {
-      final place = _placeOf(m);
-      if (place != null) openPlace(place);
+
+    open(await FirebaseMessaging.instance.getInitialMessage());
+    FirebaseMessaging.onMessageOpenedApp.listen(open);
+    FirebaseMessaging.onMessage.listen((message) {
+      final notification = message.notification;
+      onForeground(notification?.title ?? 'Tayari', notification?.body ?? '', _placeOf(message));
     });
-    FirebaseMessaging.onMessage.listen((m) {
-      onForeground(m.notification?.title ?? 'Tayari', m.notification?.body ?? '', _placeOf(m));
-    });
+    // ignore: deprecated_member_use, see _phoneToken
     FirebaseMessaging.instance.onTokenRefresh.listen((token) {
-      if (wanted(prefs)) _register(token, places()).catchError((_) {});
+      if (isWanted) _register(token, places()).ignore();
     });
   }
 
-  static Place? _placeOf(RemoteMessage m) {
-    final lat = double.tryParse(m.data['lat']?.toString() ?? '');
-    final lon = double.tryParse(m.data['lon']?.toString() ?? '');
-    if (lat == null || lon == null) return null;
+  Future<void> _register(String token, Iterable<Place> places) async {
+    await _dio.post<void>(
+      '/push/fcm/subscribe',
+      data: {
+        'token': token,
+        'places': [for (final place in places) place.toRequest()],
+      },
+    );
+    _sent = places.map((place) => place.key).join('|');
+  }
+
+  // The replacement, register(), hands out installation IDs instead of tokens.
+  // The server stores and sends to tokens, so both must move together.
+  // ignore: deprecated_member_use
+  static Future<String?> _phoneToken() => FirebaseMessaging.instance.getToken();
+
+  static Place? _placeOf(RemoteMessage message) {
+    final data = message.data;
+    final latitude = double.tryParse('${data['lat']}');
+    final longitude = double.tryParse('${data['lon']}');
+    if (latitude == null || longitude == null) return null;
     return Place(
-      latitude: lat,
-      longitude: lon,
-      name: m.data['name']?.toString(),
-      country: m.data['country']?.toString(),
-      countryCode: m.data['country_code']?.toString(),
+      latitude: latitude,
+      longitude: longitude,
+      name: data['name']?.toString(),
+      country: data['country']?.toString(),
+      countryCode: data['country_code']?.toString(),
     );
   }
 }

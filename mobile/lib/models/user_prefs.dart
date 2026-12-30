@@ -8,12 +8,15 @@ import 'dart:ui' show PlatformDispatcher;
 // and the backend enums so the same choice means the same thing everywhere.
 
 class RoleOption {
+  const RoleOption(this.value, this.label);
+
   final String value;
   final String label;
-  const RoleOption(this.value, this.label);
 }
 
 class LanguageOption {
+  const LanguageOption(this.value, this.label, this.native);
+
   final String value;
 
   /// The English name, for sentences ("shown in Persian instead").
@@ -22,8 +25,6 @@ class LanguageOption {
   /// The language's own name, for the buttons a reader taps: someone who
   /// reads only Bengali can find "বাংলা"; they cannot find "Bengali".
   final String native;
-
-  const LanguageOption(this.value, this.label, this.native);
 
   /// "Español (Spanish)" in lists; just "English" when the two are the same.
   String get optionLabel => native == label ? label : '$native ($label)';
@@ -82,10 +83,24 @@ const kRtlLanguages = {'ar', 'ur', 'fa', 'ps'};
 /// served in (mirrors RETIRED_LANGUAGES in the backend), so a setting saved by
 /// an older version still names a language the app can show.
 const kRetiredLanguages = <String, String>{
-  'aa': 'en', 'am': 'en', 'om': 'en', 'dsh': 'en',
-  'din': 'ar', 'luy': 'sw', 'tuv': 'sw',
-  'ha': 'en', 'mg': 'fr', 'my': 'en', 'ny': 'en',
+  'aa': 'en',
+  'am': 'en',
+  'om': 'en',
+  'dsh': 'en',
+  'din': 'ar',
+  'luy': 'sw',
+  'tuv': 'sw',
+  'ha': 'en',
+  'mg': 'fr',
+  'my': 'en',
+  'ny': 'en',
 };
+
+/// The names of a language; its code stands in for one the app does not know.
+LanguageOption languageOption(String code) => kLanguageOptions.firstWhere(
+  (o) => o.value == code,
+  orElse: () => LanguageOption(code, code, code),
+);
 
 /// A stored language code as one Tayari still writes; English if unknown.
 String canonicalLanguage(String? code) {
@@ -123,30 +138,18 @@ const kBasinLanguages = <String, List<String>>{
   'omo': ['en'],
 };
 
-List<LanguageOption> languageOptionsForBasin(String? basinId) {
-  final codes = kBasinLanguages[basinId] ?? const ['en'];
-  return [
-    for (final code in codes)
-      kLanguageOptions.firstWhere(
-        (o) => o.value == code,
-        orElse: () => LanguageOption(code, code, code),
-      ),
-  ];
-}
+List<LanguageOption> languageOptionsForBasin(String? basinId) =>
+    (kBasinLanguages[basinId] ?? const ['en']).map(languageOption).toList();
 
 class UserPrefs {
+  const UserPrefs({required this.role, required this.language, this.homeBasinId});
+
   final String role;
   final String language;
 
   /// The basin this owner cares about most; pinned to the top of the list.
   /// Null until the owner picks one.
   final String? homeBasinId;
-
-  const UserPrefs({
-    required this.role,
-    required this.language,
-    this.homeBasinId,
-  });
 
   static const defaults = UserPrefs(role: 'general', language: 'en');
 
@@ -163,11 +166,6 @@ class UserPrefs {
     );
   }
 
-  static String roleLabel(String value) => kRoleOptions
-      .firstWhere((o) => o.value == value, orElse: () => kRoleOptions.first)
-      .label;
-
-  static String languageLabel(String value) => kLanguageOptions
-      .firstWhere((o) => o.value == value, orElse: () => kLanguageOptions.first)
-      .label;
+  static String roleLabel(String value) =>
+      kRoleOptions.firstWhere((o) => o.value == value, orElse: () => kRoleOptions.first).label;
 }

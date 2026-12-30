@@ -1,7 +1,11 @@
 import 'package:isar/isar.dart';
 
+import 'risk_level.dart';
+
 part 'forecast.g.dart';
 
+/// The latest forecast for one basin, kept on the phone, with the advice
+/// fetched so far for each language and role.
 @collection
 class Forecast {
   Id id = Isar.autoIncrement;
@@ -13,50 +17,74 @@ class Forecast {
   late double probability;
   int? thresholdExceedanceDays;
 
-  // Impact Assessment
+  // Impact assessment.
   late int peopleAtRisk;
   late int schoolsAtRisk;
+
+  /// Clinics and hospitals together.
   late int clinicsAtRisk;
 
-  // 7-day discharge series (discharge_mean values, chronological order).
-  // Cached from the backend DischargeTimeSeries so the chart shows real data.
+  /// Mean discharge for the last seven days, oldest first, in m³/s.
   List<double> dischargeSeries = [];
 
-  // Flood threshold in m³/s — drawn as a reference line on the chart.
+  /// Flood threshold in m³/s, drawn as a reference line on the chart.
   double floodThreshold = 0;
 
-  // Advisory cache (per language and role)
-  // Format: "en_farmer": "advisory text..."
+  // The advice, as three lists in step: a key ("en_farmer"), the text, and the
+  // language it was delivered in. That can be a regional language or English
+  // when the requested one could not be written reliably, and is empty for an
+  // entry saved before the app kept it.
   late List<String> advisoryKeys;
   late List<String> advisoryValues;
-
-  // The language the backend actually delivered for each cache key, parallel to
-  // advisoryKeys. The backend can fall back to a regional language or English
-  // when it can't write the requested one reliably — this lets the app
-  // tell the reader why the advisory isn't in their language. Empty string means
-  // "unknown" (e.g. an entry cached before this field existed).
   List<String> advisoryLangValues = [];
 
   DateTime lastSynced = DateTime.now();
 
+  @ignore
+  RiskLevel get level => RiskLevel.parse(riskLevel);
+
   String? getAdvisory(String language, String role) {
-    final key = "${language}_$role";
-    final index = advisoryKeys.indexOf(key);
-    if (index != -1) {
-      return advisoryValues[index];
-    }
-    return null;
+    final index = advisoryKeys.indexOf(_adviceKey(language, role));
+    return index == -1 ? null : advisoryValues[index];
   }
 
-  /// The language actually delivered for this language/role advisory, or null
-  /// if unknown. Compare against the requested language to detect a fallback.
+  /// The language actually delivered for this language and role, or null if
+  /// unknown. Compare with the requested language to detect a fallback.
   String? getAdvisoryLanguage(String language, String role) {
-    final key = "${language}_$role";
-    final index = advisoryKeys.indexOf(key);
-    if (index != -1 && index < advisoryLangValues.length) {
-      final lang = advisoryLangValues[index];
-      return lang.isEmpty ? null : lang;
-    }
-    return null;
+    final index = advisoryKeys.indexOf(_adviceKey(language, role));
+    if (index == -1 || index >= advisoryLangValues.length) return null;
+    final delivered = advisoryLangValues[index];
+    return delivered.isEmpty ? null : delivered;
   }
+
+  /// Keep the advice for a language and role, replacing any earlier one.
+  void keepAdvisory(
+    String text, {
+    required String language,
+    required String role,
+    required String deliveredLanguage,
+  }) {
+    final key = _adviceKey(language, role);
+    final index = advisoryKeys.indexOf(key);
+    // Isar hands back lists of a fixed length, so they are copied to grow.
+    final keys = [...advisoryKeys];
+    final texts = [...advisoryValues];
+    final languages = [
+      ...advisoryLangValues,
+      for (var i = advisoryLangValues.length; i < keys.length; i++) '',
+    ];
+    if (index == -1) {
+      keys.add(key);
+      texts.add(text);
+      languages.add(deliveredLanguage);
+    } else {
+      texts[index] = text;
+      languages[index] = deliveredLanguage;
+    }
+    advisoryKeys = keys;
+    advisoryValues = texts;
+    advisoryLangValues = languages;
+  }
+
+  static String _adviceKey(String language, String role) => '${language}_$role';
 }
