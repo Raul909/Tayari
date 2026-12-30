@@ -1,0 +1,217 @@
+/* One hazard at one place: features/hazards/HazardDetail.js. */
+
+.hazard-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hazard-detail-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.hazard-detail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-color);
+}
+
+.hazard-detail-title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.hazard-detail-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.hazard-detail-headline {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.hazard-detail-summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.hazard-detail-lead {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hazard-detail-lead-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.hazard-detail-onset { font-size: 13px; color: var(--text-muted); }
+
+/* ── Measurements ── */
+
+.indicator-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.indicator-label {
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+}
+
+.indicator-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.indicator-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+.indicator-trend--rising { color: var(--risk-high); background: var(--risk-high-bg); }
+.indicator-trend--falling { color: var(--risk-low); background: var(--risk-low-bg); }
+.indicator-trend--steady { color: var(--text-muted); background: var(--bg-tertiary); }
+
+.indicator-detail {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  flex-basis: 100%;
+  line-height: 1.45;
+}
+
+/* ── Recent events ── */
+
+.event-list {
+  list-style: none;
+  border-top: 1px solid var(--border-color);
+}
+.event-item {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.event-mag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+}
+.event-item.is-recent .event-mag { background: var(--risk-high-bg); color: var(--risk-high-ink); }
+.event-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.event-title { font-size: 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.event-title a { color: var(--text-primary); text-decoration: none; }
+.event-title a:hover { text-decoration: underline; color: var(--accent); }
+.event-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--text-muted); }
+
+/* ── Higher ground ── */
+
+.high-ground-answer { font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+.high-ground-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.high-ground-note { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin-top: 6px; }
+
+/* ── Sources ── */
+
+.source-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.source-list li {
+  position: relative;
+  padding-left: 12px;
+}
+
+.source-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.source-note {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.source-confidence {
+  margin-top: 8px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  /* Long unbroken strings (place names, addresses, m³/s figures) must wrap
+     rather than push the page sideways. */
+  .hazard-detail-headline,
+  .hazard-detail-summary,
+  .indicator-detail,
+  .source-list li { overflow-wrap: anywhere; }
+}

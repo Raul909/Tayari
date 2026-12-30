@@ -1,0 +1,26 @@
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.assistant-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.assistant-thread {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.assistant-turn { display: flex; flex-direction: column; gap: 2px; }
+.assistant-turn p { font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.assistant-turn--user p { color: var(--text-secondary); }
+.assistant-who { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.assistant-pending { color: var(--text-muted); }
+.assistant-form { display: flex; gap: 8px; align-items: stretch; }
+.assistant-input { resize: none; min-height: 44px; }
+.assistant-send { flex: 0 0 auto; width: 44px; padding: 0; }
+.assistant-note { font-size: 12px; line-height: 1.5; color: var(--text-muted); }

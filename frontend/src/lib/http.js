@@ -17,17 +17,16 @@
  * fallback never applies.
  */
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+import { API_ORIGIN } from './api-origin.js';
 
-// The API's own address, used only when the gateway in front of it fails.
-export const DIRECT_ORIGIN = 'https://tayari-api.187.127.117.167.sslip.io';
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
 function gatewayFailed(response) {
   return response.status >= 429 && !response.headers.has('x-tayari-edge');
 }
 
 /** fetch() for API paths ("/api/..."), with a direct-to-origin fallback. */
-export async function apiFetch(path, init) {
+async function apiFetch(path, init) {
   if (API_BASE !== '') return fetch(`${API_BASE}${path}`, init);
   try {
     const response = await fetch(path, init);
@@ -35,10 +34,51 @@ export async function apiFetch(path, init) {
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
   }
-  return fetch(`${DIRECT_ORIGIN}${path}`, init);
+  return fetch(`${API_ORIGIN}${path}`, init);
 }
 
-/** Absolute URL for a file the API serves (report photos, voice notes). */
+/** What to tell the reader about a request the API refused. */
+async function errorMessage(response) {
+  const body = await response.json().catch(() => null);
+  // A list is the API naming each field that failed validation.
+  if (Array.isArray(body?.detail)) return 'Check the details you entered.';
+  // `error` is how the API's rate limiter answers.
+  return body?.detail || body?.error || `Request failed (${response.status})`;
+}
+
+/**
+ * Call the API and return the response, or throw an Error that carries the
+ * server's own message and `status`.
+ *
+ * `body` is sent as JSON, unless it is a FormData. `token` signs the request in.
+ */
+export async function apiRequest(path, { method = 'GET', body, token, signal } = {}) {
+  const headers = {};
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await apiFetch(path, {
+    method,
+    headers,
+    body: body === undefined || isForm ? body : JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok) {
+    const error = new Error(await errorMessage(response));
+    error.status = response.status;
+    throw error;
+  }
+  return response;
+}
+
+/** `apiRequest`, returning the JSON answer (null for "204 No Content"). */
+export async function apiJson(path, options) {
+  const response = await apiRequest(path, options);
+  return response.status === 204 ? null : response.json();
+}
+
+/** Absolute URL for a file the API serves, such as a report photo. */
 export function assetUrl(path) {
   if (!path) return null;
   return path.startsWith('http') ? path : `${API_BASE}${path}`;

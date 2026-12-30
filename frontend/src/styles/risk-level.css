@@ -1,0 +1,26 @@
+/* A risk level as a coloured square and a word: components/RiskLevel.js. */
+
+.risk-badge,
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.risk-badge::before,
+.level-mark {
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  background: var(--risk-low);
+}
+.risk-badge--low, .level--low { color: var(--risk-low-ink); }
+.risk-badge--moderate, .level--moderate { color: var(--risk-moderate-ink); }
+.risk-badge--high, .level--high { color: var(--risk-high-ink); }
+.risk-badge--extreme, .level--extreme { color: var(--risk-extreme-ink); }
+.risk-badge--moderate::before, .level--moderate .level-mark { background: var(--risk-moderate); }
+.risk-badge--high::before, .level--high .level-mark { background: var(--risk-high); }
+.risk-badge--extreme::before, .level--extreme .level-mark { background: var(--risk-extreme); }

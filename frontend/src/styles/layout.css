@@ -1,0 +1,104 @@
+/* The page frame: the column under the header, the reading pages (Alerts,
+   Report, Hazards) and the one-screen dashboards. */
+
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  position: relative;
+}
+
+/* On desktop and tablets a dashboard is one screen that does not scroll: the map
+   holds its place while the panels beside it scroll on their own. */
+@media (min-width: 769px) {
+  .main-content {
+    /* Not the base flex:1, which would grow with the panel's content, because
+       .app-layout only has a minimum height. */
+    flex: none;
+    height: calc(100vh - var(--header-height));
+    height: calc(100dvh - var(--header-height));
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* ── Reading pages ── */
+
+.page-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  width: 100%;
+}
+
+/* Two columns while each can be at least 360px wide, otherwise one. min() keeps
+   the track inside a screen narrower than that. */
+.grid-2col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-title {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+
+.page-description {
+  font-size: 15px;
+  color: var(--text-secondary);
+  max-width: 620px;
+  line-height: 1.6;
+}
+
+/* ── Screen sizes ── */
+
+@media (min-width: 1600px) {
+  .page-container { max-width: 1100px; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .page-container { padding: 28px 20px 40px; }
+}
+
+@media (max-width: 768px) {
+  /* Content must clear the fixed tab bar rather than hide behind it. */
+  .app-layout { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .main-content { flex-direction: column; }
+  .grid-2col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .page-container { padding: 22px 14px 36px; }
+  .page-title { font-size: 24px; }
+}
+
+/* Landscape phones: too short to stack the map above the panel. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
+  .main-content { flex-direction: row; }
+}
+
+/* No `overflow-x: hidden` on html or body, tempting as it is: it makes body a
+   scroll container, which breaks `position: sticky` on the header. Wide children
+   (tables, the SMS preview) scroll inside their own containers. */

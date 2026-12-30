@@ -1,47 +1,43 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+
+const VISIBLE_MS = 5000;
 
 const ToastContext = createContext(null);
 
-/**
- * Minimal toast system for consistent success / error / info feedback
- * across the app. Toasts auto-dismiss and can be dismissed manually.
- */
+/** Short messages in a corner of the screen. They leave by themselves, or on a click. */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
   const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((previous) => previous.filter((toast) => toast.id !== id));
   }, []);
 
   const notify = useCallback(
-    ({ type = 'info', title, message, duration = 5000 }) => {
+    ({ type, title, message }) => {
       const id = Date.now() + Math.random();
-      setToasts((prev) => [...prev, { id, type, title, message }]);
-      if (duration > 0) {
-        setTimeout(() => dismiss(id), duration);
-      }
-      return id;
+      setToasts((previous) => [...previous, { id, type, title, message }]);
+      setTimeout(() => dismiss(id), VISIBLE_MS);
     },
     [dismiss]
   );
 
+  const value = useMemo(() => ({ notify }), [notify]);
+
   return (
-    <ToastContext.Provider value={{ notify, dismiss }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="toast-stack" role="region" aria-label="Notifications">
-        {toasts.map((t) => (
+        {toasts.map(({ id, type, title, message }) => (
           <div
-            key={t.id}
-            className={`toast toast--${t.type}`}
-            role={t.type === 'error' ? 'alert' : 'status'}
-            onClick={() => dismiss(t.id)}
+            key={id}
+            className={`toast toast--${type}`}
+            role={type === 'error' ? 'alert' : 'status'}
+            onClick={() => dismiss(id)}
           >
-            <div style={{ flex: 1 }}>
-              {t.title && <div className="toast-title">{t.title}</div>}
-              {t.message && <div className="toast-message">{t.message}</div>}
-            </div>
+            <div className="toast-title">{title}</div>
+            <div className="toast-message">{message}</div>
           </div>
         ))}
       </div>
@@ -49,11 +45,9 @@ export function ToastProvider({ children }) {
   );
 }
 
+/** `notify({ type: 'success' | 'error', title, message })`. */
 export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    // Fail soft: if used outside the provider, no-op instead of crashing.
-    return { notify: () => {}, dismiss: () => {} };
-  }
-  return ctx;
+  const context = useContext(ToastContext);
+  if (!context) throw new Error('useToast must be inside ToastProvider');
+  return context;
 }

@@ -1,0 +1,188 @@
+/* The header, the phone tab bar, and what the frame says about the connection.
+
+   Four destinations plus feedback and an account menu need about 430px across,
+   which a 360px phone does not have. Below 768px the destinations move to a tab
+   bar at the bottom. */
+
+.navbar {
+  height: var(--header-height);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  /* Keep clear of notches / rounded corners in landscape on modern phones. */
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.navbar-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.navbar-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.navbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Nothing in the bar may shrink into an ellipsis or a clipped word. */
+.navbar-title,
+.navbar-subtitle,
+.nav-link { white-space: nowrap; }
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color var(--transition), background var(--transition);
+}
+
+.nav-link:hover { color: var(--text-primary); }
+
+.nav-link.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+/* A button that looks like the links beside it. */
+.feedback-link {
+  gap: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tabbar { display: none; }
+
+.noscript-note {
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+}
+
+.offline-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #2b2f35;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  position: sticky;
+  top: var(--header-height);
+  z-index: 999;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 14px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+
+  .navbar-nav { gap: 0; }
+
+  .navbar-links,
+  .navbar-subtitle,
+  .feedback-text { display: none; }
+
+  .nav-link {
+    padding: 8px 10px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  .offline-bar { top: auto; }
+
+  .tabbar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    background: var(--surface);
+    border-top: 1px solid var(--border-color);
+    /* Clear the iOS home indicator without leaving a gap on Android. */
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -1px 3px rgba(35, 33, 28, 0.06);
+  }
+
+  .tabbar-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    /* 52px keeps the tap target above the 44px accessibility minimum. */
+    min-height: 52px;
+    padding: 7px 4px;
+    text-decoration: none;
+    color: var(--text-muted);
+    transition: color var(--transition), background var(--transition);
+  }
+
+  .tabbar-item.active {
+    /* accent-hover, not accent, which falls short of AA contrast at this size. */
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .tabbar-icon { display: block; }
+
+  .tabbar-label {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .navbar {
+    padding: 0 10px;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+
+  .navbar-title { font-size: 18px; }
+  .tabbar-label { font-size: 10px; }
+}

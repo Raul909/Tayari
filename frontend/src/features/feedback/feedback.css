@@ -1,0 +1,68 @@
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.segmented-item {
+  padding: 9px 8px;
+  border: none;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.segmented-item + .segmented-item { border-left: 1px solid var(--border-strong); }
+.segmented-item:hover { background: var(--bg-secondary); }
+.segmented-item.is-active { background: var(--text-primary); color: #fff; font-weight: 600; }
+.segmented-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.feedback-rating-group { border: none; padding: 0; margin: 0; min-width: 0; }
+.feedback-rating-group legend { padding: 0; margin-bottom: 6px; }
+.feedback-rating {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.rating-btn {
+  height: 44px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rating-btn:hover { background: var(--bg-secondary); }
+.rating-btn.is-selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rating-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feedback-rating-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.feedback-details {
+  font-size: 13px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  background: var(--surface-sunken);
+  padding: 8px 10px;
+}
+.feedback-details summary { cursor: pointer; }
+.feedback-details ul { margin: 6px 0 0 18px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+
+.feedback-credit {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.feedback-done { align-items: center; text-align: center; padding-bottom: 28px; }
+.feedback-done p { font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.feedback-done-icon { color: var(--risk-low); }

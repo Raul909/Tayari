@@ -1,0 +1,146 @@
+/* The map, what stands in for it, what is pinned on it, and the panel beside it. */
+
+.map-container {
+  flex: 1;
+  position: relative;
+  min-height: calc(100vh - var(--header-height));
+  /* dvh tracks the *visible* viewport as mobile browser chrome shows/hides,
+     so the map never leaves a gap under a collapsing URL bar. */
+  min-height: calc(100dvh - var(--header-height));
+  background: var(--bg-secondary);
+}
+
+/* Fills the map's box until there is a map, so nothing moves when it appears.
+   Above the canvas, below the panels that float over the map (z-index 5). */
+.map-placeholder {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+}
+
+.map-placeholder-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 20px;
+}
+
+.map-placeholder-icon {
+  color: var(--text-muted);
+}
+
+.map-placeholder-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 230px;
+  line-height: 1.5;
+}
+
+/* ── Side panel ── */
+
+.side-panel {
+  width: var(--sidebar-width);
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 100;
+}
+
+.mobile-back-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+/* ── Popups and controls (MapLibre) ── */
+
+.maplibregl-popup-content {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius) !important;
+  padding: 12px 14px !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-md) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: var(--surface) !important;
+}
+
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-sm) !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border-color) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.8) !important;
+  font-size: 10px !important;
+}
+
+.map-popup-meta { color: var(--text-muted); }
+
+@media (min-width: 769px) {
+  /* Fill the one-screen row and scroll its own content, never the page. */
+  .side-panel { height: 100%; }
+}
+
+/* On phones the map stacks above the panel, and both make room for the tab bar. */
+@media (max-width: 768px) {
+  .map-container {
+    min-height: 48vh;
+    min-height: calc(48dvh - 52px);
+  }
+
+  .side-panel {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    max-height: 62vh;
+    max-height: calc(62dvh - 52px);
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-back-btn { display: flex; }
+}
+
+/* Landscape phones: side by side. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
+  .side-panel {
+    width: 46%;
+    max-width: 340px;
+    border-top: none;
+    border-left: 1px solid var(--border-color);
+  }
+
+  .mobile-back-btn { display: flex; }
+}

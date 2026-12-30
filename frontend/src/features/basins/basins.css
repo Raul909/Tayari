@@ -1,0 +1,375 @@
+/* ── The list over the map ── */
+
+.basin-list {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.basin-card {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.basin-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.basin-card.active {
+  border-color: var(--accent);
+}
+
+.basin-risk-indicator {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.basin-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.basin-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.basin-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+}
+
+.basin-discharge {
+  font-family: var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.basin-card--loading { cursor: default; color: var(--text-muted); font-size: 13px; }
+
+.basin-risk-indicator { border: 1.5px solid currentColor; }
+.basin-risk-indicator--low { color: var(--risk-low); background: rgba(79, 122, 87, 0.12); }
+.basin-risk-indicator--moderate { color: var(--risk-moderate); background: rgba(201, 151, 0, 0.12); }
+.basin-risk-indicator--high { color: var(--risk-high); background: rgba(212, 87, 15, 0.12); }
+.basin-risk-indicator--extreme { color: var(--risk-extreme); background: rgba(176, 24, 42, 0.12); }
+
+/* ── Pins ── */
+
+.map-basin { width: 36px; height: 36px; cursor: pointer; }
+.map-basin:hover { z-index: 10; }
+
+/* MapLibre moves .map-basin with its transform, so the hover grows this instead. */
+.map-basin-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(35, 33, 28, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.map-basin:hover .map-basin-circle {
+  transform: scale(1.15);
+  box-shadow: 0 3px 8px rgba(35, 33, 28, 0.45);
+}
+.map-basin-circle--low { background: var(--risk-low); }
+.map-basin-circle--moderate { background: var(--risk-moderate); }
+.map-basin-circle--high { background: var(--risk-high); }
+.map-basin-circle--extreme { background: var(--risk-extreme); }
+
+/* A community report. Its colour comes from its status. */
+.map-report {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(35, 33, 28, 0.3);
+  cursor: pointer;
+}
+.map-popup-photo {
+  display: block;
+  width: 180px;
+  max-height: 120px;
+  margin-top: 6px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.map-popup-byline { font-size: 11px; color: var(--text-muted); }
+
+/* ── The panel ── */
+
+.basin-panel-title { font-size: 20px; font-weight: 600; }
+.basin-panel-river { font-size: 13px; color: var(--text-muted); }
+.basin-panel-outlook { margin-top: 10px; font-size: 13px; color: var(--text-muted); text-align: center; }
+
+.risk-gauge {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 4px auto 0;
+}
+
+.risk-gauge-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.risk-gauge-bg {
+  fill: none;
+  stroke: var(--bg-tertiary);
+  stroke-width: 9;
+}
+
+.risk-gauge-fill {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
+}
+
+.risk-gauge-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.risk-gauge-value {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.risk-gauge-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.impact-item {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+}
+
+.impact-value {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.impact-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.impact-zone,
+.impact-note { font-size: 12px; color: var(--text-muted); text-align: center; }
+.impact-zone { margin-top: 12px; }
+.impact-note { margin-top: 8px; font-size: 11px; font-style: italic; }
+
+/* ── Questions about the advisory ── */
+
+.advisory-chat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  width: 100%;
+  transition: background var(--transition), color var(--transition);
+}
+
+.advisory-chat-toggle:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.advisory-chat {
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 12px;
+}
+
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding-right: 4px;
+}
+
+.chat-bubble {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 85%;
+  word-break: break-word;
+}
+
+.chat-bubble--user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  border: 1px solid rgba(183, 86, 47, 0.2);
+}
+
+.chat-bubble--ai {
+  align-self: flex-start;
+  background: var(--surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.chat-bubble--pending { opacity: 0.7; }
+
+.chat-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  background: var(--surface);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.chat-input-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.chat-remaining {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 6px;
+}
+
+/* ── Screen sizes ── */
+
+@media (min-width: 769px) {
+  /* Bound to the visible map, so every basin stays within reach. */
+  .basin-list {
+    max-height: calc(100dvh - var(--header-height) - 28px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    padding-right: 6px;
+    padding-bottom: 2px;
+  }
+
+  .basin-list::-webkit-scrollbar { width: 6px; }
+  .basin-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  .basin-list::-webkit-scrollbar-track { background: transparent; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .basin-list { max-width: 260px; }
+  .impact-value { font-size: 20px; }
+}
+
+/* Phones: a row of cards above the map, scrolled sideways. */
+@media (max-width: 768px) {
+  .basin-list {
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px 14px;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .basin-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .basin-card {
+    min-width: 240px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .basin-card { min-width: 200px; padding: 10px 12px; }
+  .basin-name { font-size: 13px; }
+  .impact-grid { gap: 6px; }
+  .impact-value { font-size: 18px; }
+}
+
+/* Landscape phones: a narrow column over the map again. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
+  .basin-list {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    flex-direction: column;
+    max-width: 200px;
+    overflow-x: visible;
+  }
+}

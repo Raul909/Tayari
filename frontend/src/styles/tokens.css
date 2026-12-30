@@ -1,0 +1,65 @@
+/* The design tokens. A calm, legible interface: one accent, and a warning scale
+   that is the only decorative colour. The data should be the loud part. */
+
+:root {
+  /* ── Surfaces ── */
+  --bg-primary: #f4f4f2;
+  --bg-secondary: #ecece9;
+  --bg-tertiary: #e3e3df;
+  --surface: #ffffff;
+  --surface-sunken: #f7f7f5;
+
+  /* ── Text ── */
+  --text-primary: #17191c;
+  --text-secondary: #474b52;
+  --text-muted: #61666e;      /* 5.6:1 on white */
+
+  /* ── Interactive (links, primary buttons, focus) ── */
+  --accent: #1a56a6;
+  --accent-soft: rgba(26, 86, 166, 0.08);
+  --accent-hover: #144684;
+
+  /* ── Warning scale — the only decorative colour in the app ── */
+  --risk-low: #4f7a57;
+  --risk-moderate: #c99700;
+  --risk-high: #d4570f;
+  --risk-extreme: #b0182a;
+
+  --risk-low-bg: #eef3ef;
+  --risk-moderate-bg: #fff6d6;
+  --risk-high-bg: #ffe9dc;
+  --risk-extreme-bg: #fde3e6;
+  /* Text-safe versions of the scale (4.5:1 on their tint or on white). */
+  --risk-low-ink: #3c6344;
+  --risk-moderate-ink: #7a5c00;
+  --risk-high-ink: #a8400a;
+  --risk-extreme-ink: #9a1022;
+
+  /* ── Lines & shadow (shadow only for things that float over the map) ── */
+  --border-color: #dfe0e2;
+  --border-strong: #c3c6cb;
+  --shadow-sm: 0 1px 2px rgba(23, 25, 28, 0.08);
+  --shadow-md: 0 2px 10px rgba(23, 25, 28, 0.12);
+  --shadow-lg: 0 8px 30px rgba(23, 25, 28, 0.18);
+
+  /* ── Type: one family; numbers line up ── */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* ── Metrics ── */
+  --header-height: 56px;
+  --sidebar-width: 360px;
+  --radius: 4px;
+  --radius-sm: 4px;
+
+  --transition: 120ms ease;
+}
+
+/* The map keeps most of the width on tablets; large screens give the panel more. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root { --sidebar-width: 300px; }
+}
+
+@media (min-width: 1600px) {
+  :root { --sidebar-width: 420px; }
+}

@@ -1,0 +1,148 @@
+/* The guide to all nine hazards: features/hazards/HazardGuide.js. */
+
+.hazard-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* One list, not a grid of tiles: a name and its warning time read down a
+   column far faster than across a mosaic. */
+.hazard-grid {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+}
+
+.hazard-tile {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 11px 14px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.hazard-tile:last-child { border-bottom: none; }
+.hazard-tile:hover { background: var(--surface-sunken); }
+.hazard-tile.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.hazard-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.hazard-tile-icon { grid-row: 1 / span 2; display: inline-flex; color: var(--text-secondary); }
+
+.hazard-tile-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.hazard-tile-onset {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hazard-guide-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hazard-guide-empty {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Clears the sticky header when the page scrolls to the detail. */
+.hazard-guide-target { scroll-margin-top: 72px; }
+
+.hazard-guide-title .icon { margin-right: 8px; vertical-align: -4px; }
+
+.hazard-guide-desc {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.hazard-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.hazard-facts dt {
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+}
+
+.hazard-facts dd {
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.hazard-live {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.hazard-live strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.hazard-live--degraded { color: var(--risk-moderate); }
+
+.hazard-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.basin-mini-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.basin-mini-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.basin-mini-name { font-size: 13px; font-weight: 500; }
+.basin-mini-meta { font-size: 11px; color: var(--text-muted); font-family: var(--font-sans); }
+
+.basin-mini-list + .btn { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  .hazard-guide { grid-template-columns: 1fr; }
+}
+
+/* Full-width buttons stack instead of wrapping into ragged rows. */
+@media (max-width: 600px) {
+  .hazard-guide-actions { flex-direction: column; align-items: stretch; }
+}

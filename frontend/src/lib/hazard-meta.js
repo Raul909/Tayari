@@ -2,35 +2,59 @@
  * Words and labels for hazards and risk levels, with no dependencies.
  *
  * Shared by the web app and the edge functions that serve the lite pages
- * (edge/lite.js), which run outside the browser and outside Next.js. Keeping
+ * (edge/lite), which run outside the browser and outside Next.js. Keeping
  * these in one plain module means a hazard is called the same thing on the
  * full site, on a basic phone and in every advisory link.
  */
 
-export const HAZARD_META = {
-  flood: { label: 'River flooding', short: 'Flood', icon: 'flood', color: '#2E6F8E' },
-  earthquake: { label: 'Earthquake', short: 'Quake', icon: 'earthquake', color: '#8A5A2B' },
-  tsunami: { label: 'Tsunami', short: 'Tsunami', icon: 'tsunami', color: '#1F5F73' },
-  volcano: { label: 'Volcanic activity', short: 'Volcano', icon: 'volcano', color: '#A2412A' },
-  cyclone: { label: 'Cyclone & severe storm', short: 'Storm', icon: 'cyclone', color: '#4C5B8C' },
-  extreme_heat: { label: 'Extreme heat', short: 'Heat', icon: 'thermostat', color: '#C2603A' },
-  wildfire: { label: 'Wildfire weather', short: 'Wildfire', icon: 'local_fire_department', color: '#B4501F' },
-  drought: { label: 'Drought', short: 'Drought', icon: 'wb_sunny', color: '#9A7B3F' },
-  landslide: { label: 'Landslide', short: 'Landslide', icon: 'landslide', color: '#6B5B45' },
+const HAZARD_META = {
+  flood: { label: 'River flooding', short: 'Flood', icon: 'flood' },
+  earthquake: { label: 'Earthquake', short: 'Quake', icon: 'earthquake' },
+  tsunami: { label: 'Tsunami', short: 'Tsunami', icon: 'tsunami' },
+  volcano: { label: 'Volcanic activity', short: 'Volcano', icon: 'volcano' },
+  cyclone: { label: 'Cyclone & severe storm', short: 'Storm', icon: 'cyclone' },
+  extreme_heat: { label: 'Extreme heat', short: 'Heat', icon: 'thermostat' },
+  wildfire: { label: 'Wildfire weather', short: 'Wildfire', icon: 'local_fire_department' },
+  drought: { label: 'Drought', short: 'Drought', icon: 'wb_sunny' },
+  landslide: { label: 'Landslide', short: 'Landslide', icon: 'landslide' },
 };
 
+export const HAZARD_COUNT = Object.keys(HAZARD_META).length;
+
 export function hazardMeta(hazard) {
-  return HAZARD_META[hazard] || { label: hazard, short: hazard, icon: 'warning', color: '#6b6558' };
+  return HAZARD_META[hazard] || { label: hazard, short: hazard, icon: 'warning' };
 }
 
-/** How fast a hazard arrives, in words the reader can act on. */
-export const ONSET_LABELS = {
+// How fast a hazard arrives, in words the reader can act on.
+const ONSET_LABELS = {
   instant: 'No warning possible',
   minutes: 'Minutes',
   hours: 'Hours',
   days: 'Days',
   seasons: 'Weeks to months',
 };
+
+export function onsetLabel(onset) {
+  return ONSET_LABELS[onset] || onset;
+}
+
+/** Risk levels, from least to most serious. */
+const RISK_LEVELS = ['LOW', 'MODERATE', 'HIGH', 'EXTREME'];
+
+export function isHigherRisk(level, than) {
+  return RISK_LEVELS.indexOf(level) > RISK_LEVELS.indexOf(than);
+}
+
+/** "Moderate" for MODERATE. */
+export function riskLevelName(level) {
+  const word = String(level);
+  return word.charAt(0) + word.slice(1).toLowerCase();
+}
+
+/** Exposed to something that is not happening now, which can read as "nothing to worry about". */
+export function isQuietButExposed(risk) {
+  return risk.risk_level === 'LOW' && risk.susceptibility >= 0.5;
+}
 
 /** The overall level as an answer rather than a label. */
 export const RISK_WORDS = {

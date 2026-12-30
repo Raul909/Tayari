@@ -1,0 +1,115 @@
+/* Advice, wherever it is shown: features/advice. */
+
+.advisory-card {
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid var(--border-color);
+}
+
+.advisory-card--low { background: var(--risk-low-bg); border-color: rgba(79, 122, 87, 0.25); }
+.advisory-card--moderate { background: var(--risk-moderate-bg); border-color: rgba(201, 151, 0, 0.35); }
+.advisory-card--high { background: var(--risk-high-bg); border-color: rgba(212, 87, 15, 0.35); }
+.advisory-card--extreme { background: var(--risk-extreme-bg); border-color: rgba(176, 24, 42, 0.35); }
+
+.advisory-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.advisory-body {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.advisory-actions {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  counter-reset: step;
+}
+
+.advisory-actions li {
+  font-size: 13px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+/* Numbered, because these are steps to take in order. A number also reads the
+   same in Arabic: flex order follows the dir attribute, so no RTL override. */
+.advisory-actions li::before {
+  content: counter(step);
+  flex-shrink: 0;
+  min-width: 1.4em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-hover);
+}
+
+.advisory-ai-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Shown when the requested language couldn't be delivered and the advisory
+   fell back to a regional language or English. */
+.advisory-fallback-note {
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-color);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.advisory-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* ── Listen and Share, beside the title ── */
+
+.advisory-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+/* The title keeps at least ~14 characters per line; when Listen and Share
+   don't fit beside that, they move below it instead of squeezing it. */
+.advisory-head .advisory-title { flex: 1 1 14rem; min-width: 0; }
+.listen-button { flex: 0 0 auto; }
+.advisory-tools { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 600px) {
+  .advisory-controls { gap: 12px; }
+}
+
+@media (max-width: 480px) {
+  .advisory-title { font-size: 14px; }
+  .advisory-body { font-size: 13px; }
+}

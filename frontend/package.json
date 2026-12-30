@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:prod": "next build",
-    "deploy": "npm run build:prod && npx wrangler pages deploy out --project-name tayari --branch main",
+    "deploy": "npm run build && npx wrangler pages deploy out --project-name tayari --branch main",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",

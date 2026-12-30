@@ -31,153 +31,152 @@ var PAGE_WAIT_MS = 4000;
 var PRIVATE_API = /^\/api\/(auth|user|assistant|alerts\/history|chat)(\/|$)/;
 var SPEECH_API = /^\/api\/speech\//;
 var TILE_HOSTS = ['tiles.openfreemap.org'];
-// The API's own address, called directly by the Firebase-hosted copy (which
-// has no same-origin /api); its reads are kept the same way.
+// The API's own address (src/lib/api-origin.js), called directly by the
+// Firebase-hosted copy, which has no same-origin /api. Its reads are kept the
+// same way.
 var API_HOSTS = ['tayari-api.187.127.117.167.sslip.io'];
+
+// ── Installing ──────────────────────────────────────────────────────────────
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(SHELL).then(function (cache) {
-      // Each page, and every script and stylesheet it references. Fetching
-      // them here is what makes the very first visit work offline afterwards:
-      // the page loaded those files before this worker existed to see them.
-      return Promise.all(
-        PAGES.map(function (page) {
-          return fetch(page, { credentials: 'same-origin' })
-            .then(function (res) {
-              if (!res.ok) return null;
-              return cache.put(page, res.clone()).then(function () {
-                return res.text();
-              });
-            })
-            .then(function (html) {
-              if (!html) return null;
-              var assets = [];
-              var re = /(?:src|href)="(\/_next\/static\/[^"]+)"/g;
-              var m;
-              while ((m = re.exec(html))) assets.push(m[1]);
-              return Promise.all(
-                assets.map(function (url) {
-                  return cache.match(url).then(function (hit) {
-                    return hit || cache.add(url).catch(function () {});
-                  });
-                })
-              );
-            })
-            .catch(function () {});
-        })
-      ).then(function () {
-        return cache.addAll(['/manifest.json', '/icon.svg']).catch(function () {});
-      });
+      return Promise.all(PAGES.map(function (page) { return savePage(cache, page); }))
+        .then(function () { return cache.addAll(['/manifest.json', '/icon.svg']).catch(ignore); });
     }).then(function () {
       return self.skipWaiting();
     })
   );
 });
 
+/**
+ * Save a page and every script and stylesheet it references. This is what makes
+ * the very first visit work offline afterwards: the page loaded those files
+ * before this worker existed to see them.
+ */
+function savePage(cache, page) {
+  return fetch(page, { credentials: 'same-origin' }).then(function (res) {
+    if (!res.ok) return null;
+    return cache.put(page, res.clone())
+      .then(function () { return res.text(); })
+      .then(function (html) { return Promise.all(assetsIn(html).map(saveAsset)); });
+  }).catch(ignore);
+
+  function saveAsset(url) {
+    return cache.match(url).then(function (hit) {
+      return hit || cache.add(url).catch(ignore);
+    });
+  }
+}
+
+function assetsIn(html) {
+  var pattern = /(?:src|href)="(\/_next\/static\/[^"]+)"/g;
+  var assets = [];
+  var match;
+  while ((match = pattern.exec(html))) assets.push(match[1]);
+  return assets;
+}
+
 self.addEventListener('activate', function (event) {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(
-        keys.map(function (key) {
-          if (key.indexOf('tayari-') === 0 && [SHELL, DATA, TILES, VOICE].indexOf(key) === -1) {
-            return caches.delete(key);
-          }
-          return null;
-        })
-      );
+    caches.keys().then(function (names) {
+      return Promise.all(names.filter(isOutdated).map(function (name) { return caches.delete(name); }));
     }).then(function () {
       return self.clients.claim();
     })
   );
 });
 
+function isOutdated(cacheName) {
+  return cacheName.indexOf('tayari-') === 0 && [SHELL, DATA, TILES, VOICE].indexOf(cacheName) === -1;
+}
+
+// ── Small helpers ───────────────────────────────────────────────────────────
+
+/** For work nobody waits on: a failure leaves things as they were. */
+function ignore() {}
+
+/** Resolves to null after a while; raced against the network. */
 function timeout(ms) {
   return new Promise(function (resolve) {
     setTimeout(function () { resolve(null); }, ms);
   });
 }
 
-function trim(cacheName, limit) {
+/** The network's answer, or null when it fails or takes longer than `ms`. */
+function within(ms, network) {
+  return Promise.race([network.catch(function () { return null; }), timeout(ms)]);
+}
+
+/** Store a copy of a response, then drop the oldest entries over the limit. */
+function save(cacheName, request, res, limit) {
   return caches.open(cacheName).then(function (cache) {
-    return cache.keys().then(function (keys) {
-      if (keys.length <= limit) return null;
-      return Promise.all(keys.slice(0, keys.length - limit).map(function (k) { return cache.delete(k); }));
+    return cache.put(request, res).then(function () {
+      return limit ? trim(cache, limit) : null;
     });
   });
 }
 
-/** A stored response, re-labelled as coming from this device. */
-function markOffline(res) {
+function trim(cache, limit) {
+  return cache.keys().then(function (keys) {
+    var extra = keys.slice(0, Math.max(0, keys.length - limit));
+    return Promise.all(extra.map(function (key) { return cache.delete(key); }));
+  });
+}
+
+/** Fetch, and keep a copy for when there is no network. */
+function fetchAndSave(event, request, cacheName, limit) {
+  return fetch(request).then(function (res) {
+    if (res.status === 200) event.waitUntil(save(cacheName, request, res.clone(), limit).catch(ignore));
+    return res;
+  });
+}
+
+function withHeader(res, name, value) {
   var headers = new Headers(res.headers);
-  headers.set('x-tayari-offline', headers.get('x-tayari-saved-at') || '');
+  headers.set(name, value);
   return res.blob().then(function (body) {
     return new Response(body, { status: res.status, statusText: res.statusText, headers: headers });
   });
 }
 
-function stamp(res) {
-  var headers = new Headers(res.headers);
-  headers.set('x-tayari-saved-at', new Date().toISOString());
-  return res.clone().blob().then(function (body) {
-    return new Response(body, { status: res.status, statusText: res.statusText, headers: headers });
-  });
-}
+// ── How each kind of request is answered ────────────────────────────────────
 
+/** Risk data: the network, or a copy marked with when it was saved. */
 function apiData(event, request) {
   var network = fetch(request).then(function (res) {
     if (res.ok) {
-      var save = stamp(res).then(function (copy) {
-        return caches.open(DATA).then(function (cache) {
-          return cache.put(request, copy);
-        });
-      }).then(function () { return trim(DATA, DATA_LIMIT); });
-      event.waitUntil(save.catch(function () {}));
+      event.waitUntil(
+        withHeader(res.clone(), 'x-tayari-saved-at', new Date().toISOString())
+          .then(function (copy) { return save(DATA, request, copy, DATA_LIMIT); })
+          .catch(ignore)
+      );
     }
     return res;
   });
 
   return caches.match(request, { cacheName: DATA }).then(function (stored) {
-    if (!stored) {
-      // Nothing saved yet: the network is the only answer, however slow.
-      return network;
-    }
-    // A copy exists: give the network a fair chance, then fall back to it.
-    return Promise.race([network.catch(function () { return null; }), timeout(API_WAIT_MS)]).then(function (res) {
+    // Nothing saved yet: the network is the only answer, however slow.
+    if (!stored) return network;
+    return within(API_WAIT_MS, network).then(function (res) {
       if (res && res.status < 500) return res;
-      return markOffline(stored);
+      return withHeader(stored, 'x-tayari-offline', stored.headers.get('x-tayari-saved-at') || '');
     });
   });
 }
 
 /** A spoken clip never changes, so the device's copy is as good as a new one. */
 function speechClip(event, request) {
-  return caches.open(VOICE).then(function (cache) {
-    return cache.match(request).then(function (hit) {
-      return hit || fetch(request).then(function (res) {
-        if (res.status === 200) {
-          event.waitUntil(cache.put(request, res.clone()).then(function () {
-            return trim(VOICE, VOICE_LIMIT);
-          }).catch(function () {}));
-        }
-        return res;
-      });
-    });
+  return caches.match(request, { cacheName: VOICE }).then(function (hit) {
+    return hit || fetchAndSave(event, request, VOICE, VOICE_LIMIT);
   });
 }
 
 function page(event, request) {
-  var network = fetch(request).then(function (res) {
-    if (res.ok) {
-      var copy = res.clone();
-      event.waitUntil(caches.open(SHELL).then(function (cache) { return cache.put(request, copy); }));
-    }
-    return res;
-  });
-  return Promise.race([network.catch(function () { return null; }), timeout(PAGE_WAIT_MS)]).then(function (res) {
+  var network = fetchAndSave(event, request, SHELL);
+  return within(PAGE_WAIT_MS, network).then(function (res) {
     if (res) return res;
-    var url = new URL(request.url);
-    var path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : '/';
+    var path = new URL(request.url).pathname.replace(/(.)\/$/, '$1');
     return caches.match(request, { ignoreSearch: true })
       .then(function (hit) { return hit || caches.match(path, { cacheName: SHELL }); })
       .then(function (hit) { return hit || caches.match('/', { cacheName: SHELL }); })
@@ -185,27 +184,15 @@ function page(event, request) {
   });
 }
 
-function staticAsset(request) {
+function staticAsset(event, request) {
   return caches.match(request).then(function (hit) {
-    return hit || fetch(request).then(function (res) {
-      if (res.ok) {
-        var copy = res.clone();
-        caches.open(SHELL).then(function (cache) { cache.put(request, copy); });
-      }
-      return res;
-    });
+    return hit || fetchAndSave(event, request, SHELL);
   });
 }
 
 /** Same-origin files that are not pages (navigation payloads, icons): network first. */
 function other(event, request) {
-  return fetch(request).then(function (res) {
-    if (res.ok) {
-      var copy = res.clone();
-      event.waitUntil(caches.open(SHELL).then(function (cache) { return cache.put(request, copy); }));
-    }
-    return res;
-  }).catch(function () {
+  return fetchAndSave(event, request, SHELL).catch(function () {
     return caches.match(request, { ignoreSearch: true }).then(function (hit) {
       return hit || Response.error();
     });
@@ -213,59 +200,38 @@ function other(event, request) {
 }
 
 function tile(event, request) {
-  return caches.open(TILES).then(function (cache) {
-    return cache.match(request).then(function (hit) {
-      var refresh = fetch(request).then(function (res) {
-        if (res.ok) {
-          return cache.put(request, res.clone()).then(function () {
-            trim(TILES, TILE_LIMIT);
-            return res;
-          });
-        }
-        return res;
-      });
-      if (hit) {
-        event.waitUntil(refresh.catch(function () {}));
-        return hit;
-      }
-      return refresh;
-    });
+  return caches.match(request, { cacheName: TILES }).then(function (hit) {
+    var network = fetchAndSave(event, request, TILES, TILE_LIMIT);
+    if (!hit) return network;
+    event.waitUntil(network.catch(ignore));
+    return hit;
   });
 }
 
-self.addEventListener('fetch', function (event) {
-  var request = event.request;
-  if (request.method !== 'GET') return;
+// ── Choosing between them ───────────────────────────────────────────────────
+
+/** The function that answers a request, or null to leave it to the browser. */
+function answerFor(request) {
   var url = new URL(request.url);
+  var ownOrigin = url.origin === self.location.origin;
 
-  if (url.origin === self.location.origin) {
-    if (request.mode === 'navigate') {
-      event.respondWith(page(event, request));
-      return;
-    }
-    if (url.pathname.indexOf('/_next/static/') === 0) {
-      event.respondWith(staticAsset(request));
-      return;
-    }
-    if (url.pathname.indexOf('/api/') === 0) {
-      if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return;
-      event.respondWith(SPEECH_API.test(url.pathname) ? speechClip(event, request) : apiData(event, request));
-      return;
-    }
-    if (url.pathname === '/sw.js' || url.pathname.indexOf('/lite') === 0) return;
-    event.respondWith(other(event, request));
-    return;
+  if (ownOrigin && request.mode === 'navigate') return page;
+  if ((ownOrigin || API_HOSTS.indexOf(url.hostname) !== -1) && url.pathname.indexOf('/api/') === 0) {
+    if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return null;
+    return SPEECH_API.test(url.pathname) ? speechClip : apiData;
   }
+  if (ownOrigin) {
+    if (url.pathname.indexOf('/_next/static/') === 0) return staticAsset;
+    if (url.pathname === '/sw.js' || url.pathname.indexOf('/lite') === 0) return null;
+    return other;
+  }
+  return TILE_HOSTS.indexOf(url.hostname) !== -1 ? tile : null;
+}
 
-  if (API_HOSTS.indexOf(url.hostname) !== -1 && url.pathname.indexOf('/api/') === 0) {
-    if (PRIVATE_API.test(url.pathname) || request.headers.get('authorization')) return;
-    event.respondWith(SPEECH_API.test(url.pathname) ? speechClip(event, request) : apiData(event, request));
-    return;
-  }
-
-  if (TILE_HOSTS.indexOf(url.hostname) !== -1) {
-    event.respondWith(tile(event, request));
-  }
+self.addEventListener('fetch', function (event) {
+  if (event.request.method !== 'GET') return;
+  var answer = answerFor(event.request);
+  if (answer) event.respondWith(answer(event, event.request));
 });
 
 // ── Risk-rise notifications (backend app/services/push.py) ──────────────────

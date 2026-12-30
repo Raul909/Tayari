@@ -10,7 +10,6 @@ export const BASINS = {
     country: 'Somalia',
     lat: 4.74,
     lng: 45.20,
-    zoom: 9,
   },
   juba: {
     id: 'juba',
@@ -19,7 +18,6 @@ export const BASINS = {
     country: 'Somalia',
     lat: 3.80,
     lng: 42.54,
-    zoom: 9,
   },
   tana: {
     id: 'tana',
@@ -28,7 +26,6 @@ export const BASINS = {
     country: 'Kenya',
     lat: -2.27,
     lng: 40.12,
-    zoom: 9,
   },
   nzoia: {
     id: 'nzoia',
@@ -37,7 +34,6 @@ export const BASINS = {
     country: 'Kenya',
     lat: 0.10,
     lng: 34.05,
-    zoom: 9,
   },
   awash: {
     id: 'awash',
@@ -46,7 +42,6 @@ export const BASINS = {
     country: 'Ethiopia',
     lat: 11.73,
     lng: 41.08,
-    zoom: 9,
   },
   white_nile: {
     id: 'white_nile',
@@ -55,7 +50,6 @@ export const BASINS = {
     country: 'South Sudan',
     lat: 6.21,
     lng: 31.56,
-    zoom: 9,
   },
   blue_nile: {
     id: 'blue_nile',
@@ -64,7 +58,6 @@ export const BASINS = {
     country: 'Sudan',
     lat: 15.55,
     lng: 32.53,
-    zoom: 9,
   },
   omo: {
     id: 'omo',
@@ -73,15 +66,11 @@ export const BASINS = {
     country: 'Ethiopia',
     lat: 4.80,
     lng: 35.96,
-    zoom: 9,
   },
 };
 
-export const MAP_CENTER = { lat: 2.0, lng: 42.0, zoom: 5 };
-
-// Basemap style. A light "positron" raster/vector style keeps the risk markers
-// legible and the tiles cheap to download. Shared by the dashboard map and the
-// idle warm-up preloader so we only reference one URL.
+// A light "positron" basemap keeps the risk markers legible and the tiles cheap
+// to download.
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
 // The warning scale. Functional colour only: it follows the yellow-orange-red
@@ -91,13 +80,6 @@ export const RISK_COLORS = {
   MODERATE: '#C99700',
   HIGH: '#D4570F',
   EXTREME: '#B0182A',
-};
-
-export const RISK_BG_COLORS = {
-  LOW: 'rgba(63, 125, 83, 0.12)',
-  MODERATE: 'rgba(176, 129, 44, 0.14)',
-  HIGH: 'rgba(192, 67, 43, 0.12)',
-  EXTREME: 'rgba(131, 41, 26, 0.14)',
 };
 
 // Who the advice is written for. What a person's day contains decides what
@@ -184,9 +166,19 @@ export function textDirection(code) {
   return RTL_LANGUAGES.has(code) ? 'rtl' : undefined;
 }
 
+/** The English name of a language, for sentences. */
+export function languageName(code) {
+  return LANGUAGE_LABELS[code] || code;
+}
+
+/** A language's own name for itself, for the buttons its readers tap. */
+export function nativeLanguageName(code) {
+  return LANGUAGE_NATIVE[code] || languageName(code);
+}
+
 /** "Español (Spanish)" for lists; just "English" where the two are the same. */
 export function languageOptionLabel(code) {
-  const english = LANGUAGE_LABELS[code] || code;
+  const english = languageName(code);
   const native = LANGUAGE_NATIVE[code];
   return native && native !== english ? `${native} (${english})` : english;
 }
@@ -202,3 +194,11 @@ export const REPORT_STATUSES = [
   { value: 'evacuating', label: 'Evacuating', color: '#83291A' },
   { value: 'all_clear', label: 'All clear', color: '#3F7D53' },
 ];
+
+/** A report's status with its label and colour; an unknown one reads as the first. */
+export function reportStatus(value) {
+  return REPORT_STATUSES.find((status) => status.value === value) || REPORT_STATUSES[0];
+}
+
+// Enforced by the API (backend/app/routers/auth.py).
+export const MIN_PASSWORD_LENGTH = 8;

@@ -1,0 +1,105 @@
+/* What a screen says when it is waiting, empty, or has something to tell. */
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-sunken);
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice--success { background: var(--risk-low-bg); border-color: rgba(79, 122, 87, 0.3); }
+.notice--error { background: var(--risk-extreme-bg); border-color: rgba(176, 24, 42, 0.3); }
+.notice--warn { background: var(--risk-moderate-bg); border-color: rgba(201, 151, 0, 0.35); }
+
+.empty-state {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+  padding: 28px 16px;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 36px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* Skeletons hold the exact shape of what is coming, so nothing jumps when it
+   lands and the wait reads as progress rather than as a stall. */
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.skeleton--banner { height: 92px; border-radius: var(--radius); }
+
+.skeleton--row { height: 58px; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* ── Toasts ── */
+
+.toast-stack {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-md);
+  animation: toast-in 180ms ease-out;
+}
+
+.toast--success .toast-title { color: var(--risk-low-ink); }
+.toast--error .toast-title { color: var(--risk-extreme-ink); }
+
+.toast-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.toast-message {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

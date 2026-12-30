@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { deviceIsBetter, parseTag, pickVoice, sentences } from '../src/lib/voices.js';
+import { deviceIsBetter, parseTag, pickVoice, sentences } from '../src/features/advice/voices.js';
 
 const voice = (name, lang, voiceURI = name) => ({ name, lang, voiceURI });
 const PIYA = voice('Piya', 'bn-IN', 'com.apple.voice.compact.bn-IN.Piya');
