@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Each version corresponds to a `v*` git tag; pushing a tag builds and publishes the
 split-per-ABI release APKs via the "Build and Release APK" workflow.
 
+## [1.16.2] - 2026-12-30
+### Fixed
+- Listen no longer goes silent after the title. It starts once the first
+  sentence is ready too, and if that cannot be fetched your phone's voice reads
+  everything, not only the rest.
+
 ## [1.16.1] - 2026-12-30
 ### Fixed
 - Every saved place now shows its risk level. Places whose coordinates end in a

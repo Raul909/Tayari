@@ -68,6 +68,14 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
     if (clip && count > 1) clip.then(() => finished || loadAhead(index + 1, count - 1), () => {});
   }
 
+  // Playing starts with two clips in hand. The first is only a title, and
+  // people took the silence after it for the end.
+  async function loadOpening() {
+    const title = await load(0);
+    await load(1);
+    return title;
+  }
+
   async function play(index) {
     if (index >= clips.length) {
       close();
@@ -79,7 +87,7 @@ export function playClips(clips, { onStart, onEnd, onFail }) {
       const late = new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Clip took too long')), CLIP_WAIT_MS);
       });
-      const src = await Promise.race([load(index), late]);
+      const src = await Promise.race([index === 0 ? loadOpening() : load(index), late]);
       if (finished) return;
       audio.onended = () => play(index + 1);
       audio.onerror = () => fail(index);

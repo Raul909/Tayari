@@ -136,13 +136,20 @@ void main() {
 
     test('carries on from the same line in the phone\'s voice when clips stop', () async {
       final speaker = _FakeSpeaker([_dhaka]);
-      final reader = await _reader(speaker, failFrom: 1);
+      final reader = await _reader(speaker, failFrom: 2);
       await reader.read();
-      expect(speaker.heard, ['clip 0', 'bn-BD পানি বাড়ছে।', 'bn-BD সরে যান।']);
+      expect(speaker.heard, ['clip 0', 'clip 1', 'bn-BD সরে যান।']);
 
       speaker.heard.clear();
       await reader.read(); // the next tap makes a sound at once
       expect(speaker.heard.first, 'bn-BD বন্যা');
+    });
+
+    test('one voice reads it all when only the title could be fetched', () async {
+      final speaker = _FakeSpeaker([_dhaka]);
+      final reader = await _reader(speaker, failFrom: 1);
+      await reader.read();
+      expect(speaker.heard, ['bn-BD বন্যা', 'bn-BD পানি বাড়ছে।', 'bn-BD সরে যান।']);
     });
 
     test('tries the clips again when the phone has no voice of its own', () async {
